@@ -152,6 +152,20 @@ graph TD
 
 > **Demo interactiva:** [dentro de un agente](../demos/agente.qmd). Recorre paso a paso cómo el modelo elige una herramienta, la pide en JSON y recibe el resultado, sin escribir código.
 
+Antes de ver código conviene fijar una idea que suele confundirse: el LLM no ejecuta ninguna herramienta. Solo lee texto y escribe texto. Cuando «usa» una herramienta, lo que hace es escribir una petición en JSON con el nombre de la función y sus argumentos. Es tu programa quien lee esa petición, comprueba que es válida, ejecuta la función y añade el resultado a la conversación como un mensaje más. La figura @fig-agente-tool-calling recorre ese bucle con el mismo ejemplo del código de abajo: «¿Cuánto factura ACME Corp en dólares?», resuelto con `buscar_cliente` y `convertir_moneda`. Como el modelo solo pide, tu código puede negarse: ahí es donde se validan los argumentos, se limitan los permisos y se registra cada llamada.
+
+::: {#fig-agente-tool-calling}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/02e-agente-tool-calling.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Tool calling por dentro: el LLM escribe una petición en JSON, el runtime la valida y ejecuta la función, y el resultado vuelve a la conversación. Al final, el runtime rechaza una herramienta que no está en la lista.
+
+:::
+
 LangChain abstrae el bucle ReAct con `create_agent`:
 
 ```{python}
@@ -223,6 +237,20 @@ else:
         except Exception as e:
             print(f"ERROR: {e}")
 ```
+
+Cada pregunta del ejemplo anterior obliga al agente a dar varias vueltas, y eso tiene un coste que no se ve en el código. El LLM no recuerda nada entre llamadas: su única memoria es la lista de mensajes, que `create_agent` le reenvía entera en cada vuelta. Esa lista crece con cada petición y cada resultado de herramienta, así que cada llamada lee más tokens que la anterior y el total acumulado crece mucho más deprisa que la propia conversación. Además, con contextos largos los modelos aprovechan peor la información que queda en medio [@liu2024lost], y al final la conversación choca con la ventana de contexto. La figura @fig-agente-cinta lo muestra con tamaños ilustrativos y presenta las tres salidas habituales: recortar, resumir o delegar en subagentes (@sec-multi-agente).
+
+::: {#fig-agente-cinta}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/02e-agente-cinta.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+La memoria de un agente es una cinta que se relee entera en cada llamada: los tokens leídos por llamada crecen con cada vuelta hasta chocar con la ventana de contexto. Al final, tres formas de contenerla: recortar, resumir o delegar. Tamaños en tokens ilustrativos, no medidos en un modelo real.
+
+:::
 
 ### Cómo definir una buena herramienta {#sec-buena-herramienta}
 

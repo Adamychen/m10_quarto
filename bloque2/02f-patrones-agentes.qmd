@@ -333,6 +333,20 @@ Los siguientes principios, destilados de la guía de Anthropic [@anthropic2024bu
 5. **Usa salidas estructuradas.** La generación restringida (JSON schema, function calling) evita fallos de parseo.
 6. **Testea con entradas diversas.** El comportamiento del agente es más variable que el chat de un solo turno: el mismo prompt puede producir secuencias de tool calls distintas en ejecuciones diferentes.
 
+Los principios 1 y 4 tienen una justificación cuantitativa sencilla. Si cada paso de un agente sale bien con probabilidad $p$ y los pasos son independientes, una cadena de $n$ pasos sale bien con probabilidad $p^n$. Con $p = 0.95$ y $n = 20$, eso es solo un 35.8 %. La figura @fig-agente-errores lo muestra y presenta las dos palancas para contenerlo: menos pasos (un workflow corto en lugar de un agente) y puntos de control (tests, validación de esquema o un humano, como en @sec-human-in-the-loop) que detectan el fallo y repiten el tramo. Es un modelo simplificado, pero la conclusión se mantiene: los errores de una cadena se multiplican.
+
+::: {#fig-agente-errores}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/02f-agente-errores.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Los errores se componen: con un 95 % de acierto por paso, 20 pasos dejan un 35.8 % de éxito. Con un 99 % por paso, 81.8 %; con un 90 %, 12.2 %. Un workflow de 5 pasos se queda en 77.4 %, y cuatro puntos de control con un reintento por tramo devuelven la cadena de 20 pasos al 81.0 %. Supone pasos independientes y controles que detectan todos los fallos.
+
+:::
+
 ### Guía de selección de patrones {#sec-guia-seleccion}
 
 Elegir el patrón correcto depende de tres factores: (1) lo predecible que es la estructura de la tarea, (2) cuántas llamadas al LLM puedes permitirte en latencia y coste, y (3) si la calidad requiere iteración. Usa esta matriz como punto de partida — empieza por arriba (lo más simple) y baja solo cuando el patrón simple falle demostrablemente:
