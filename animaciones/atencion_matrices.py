@@ -1,0 +1,293 @@
+"""
+Animación 3/4 de la atención, para bloque1/01a-transformer.qmd.
+
+Recorre el cálculo completo con matrices, con la misma frase de la animación 1
+reducida a 4 palabras: X, proyecciones Q/K/V, QK^T, escalado por sqrt(d_k),
+softmax por filas, matriz de atención A y salida A·V. Una barra de progreso
+arriba indica en qué paso de la fórmula estamos.
+
+Los valores son un ejemplo de juguete (d = 3, d_k = 2) con rasgos inventados.
+Todos los números que aparecen en pantalla se calculan aquí con numpy, así que
+el vídeo y las cuentas son coherentes. No es un modelo real.
+
+Render (desde la raíz del proyecto):
+    .venv/bin/manim -qm animaciones/atencion_matrices.py AtencionMatrices
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from ejemplo import *  # noqa: E402,F401,F403
+
+
+class AtencionMatrices(EscenaConProgreso):
+    PASOS = [r"Q,\,K,\,V", r"QK^\top", r"\div\sqrt{d_k}",
+             r"\operatorname{softmax}", r"A\,V"]
+
+    # ---- Escena ------------------------------------------------------------
+    def construct(self):
+        self.intro()
+        progreso = self.crear_progreso()
+        self.play(FadeIn(progreso))
+        self.paso_x()
+        self.paso_qkv()
+        m_s, labs = self.paso_puntuaciones()
+        self.paso_escalado(m_s, labs)
+        self.paso_softmax()
+        self.paso_salida()
+        self.cierre(progreso)
+
+    def intro(self):
+        self.titulo("La misma atención, ahora con números")
+        f = VGroup(*[texto(w, size=28) for w in FRASE]).arrange(RIGHT, buff=0.22)
+        self.play(FadeIn(f), run_time=0.8)
+        f[FRASE.index("era")].set_color(FOCO)
+        quedan = [f[FRASE.index(t)] for t in TOKENS]
+        sobran = [w for w in f if not any(w is q for q in quedan)]
+        self.play(*[w.animate.set_opacity(0.15) for w in sobran])
+        self.pie("Ejemplo de juguete: nos quedamos con 4 palabras de la frase.\n"
+                 "Las cuentas son reales; los números, inventados para que se lean.")
+        cuatro = VGroup(*[q.copy() for q in quedan]).arrange(RIGHT, buff=0.6)
+        self.play(FadeOut(VGroup(*sobran)),
+                  *[Transform(q, c) for q, c in zip(quedan, cuatro)])
+        formula = MathTex(
+            r"\text{Atención}(Q,K,V)=\operatorname{softmax}"
+            r"\left(\frac{QK^\top}{\sqrt{d_k}}\right)V",
+            font_size=40, color=TINTA,
+        ).next_to(cuatro, DOWN, buff=0.8)
+        self.play(Write(formula), run_time=1.2)
+        self.pie("Vamos a calcular esta fórmula en cinco pasos y a seguir\n"
+                 "a «era» en cada uno. Arriba verás en qué paso estamos.")
+        self.play(FadeOut(VGroup(*quedan)), FadeOut(formula),
+                  FadeOut(self.titulo_actual), run_time=0.6)
+        self.titulo_actual = None
+
+    def paso_x(self):
+        mx = mat(X, h_buff=1.5).shift(DOWN * 0.2)
+        lab_f = filas_lab(mx, TOKENS)
+        lab_c = cols_lab(mx, RASGOS, color=CLARO)
+        nx = nombre("X", VGroup(mx, lab_c), buff=0.2)
+        self.play(FadeIn(mx), FadeIn(lab_f), FadeIn(lab_c), FadeIn(nx))
+        self.pie("X: una fila por palabra. En el ejemplo, cada palabra tiene 3 rasgos:\n"
+                 "si es un objeto, si habla de tamaño y si es un pronombre.")
+        mf = marco_fila(mx, ERA)
+        self.play(Create(mf))
+        self.pie(f"«era» solo tiene el rasgo «pronombre»: {self._v(X[ERA])}.\n"
+                 "No sabe nada de objetos ni de tamaños. Eso es lo que le falta.")
+        self.limpiar(mx, lab_f, lab_c, nx, mf)
+
+    def paso_qkv(self):
+        self.paso(0)
+        mx = mat(X, scale=0.7)
+        lab_f = filas_lab(mx, TOKENS)
+        nx = nombre("X", mx)
+        por = MathTex(r"\times", font_size=40, color=TINTA)
+        igual = MathTex("=", font_size=40, color=TINTA)
+        mw = mat(W_Q, scale=0.7)
+        mr = mat(Q, scale=0.7)
+        fila = VGroup(VGroup(lab_f, mx), por, mw, igual, mr).arrange(RIGHT, buff=0.45)
+        fila.shift(DOWN * 0.2)
+        nw = nombre("W_Q", mw)
+        nr = nombre("Q", mr)
+        nx.next_to(mx, UP, buff=0.55)
+        self.play(FadeIn(VGroup(lab_f, mx, nx, por, mw, nw, igual)))
+        mf_x = marco_fila(mx, ERA)
+        mf_q = marco_fila(mr, ERA)
+        self.play(FadeIn(mr), FadeIn(nr))
+        self.play(Create(mf_x), Create(mf_q))
+        self.pie(f"El modelo aprende una matriz de pesos W_Q. X por W_Q da Q: lo que\n"
+                 f"busca cada palabra. La fila de «era» da su pregunta: {self._v(Q[ERA])}.")
+
+        for W, M, n_w, n_m, txt in [
+            (W_K, K, "W_K", "K", "Con otros pesos, W_K, sale K: lo que ofrece cada palabra\n"
+                                 "para que la encuentren. Es su «etiqueta»."),
+            (W_V, V, "W_V", "V", "Y con W_V sale V: el contenido que aporta cada palabra.\n"
+                                 "Aquí V copia dos rasgos: objeto y tamaño."),
+        ]:
+            mw2 = mat(W, scale=0.7).move_to(mw)
+            mr2 = mat(M, scale=0.7).move_to(mr)
+            self.play(FadeOut(mf_q),
+                      Transform(mw, mw2), Transform(nw, nombre(n_w, mw2)),
+                      Transform(mr, mr2), Transform(nr, nombre(n_m, mr2)))
+            mf_q = marco_fila(mr, ERA)
+            self.play(Create(mf_q), run_time=0.4)
+            self.pie(txt)
+        self.limpiar(fila, nx, nw, nr, mf_x, mf_q)
+
+        # Resumen: las tres lecturas de la misma X
+        mats = VGroup(mat(Q, scale=0.7), mat(K, scale=0.7), mat(V, scale=0.7))
+        mats.arrange(RIGHT, buff=1.3).shift(DOWN * 0.1 + RIGHT * 0.6)
+        lab_f = filas_lab(mats[0], TOKENS)
+        nombres = VGroup(*[nombre(n, m, buff=0.3) for n, m in zip("QKV", mats)])
+        roles = VGroup(*[texto(t, size=22, color=PROC) for t in
+                         ("qué busca", "qué ofrece", "qué aporta")])
+        for r, m in zip(roles, mats):
+            r.next_to(m, DOWN, buff=0.3)
+        self.play(FadeIn(mats), FadeIn(lab_f), FadeIn(nombres), FadeIn(roles))
+        mf = marco_fila(mats[0], ERA)
+        self.play(Create(mf))
+        self.pie("Q, K y V son tres lecturas distintas de la misma X.\n"
+                 f"Seguimos a «era»: su pregunta es Q = {self._v(Q[ERA])}.")
+        self.limpiar(mats, lab_f, nombres, roles, mf)
+
+    def paso_puntuaciones(self):
+        self.paso(1)
+        m = mat(RAW, h_buff=1.5).shift(DOWN * 0.45)
+        labs = self.etiquetas_puntuaciones(m)
+        self.play(FadeIn(m), FadeIn(labs[:4]))
+        self.play(Create(labs[4]))
+        self.pie("QKᵀ compara cada pregunta (fila) con lo que ofrece cada palabra\n"
+                 "(columna). Cada celda es un producto escalar: más parecido, más alto.")
+
+        q, k = Q[ERA], K[TROFEO]
+        dot = MathTex(
+            r"Q_{\text{era}}\cdot K_{\text{trofeo}}=" + vec(q) + r"\cdot" + vec(k)
+            + rf"={num(q[0], 0)}\cdot{num(k[0], 0)}+{num(q[1], 0)}\cdot{num(k[1], 0)}"
+            + rf"={num(RAW[ERA, TROFEO], 0)}",
+            font_size=32, color=TINTA,
+        ).next_to(labs[3], UP, buff=0.3)
+        mc = SurroundingRectangle(celda(m, ERA, TROFEO), color=OK, buff=0.08)
+        self.play(Write(dot), Create(mc))
+        self.pie(f"«era» puntúa más alto a «trofeo» ({num(RAW[ERA, TROFEO], 0)}). "
+                 "Y «grande» pregunta [0, 0]:\nsu fila es todo ceros, no busca nada en concreto.")
+        self.limpiar(dot, mc)
+        return m, labs
+
+    @staticmethod
+    def etiquetas_puntuaciones(m):
+        lf, lc = filas_lab(m, TOKENS), cols_lab(m, TOKENS, size=20)
+        etiqueta_f = texto("pregunta →", size=18, color=SUAVE)
+        etiqueta_f.next_to(lf, UP, buff=0.25).align_to(lf, RIGHT)
+        etiqueta_c = texto("↓ a quién mira", size=18, color=SUAVE)
+        etiqueta_c.next_to(lc, UP, buff=0.12)
+        return VGroup(lf, lc, etiqueta_f, etiqueta_c, marco_fila(m, ERA))
+
+    def paso_escalado(self, m, labs):
+        self.paso(2)
+        nota = MathTex(rf"\div\sqrt{{d_k}}=\div\sqrt{{{D_K}}}\approx\div{np.sqrt(D_K):.2f}",
+                       font_size=34, color=TINTA).next_to(labs[3], UP, buff=0.3)
+        self.play(Write(nota))
+        m_s = mat(S, 2, h_buff=1.5).move_to(m)
+        self.play(*[FadeTransform(a, b) for a, b in zip(m.get_entries(), m_s.get_entries())],
+                  Transform(m.get_brackets(), m_s.get_brackets()),
+                  Transform(labs, self.etiquetas_puntuaciones(m_s)), run_time=1.2)
+        self.pie(f"Dividimos entre √{D_K}. Con vectores de cientos de dimensiones, sin esto\n"
+                 "las puntuaciones serían enormes y el softmax iría todo a una palabra.")
+        self.limpiar(nota, labs, m_s, m.get_brackets())
+
+    def paso_softmax(self):
+        self.paso(3)
+        f_soft = MathTex(r"\operatorname{softmax}(s)_j=\frac{e^{s_j}}{\sum_k e^{s_k}}",
+                         font_size=34, color=TINTA).shift(UP * 2.2)
+        self.play(Write(f_soft))
+
+        cab = VGroup(texto("s", size=22, color=SUAVE),
+                     MathTex("e^{s}", font_size=30, color=SUAVE),
+                     texto("peso", size=22, color=SUAVE))
+        filas = VGroup()
+        ancho = 4.2
+        for j, tok in enumerate(TOKENS):
+            filas.add(VGroup(
+                texto(tok, size=24, color=FOCO if j == ERA else TINTA),
+                texto(coma(S[ERA, j], 2), size=22),
+                texto(coma(E[ERA, j], 2), size=22),
+                Rectangle(width=max(ancho * A[ERA, j], 0.02), height=0.34,
+                          fill_color=PROC, fill_opacity=0.9, stroke_width=0),
+                texto(f"{coma(100 * A[ERA, j], 1)} %", size=22, color=PROC),
+            ))
+        xs = [-5.0, -3.3, -1.8, -0.6]
+        for i, fila in enumerate(filas):
+            y = 0.9 - 0.62 * i
+            for x, obj in zip(xs, fila[:3]):
+                obj.move_to([x, y, 0])
+            fila[3].move_to([xs[3], y, 0], aligned_edge=LEFT)
+            fila[4].next_to(fila[3], RIGHT, buff=0.25)
+        for x, c in zip(xs[1:3] + [xs[3] + 0.4], cab):
+            c.move_to([x, 1.55, 0])
+        suma = MathTex(rf"\textstyle\sum e^{{s}} = {num(E[ERA].sum(), 1)}",
+                       font_size=30, color=TINTA)
+        suma.move_to([xs[2], 0.9 - 0.62 * 4 + 0.05, 0])
+
+        self.play(FadeIn(cab), *[FadeIn(f[:3]) for f in filas])
+        self.play(FadeIn(suma))
+        self.pie("Primero la exponencial de cada puntuación; después, cada una\n"
+                 f"entre la suma ({coma(E[ERA].sum(), 1)}). Así los pesos son positivos y suman 1.")
+        self.play(*[GrowFromEdge(f[3], LEFT) for f in filas],
+                  *[FadeIn(f[4]) for f in filas], run_time=1.0)
+        self.pie(f"«trofeo» se lleva el {coma(100 * A[ERA, TROFEO], 1)} %, pero ninguna palabra "
+                 "queda a cero.\nEs el reparto del vídeo anterior, ahora calculado paso a paso.")
+        self.limpiar(f_soft, cab, filas, suma)
+
+        # Matriz A completa, como mapa de calor
+        lado = 0.95
+        grid, txts = VGroup(), VGroup()
+        for i in range(4):
+            for j in range(4):
+                w = A[i, j]
+                c = Square(side_length=lado, stroke_width=1, stroke_color=GRAY_B)
+                c.set_fill(ManimColor(WHITE).interpolate(ManimColor(PROC), w), opacity=1)
+                c.move_to(RIGHT * (j - 1.5) * lado + UP * ((1.5 - i) * lado - 0.5))
+                grid.add(c)
+                txts.add(texto(num(w, 3), size=19, color=WHITE if w > 0.5 else TINTA).move_to(c))
+        lf = VGroup(*[texto(t, size=22).next_to(grid[i * 4], LEFT, buff=0.25)
+                      for i, t in enumerate(TOKENS)])
+        lc = VGroup(*[texto(t, size=20).next_to(grid[j], UP, buff=0.2)
+                      for j, t in enumerate(TOKENS)])
+        na = MathTex("A", font_size=36, color=TINTA).next_to(lf, UP, buff=0.35).align_to(lf, RIGHT)
+        self.play(FadeIn(grid), FadeIn(txts), FadeIn(lf), FadeIn(lc), FadeIn(na), run_time=1.0)
+        fila_era = SurroundingRectangle(VGroup(*grid[ERA * 4:ERA * 4 + 4]), color=FOCO, buff=0.04)
+        suma1 = texto("suma = 1", size=22, color=FOCO).next_to(fila_era, RIGHT, buff=0.2)
+        self.play(Create(fila_era), FadeIn(suma1))
+        self.pie("Lo mismo para cada fila: A es el mapa de atención.\n"
+                 "Fila = quién pregunta; columna = a quién mira. Cada fila suma 1.")
+        fila_g = SurroundingRectangle(VGroup(*grid[GRANDE * 4:GRANDE * 4 + 4]), color=SUAVE, buff=0.04)
+        self.play(Create(fila_g))
+        self.pie("«grande» preguntaba [0, 0]: todas sus puntuaciones empatan\n"
+                 f"y reparte un {coma(100 * A[GRANDE, 0], 0)} % a cada palabra.")
+        self.limpiar(grid, txts, lf, lc, na, fila_era, suma1, fila_g)
+
+    def paso_salida(self):
+        self.paso(4)
+        mv = mat(V, scale=0.75, h_buff=1.4).move_to(LEFT * 4.6 + DOWN * 0.2)
+        lf = filas_lab(mv, TOKENS)
+        lc = cols_lab(mv, RASGOS[:2], color=CLARO)
+        nv = nombre("V", VGroup(mv, lc), buff=0.2)
+        self.play(FadeIn(mv), FadeIn(lf), FadeIn(lc), FadeIn(nv))
+
+        a = A[ERA]
+        terminos = [rf"{num(a[j], 3)}\,{vec(V[j])}" for j in range(4)]
+        lin1 = MathTex(r"\text{salida}_{\text{era}}=" + "+".join(terminos[:2]),
+                       font_size=32, color=TINTA)
+        lin2 = MathTex("+" + "+".join(terminos[2:]), font_size=32, color=TINTA)
+        lin3 = MathTex("=" + vec(OUT[ERA], 3), font_size=38, color=OK)
+        bloque = VGroup(lin1, lin2, lin3).arrange(DOWN, buff=0.3, aligned_edge=LEFT)
+        lin2.shift(RIGHT * 1.6)
+        lin3.shift(RIGHT * 1.6)
+        bloque.move_to(RIGHT * 1.7 + DOWN * 0.1)
+        self.play(Write(lin1))
+        self.play(Write(lin2))
+        self.pie("La salida de «era» es una media de los V de todas las palabras,\n"
+                 "ponderada con su fila de A: quien más peso tiene, más aporta.")
+        self.play(Write(lin3))
+        self.pie(f"«era» tenía V = {self._v(V[ERA])}: no aportaba nada sobre objeto ni tamaño.\n"
+                 f"Ahora vale {self._v(OUT[ERA], 2)}: ha recogido «objeto grande» de «trofeo».")
+        self.limpiar(mv, lf, lc, nv, bloque)
+
+    def cierre(self, progreso):
+        self.play(*[c.animate.set_color(OK) for c in self.chips],
+                  self.subrayado.animate.set_color(OK).set_width(0.01), run_time=0.6)
+        mo = mat(OUT, 3, h_buff=1.5).shift(DOWN * 0.3)
+        lf = filas_lab(mo, TOKENS)
+        lc = cols_lab(mo, RASGOS[:2], color=CLARO)
+        no = MathTex(r"\text{salida}=AV", font_size=34, color=TINTA).next_to(lc, UP, buff=0.3)
+        self.play(FadeIn(mo), FadeIn(lf), FadeIn(lc), FadeIn(no))
+        self.play(Create(marco_fila(mo, ERA, color=OK)))
+        self.pie("Cada palabra sale mezclada con las demás según A, y eso pasa\n"
+                 "a la siguiente capa. Un modelo real lo hace con muchas cabezas y capas.",
+                 espera=4)
+
+    @staticmethod
+    def _v(v, dec=0):
+        return "[" + ", ".join(coma(x, dec) for x in v) + "]"

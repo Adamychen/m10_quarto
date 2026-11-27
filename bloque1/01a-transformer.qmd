@@ -134,6 +134,64 @@ La arquitectura original utilizaba normalmente Post-Norm, mientras que muchos LL
 
 > **Demo interactiva:** [¿en qué se fija cada palabra?](../demos/atencion.qmd) Pulsa una palabra, mira de cuáles del resto de la frase depende y comprueba qué pierde un LLM que solo puede mirar hacia atrás.
 
+En la figura @fig-atencion-era, la palabra «era» reparte su atención entre el resto de la frase. Después se cambia «grande» por «pequeña» y la atención pasa de «trofeo» a «maleta». Los porcentajes son pesos ilustrativos, los mismos que usa la demo: la idea es que cada palabra consulta a las demás y las pondera según el sentido de la frase, no según su posición.
+
+::: {#fig-atencion-era}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-era.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Animación de la atención de «era» en «El trofeo no cabía en la maleta porque era demasiado grande» y en la misma frase con «pequeña». Pesos ilustrativos, no salidos de un modelo real.
+
+:::
+
+#### De dónde salen Q, K y V {#sec-origen-qkv}
+
+La figura anterior deja una pregunta abierta: ¿cómo decide «era» cuánto mirar a cada palabra? La respuesta tiene historia. La atención nació en la traducción automática: al generar cada palabra de la traducción, el decoder consultaba todos los estados del encoder y los ponderaba según su relevancia, en lugar de resumir la frase de origen en un único vector [@bahdanau2014attention]. Vaswani et al. generalizaron esa idea con un vocabulario tomado de la recuperación de información y de las redes de memoria clave–valor [@miller2016kvmemory]: una función de atención recibe una **consulta** (*query*) y un conjunto de pares **clave–valor** (*key–value*) y devuelve una salida [@vaswani2017attention].
+
+La analogía más directa para quien programa en Python es un diccionario. `d["trofeo"]` es una búsqueda dura: la consulta debe coincidir exactamente con una clave y se devuelve un solo valor. La atención es una búsqueda blanda: la consulta se compara con todas las claves mediante un producto escalar, los parecidos se convierten en pesos y la salida es una mezcla de todos los valores. Es la misma operación que hace una base de datos vectorial en un sistema RAG ([01d](01d-vectordb.qmd)), con una diferencia: allí se recuperan los $k$ documentos más parecidos y aquí se mezclan todos, cada uno con su peso.
+
+Queda una cuestión: ¿por qué tres matrices y no usar directamente los vectores $X$? Si la consulta y las claves fueran $X$ tal cual, cada palabra se parecería sobre todo a sí misma, y una palabra como «era», que no comparte rasgos con las demás, no encontraría nada. Además, lo que una palabra busca no tiene por qué coincidir con lo que la hace encontrable ni con lo que aporta. Por eso el modelo aprende tres proyecciones, $W_Q$, $W_K$ y $W_V$. Nadie las programa: el entrenamiento las ajusta, y los nombres consulta, clave y valor son una interpretación útil, no una etiqueta garantizada.
+
+La figura @fig-atencion-busqueda muestra las tres ideas con el ejemplo de juguete que se usa a partir de aquí: cuatro palabras de la misma frase («trofeo», «maleta», «era», «grande»), con $d = 3$ y $d_k = 2$, y tres rasgos inventados (objeto, tamaño y pronombre). Las cuentas se han hecho con código, así que los números de los vídeos son coherentes entre sí, pero no salen de un modelo real. Por eso «trofeo» recibe aquí un 71.8 % y no el 46.2 % ilustrativo de @fig-atencion-era.
+
+::: {#fig-atencion-busqueda}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-busqueda.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+La atención como búsqueda blanda: de un diccionario (clave exacta, un valor) a la comparación de una consulta con todas las claves y la mezcla ponderada de todos los valores. Al final, por qué hacen falta las proyecciones $W_Q$ y $W_K$. Ejemplo de juguete, no de un modelo real.
+
+:::
+
+La figura @fig-atencion-matrices hace la cuenta completa con el mismo ejemplo. Recorre con matrices la fórmula $\operatorname{softmax}(QK^\top/\sqrt{d_k})V$, paso a paso, desde $X$ hasta la salida.
+
+Antes de verla, conviene tener claros cinco pasos (son los que marca la barra superior del vídeo):
+
+- **Q, K y V** son tres proyecciones de la misma entrada $X$, con pesos distintos. $Q$ es lo que busca cada palabra, $K$ lo que ofrece para que la encuentren y $V$ el contenido que aporta.
+- **$QK^\top$** calcula, para cada par de palabras, un producto escalar entre la pregunta de una y la etiqueta de la otra. Cuanto más parecidas son, más alta es la puntuación.
+- **Dividir entre $\sqrt{d_k}$** evita que las puntuaciones crezcan con la dimensión. Si crecieran demasiado, el softmax quedaría casi todo en una sola palabra.
+- **Softmax por filas** convierte cada fila en pesos positivos que suman 1. Una fila es una palabra que pregunta; una columna es una palabra a la que mira.
+- **La salida** de cada palabra es una suma ponderada de los $V$, con los pesos de su fila de $A$. En el ejemplo, «era» empieza sin información sobre objeto ni tamaño y sale con la de «trofeo».
+
+::: {#fig-atencion-matrices}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-matrices.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Cálculo de la atención con matrices: proyecciones $Q$, $K$ y $V$, puntuaciones $QK^\top$, escalado por $\sqrt{d_k}$, softmax por filas y salida $AV$. Ejemplo de juguete, no de un modelo real.
+
+:::
+
 El núcleo del Transformer se encuentra en el mecanismo de *scaled dot-product attention* (atención basada en el producto escalar). Dada una matriz de estados $X \in \mathbb{R}^{B \times T \times d}$, el modelo aprende tres proyecciones:
 
 $$
@@ -156,6 +214,20 @@ $$
 El producto $QK^\mathsf{T}$ produce una puntuación para cada par de posiciones. El factor $\sqrt{d_k}$ evita que los productos escalares crezcan demasiado cuando aumenta la dimensión de las claves. La matriz $M$ representa la máscara: contiene ceros en las posiciones permitidas y $-\infty$ en las posiciones bloqueadas, de modo que el *softmax* les asigna probabilidad cero.
 
 En un encoder bidireccional, normalmente no se bloquean posiciones por causalidad. En un decoder-only, la posición $t$ no puede consultar posiciones futuras. Esta diferencia determina si el modelo puede utilizar toda la secuencia para construir cada representación o si debe mantener el orden de generación.
+
+La figura @fig-atencion-mascara aplica la máscara al mismo ejemplo de juguete de la figura @fig-atencion-matrices. Muestra por qué sumar $-\infty$ deja un peso exactamente 0 ($e^{-\infty} = 0$), cómo se reparte de nuevo el resto de cada fila y qué pierde «era» al no poder mirar a «grande». Es la versión con números del interruptor «Ver como un LLM generativo» de la [demo](../demos/atencion.qmd).
+
+::: {#fig-atencion-mascara}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-mascara.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Atención causal sobre el ejemplo de juguete: máscara $M$ con $-\infty$ por encima de la diagonal, softmax con pesos cero en el futuro y salida de «era» con y sin máscara. Ejemplo de juguete, no de un modelo real.
+
+:::
 
 La atención multi-cabeza divide la dimensión en $H$ subespacios. Cada cabeza calcula su propia atención y después sus resultados se concatenan y se proyectan:
 
