@@ -139,6 +139,20 @@ graph LR
 | No sabemos si funciona bien | **Evaluación con RAGAS** (faithfulness, relevancy, precision) |
 | Datos numéricos en tablas | **Text-to-SQL** o **RAG sobre DataFrames** |
 
+Todas estas variantes tienen el mismo esqueleto: **indexar** los documentos, **recuperar** los fragmentos útiles, **aumentar** el prompt con ellos y **generar** la respuesta. Cada técnica de este capítulo cambia una sola pieza. La figura @fig-rag-esqueleto recorre el esqueleto con un RAG naive y muestra su fallo más típico: el fragmento que contiene la respuesta queda fuera del top-k y el LLM responde con seguridad a partir de un fragmento equivocado, citándolo además. Después aplica una variante concreta, el [re-ranking](#sec-reranking), y termina colocando cada técnica en la pieza que modifica.
+
+::: {#fig-rag-esqueleto}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/03b-rag-esqueleto.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+El esqueleto común de RAG (indexar, recuperar, aumentar y generar), el fallo de un RAG naive cuando la respuesta queda fuera del top-3, su arreglo con re-ranking y el mapa de variantes por pieza. Puntuaciones ilustrativas, no salidas de un modelo real.
+
+:::
+
 ---
 
 ### Retrievers combinados y RAG multi-fuente {#sec-rag-multifuente}
