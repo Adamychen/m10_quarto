@@ -230,6 +230,27 @@ Con $\tau = 1$ el modelo reparte la probabilidad casi a partes iguales y la pér
 - **El modelo es tan bueno como sus pares de entrenamiento.** Si nunca vio pares de tu dominio (contratos, historiales clínicos, código), rendirá peor.
 - **Las puntuaciones no son comparables entre modelos.** Cada uno se entrena con su propia $\tau$ y su propia distribución; un coseno de 0,8 significa cosas distintas en cada modelo (lo comprobaremos más abajo).
 
+La figura @fig-embeddings-animacion junta en un vídeo lo que has visto hasta aquí con el mismo modelo:
+
+- cómo una frase pasa a ser tokens con su ID;
+- cómo cada ID lee su fila en la tabla de embeddings (250 002 filas × 384 columnas), que es el vector de entrada;
+- cómo las capas convierten esos vectores en estados contextuales y, tras el *mean pooling*, en un único vector;
+- por qué «banco» deja de tener el mismo vector cuando cambia la frase ([del embedding estático al contextual](#sec-estatico-contextual));
+- qué hace la pérdida contrastiva;
+- un adelanto del primer fallo que veremos más abajo, la [negación](#sec-fallo-negacion).
+
+::: {#fig-embeddings-animacion}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01c-embeddings.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+De frase a vector, cómo aprende un modelo de embeddings y qué mide. Tokens, IDs, filas de la tabla de embeddings, vectores, similitudes y cosenos reales de `paraphrase-multilingual-MiniLM-L12-v2` (se dibujan 8 de las 384 dimensiones), calculados con `scripts/build_embedding_anim_data.py`. La parte en 2D es una simulación de juguete con la misma pérdida contrastiva: mueve puntos libres, no los pesos del modelo.
+
+:::
+
 ### Sentence-BERT {#sec-sbert}
 
 > **Demo interactiva:** [vecinos semánticos frente a vecinos léxicos](../demos/embeddings.qmd) con embeddings reales sobre frases en español.

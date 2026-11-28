@@ -307,6 +307,25 @@ for vuelta in range(1, 8):
 
 La primera fusión es `(e, s)`, no `(l, o)`: aparece en `newest` (×5) y en `widest` (×3), 8 veces en total, más que cualquier otro par. Las fusiones siguientes construyen `est`, `low` y `new`. Así, `lowest`, una palabra que **no estaba en el corpus**, se codifica como `["low", "est"]`: reutiliza dos piezas que el algoritmo ya había aprendido. En un modelo real el proceso es el mismo, pero con miles de millones de palabras y decenas de miles de fusiones.
 
+La figura @fig-bpe hace el mismo recorrido con un corpus de juguete en español:
+
+- las fusiones van construyendo «qu», «que», «oque» y, al final, «bloque» y «parque»;
+- después, «bloqueo», que no estaba en el corpus, se codifica como «bloque» + «o»;
+- el tokenizador real de Qwen2.5 parte esa palabra igual;
+- y una frase cuesta 12 tokens en inglés y 15 en español, con la misma diferencia que el Experimento 2.
+
+::: {#fig-bpe}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01b-bpe.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Tokenización BPE: caracteres, palabras y subwords; ocho fusiones sobre un corpus de juguete en español; palabras nuevas troceadas con las reglas aprendidas; y el tokenizador real de Qwen2.5 con la misma frase en inglés y en español. Fusiones y recuentos calculados con `scripts/build_bpe_anim_data.py`.
+
+:::
+
 #### Comparativa de algoritmos de subword {#sec-comparativa-subword}
 
 : Comparativa de algoritmos de subword {#tbl-subword-comparativa}
@@ -334,6 +353,28 @@ La ventana de contexto es el número máximo de tokens que el modelo puede proce
 Técnicas de extensión: RoPE (Rotary Position Embedding), ALiBi, windowing y atención dispersa.
 
 Una ventana grande no es una ventana útil: cada token de más cuesta dinero y memoria (ver [Tokens, dinero y memoria](#sec-tokens-coste-memoria)) y, en la práctica, los modelos aprovechan peor la información que queda en mitad de un contexto muy largo.
+
+### Generación token a token {#sec-generacion-autorregresiva}
+
+Un LLM no escribe la respuesta de golpe. En cada pasada lee toda la secuencia, calcula una probabilidad para cada token del vocabulario y se elige uno. Ese token se añade al final y la secuencia, ahora un token más larga, vuelve a entrar en el modelo. El bucle se repite hasta que sale un token especial de fin (`<eos>`) o se alcanza el límite de `max_tokens`. Es la consecuencia directa de la máscara causal que vimos en [01a](01a-transformer.qmd#sec-entrenamiento-inferencia): si cada posición solo puede mirar hacia atrás, el texto se construye de izquierda a derecha.
+
+La figura @fig-generacion-autorregresiva muestra tres consecuencias prácticas:
+
+- **Generar es más lento que leer.** El prompt se procesa entero en una sola pasada (*prefill*), pero cada token de la respuesta necesita su propia pasada (*decode*).
+- **La caché KV evita repetir trabajo.** Las claves y valores de los tokens anteriores se guardan y solo se calculan los del token nuevo. A cambio, ocupa memoria de GPU (ver [Tokens, dinero y memoria](#sec-tokens-coste-memoria)).
+- **Lo escrito no se borra.** Si al muestrear sale un token poco probable, el modelo continúa a partir de él con total fluidez. Una probabilidad alta en los tokens siguientes indica coherencia con lo anterior, no que el contenido sea verdad.
+
+::: {#fig-generacion-autorregresiva}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01b-generacion-autorregresiva.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Generación autorregresiva: el bucle de pasadas hasta `<eos>`, la caché KV (*prefill* y *decode*) y cómo un token poco probable elegido al muestrear arrastra el resto de la respuesta. Probabilidades ilustrativas, no salidas de un modelo real.
+
+:::
 
 ### Parámetros de inferencia {#sec-parametros-inferencia}
 

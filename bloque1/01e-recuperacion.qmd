@@ -138,6 +138,20 @@ Cómo leer la tabla:
 - **Chunks medianos (300–600 caracteres):** acierto completo y cada chunk entrega solo un párrafo, y cabe en el límite del modelo.
 - **Chunks enormes (1.200 y 5.000 caracteres):** el acierto es perfecto, **pero es una ilusión de este ejemplo**: con un solo documento pequeño, devolver "todo" siempre contiene la respuesta. Fíjate en las dos columnas de al lado: el LLM recibiría el contrato entero para responder una pregunta de una línea, y los chunks de más de 128 tokens superan el límite del modelo, así que su parte final ni siquiera cuenta en el embedding.
 
+La figura @fig-chunking sigue una sola pregunta del contrato, «¿Cobran un mínimo en las transferencias internacionales?», a través de cinco troceados. Muestra dónde cae cada corte, qué texto repite el solape y qué chunk gana la búsqueda.
+
+::: {#fig-chunking}
+```{=html}
+<video controls muted loop playsinline width="100%" style="max-width:850px">
+  <source src="../images/01e-chunking.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Una pregunta y cinco troceados del contrato: con 80 caracteres la frase se parte, con 150 y solape 20 el corte se come «euros», con solape 60 o por párrafos el chunk ganador contiene la respuesta, y con el contrato entero en un chunk todo se manda al LLM y el modelo de embeddings solo ve los primeros 128 tokens. Chunks y similitudes reales (`paraphrase-multilingual-MiniLM-L12-v2`), calculados con `scripts/build_chunking_anim_data.py`.
+
+:::
+
 No hay un tamaño universal. Para texto normal, entre 200 y 1.000 caracteres (o 100–300 tokens) con un solape del 10–20 % es un punto de partida razonable. **Lo que decide es medirlo con tus preguntas** (ejercicio A2 del HPD 1).
 
 ::: {.callout-note}
