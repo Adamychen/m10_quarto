@@ -1,8 +1,8 @@
 """
 Animación 1/4 de la atención, para bloque1/01a-transformer.qmd.
 
-Idea intuitiva: «era» es un pronombre y reparte su atención entre el resto de
-la frase. Después se cambia «grande» por «pequeña» y la atención pasa de
+Idea intuitiva: «era» es un verbo con el sujeto omitido y reparte su atención
+entre el resto de la frase para encontrarlo. Después se cambia «grande» por «pequeña» y la atención pasa de
 «trofeo» a «maleta»: la atención depende del sentido, no de la posición.
 
 Los pesos son los mismos que la demo interactiva demos/atencion.qmd: son
@@ -77,8 +77,51 @@ def etiqueta(destino, p):
     return texto(pct(p), size=20, color=PROC).move_to([destino.get_center()[0], Y_ETIQ, 0])
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "sujeto": (
+        "Lee esta frase: el trofeo no cabía en la maleta porque era demasiado grande. "
+        "Tú sabes al instante qué era lo grande. Pero fíjate en la palabra era: es el verbo "
+        "ser, y su sujeto no aparece escrito. Era, ¿quién? Por sí sola no lo dice. Para "
+        "saberlo, el modelo tiene que mirar al resto de la frase y encontrar ese sujeto."
+    ),
+    "pesos": (
+        "Eso es justo lo que hace el mecanismo de atención. Desde era, le da a cada palabra "
+        "de la frase un peso, que indica cuánto se fija en ella. Cuanto más grueso es el "
+        "arco, más atención recibe esa palabra. Y entre todas, los pesos suman siempre el "
+        "cien por cien."
+    ),
+    "trofeo": (
+        "La palabra que más atención se lleva es trofeo, casi la mitad del total. Tiene "
+        "sentido: si algo no cabía por ser demasiado grande, tenía que ser el trofeo. "
+        "Así, la representación de era se llena con información de trofeo."
+    ),
+    "maleta": (
+        "Ahora cambiamos una sola palabra: en vez de grande, decimos pequeña. De repente, "
+        "lo que no cabe bien es la maleta, y la atención se va hacia ella. Ninguna palabra "
+        "se ha movido de sitio. Lo que ha cambiado es el sentido de la frase, y la atención "
+        "lo sigue."
+    ),
+    "cierre": (
+        "Y esto no lo hace solo era: cada palabra de la frase hace lo mismo con todas las "
+        "demás, y todas a la vez. La pregunta lógica es de dónde salen estos pesos. "
+        "Eso es lo que vamos a ver a continuación."
+    ),
+}
+
+
 class AtencionEra(EscenaExplicada):
     def construct(self):
+        self.portada("La atención",
+                     "¿Qué era demasiado grande?",
+                     "Bloque 1 · Transformer · La atención, 1 de 4")
+        self.contenido()
+        self.cierre("La atención depende del sentido, no de la posición.",
+                    "de dónde salen consulta, clave y valor")
+
+    def contenido(self):
         # Las dos frases comparten posición: solo cambia la última palabra.
         f2 = frase(PALABRAS_2).move_to(DOWN * 0.3)
         f1 = frase(PALABRAS_1)
@@ -91,19 +134,21 @@ class AtencionEra(EscenaExplicada):
         aviso.to_corner(UR, buff=0.25)
 
         # 1. Planteamiento
-        self.titulo("¿A qué se refiere «era»?")
+        self.titulo("¿Qué era demasiado grande?")
         self.play(LaggedStart(*[FadeIn(p, shift=UP * 0.1) for p in f1],
                               lag_ratio=0.08), run_time=1.6)
         era = f1[ERA]
         marco = SurroundingRectangle(era, color=FOCO, buff=0.1)
         self.play(era.animate.set_color(FOCO), Create(marco), FadeIn(aviso))
-        self.pie("«era» es un pronombre: por sí sola no dice qué es lo grande.\n"
-                 "Para entenderla tiene que mirar al resto de la frase.")
+        self.pie("«era» es un verbo sin sujeto escrito: no dice qué es lo grande.\n"
+                 "Para saberlo tiene que mirar al resto de la frase.",
+                 voz=NARRACION["sujeto"])
 
         # 2. Arcos de atención, de mayor a menor peso
         self.pie("La atención da a cada palabra un peso: cuánto se fija «era»\n"
                  "en ella. Arco más grueso = más atención. Los pesos suman 100 %.",
-                 espera=1.5)
+                 espera=1.5,
+                 voz=NARRACION["pesos"])
         arcos, etiquetas = {}, {}
         for j, p in sorted(P1.items(), key=lambda kv: -kv[1]):
             arcos[j] = arco(era, f1[j], p)
@@ -117,7 +162,8 @@ class AtencionEra(EscenaExplicada):
                                             color=OK, buff=0.08)
         self.play(Create(marco_trofeo))
         self.pie(f"«trofeo» se lleva el {pct(P1[1])}: si algo no cabía por ser\n"
-                 "demasiado grande, era el trofeo.")
+                 "demasiado grande, era el trofeo.",
+                 voz=NARRACION["trofeo"])
         self.play(FadeOut(marco_trofeo), run_time=0.4)
 
         # 3. Cambiar una sola palabra
@@ -138,10 +184,12 @@ class AtencionEra(EscenaExplicada):
                                             color=OK, buff=0.08)
         self.play(Create(marco_maleta))
         self.pie(f"Con «pequeña», lo que no cabe es la maleta: ahora «maleta» se\n"
-                 f"lleva el {pct(P2[6])}. Nada ha cambiado de sitio; el sentido sí.")
+                 f"lleva el {pct(P2[6])}. Nada ha cambiado de sitio; el sentido sí.",
+                 voz=NARRACION["maleta"])
 
         # 4. Cierre y enlace con la animación 2 (búsqueda)
         self.play(FadeOut(marco_maleta), run_time=0.4)
         self.pie("Cada palabra hace esto con todas las demás, a la vez.\n"
                  "¿De dónde salen los pesos? Lo vemos a continuación.",
-                 espera=3)
+                 espera=3,
+                 voz=NARRACION["cierre"])

@@ -44,6 +44,99 @@ FRAGMENTOS = [
 CORRECTO = "F4"
 K = 3
 K_CANDIDATOS = 5
+
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie, en orden.
+NARRACION = {
+    "variantes": (
+        "Si buscas información sobre RAG, enseguida te encuentras con un montón de nombres: "
+        "RAG híbrido, multi-fuente, HyDE, RAG-Fusion, re-ranking... Parece que cada semana sale "
+        "uno nuevo. Pero no te agobies, porque en el fondo todos hacen exactamente lo mismo, "
+        "en cuatro pasos."
+    ),
+    "esqueleto": (
+        "Primero se indexan los documentos. Después, cuando llega una pregunta, se recuperan "
+        "los fragmentos que parecen útiles. Esos fragmentos se añaden al prompt, que es lo que "
+        "llamamos aumentar. Y por último, el modelo genera la respuesta. Vamos a verlo con la "
+        "versión más sencilla posible, la que se suele llamar RAG naive."
+    ),
+    "trocear": (
+        "Empezamos indexando. Un documento entero es demasiado largo para trabajar con él de "
+        "golpe, así que se corta en trozos más pequeños, que llamamos fragmentos o chunks. "
+        "En nuestro ejemplo son seis frases sacadas de las condiciones de un banco."
+    ),
+    "vectores": (
+        "Cada fragmento pasa por un modelo de embeddings, que lo convierte en un vector, una "
+        "lista de números que representa su significado. Esos vectores se guardan en una base "
+        "de datos vectorial. Lo interesante es que las frases que hablan de cosas parecidas "
+        "acaban cerca unas de otras en este espacio."
+    ),
+    "similitud": (
+        "Ahora llega la pregunta del usuario: cuánto cuesta cancelar la hipoteca antes de "
+        "tiempo. La pregunta pasa por el mismo modelo y se convierte también en un vector. "
+        "Así podemos medir lo cerca que está de cada fragmento. Cuanto más cerca, mayor es "
+        "la similitud, que es lo que ves en las barras."
+    ),
+    "topk": (
+        "Pero al modelo no le pasamos todo. Nos quedamos solo con los tres fragmentos más "
+        "parecidos, el famoso top-k, y el resto se descarta. Da igual lo útil que fuera: "
+        "si no ha entrado en el corte, el modelo nunca lo va a ver."
+    ),
+    "problema": (
+        "Y aquí está el problema. Fíjate en el fragmento cuatro: es el que tiene la respuesta, "
+        "porque habla de amortizar antes de plazo, que es justo lo que pregunta el usuario. "
+        "Pero el usuario ha dicho cancelar, no amortizar. Como las palabras no coinciden, "
+        "su similitud sale un poco más baja, queda cuarto y se queda fuera del top tres."
+    ),
+    "aumentar": (
+        "Pasamos al tercer paso, aumentar. Construimos el prompt: una instrucción que le pide "
+        "al modelo responder solo con el contexto y citar la fuente, luego los tres fragmentos "
+        "recuperados y, al final, la pregunta."
+    ),
+    "generar": (
+        "El modelo hace exactamente lo que le hemos pedido: usa el contexto y cita su fuente, "
+        "el fragmento dos. El problema es que ese fragmento habla de la tarjeta de crédito, "
+        "no de la hipoteca. Así que la respuesta es falsa, pero suena convincente y además "
+        "viene con su cita. Es el peor tipo de error, porque parece fundado."
+    ),
+    "culpa": (
+        "Y ojo, que aquí el modelo no se ha equivocado. Ha respondido bien con la información "
+        "que le dimos. El fallo estaba antes, en la recuperación, y el modelo no tiene forma "
+        "de saberlo, porque nunca vio el fragmento correcto."
+    ),
+    "rerank_1": (
+        "¿Cómo lo arreglamos? Sin tocar nada más, cambiamos una sola pieza: la recuperación. "
+        "En lugar de quedarnos directamente con tres, primero traemos más candidatos, en este "
+        "caso cinco, usando el mismo buscador rápido de antes."
+    ),
+    "rerank_2": (
+        "Y ahora entra un segundo modelo, el cross-encoder. Es más lento, pero mucho más "
+        "preciso, porque no compara vectores sueltos: lee la pregunta y cada fragmento juntos, "
+        "como un todo, y les vuelve a poner nota."
+    ),
+    "rerank_3": (
+        "El resultado cambia por completo. El fragmento cuatro sube al primer puesto, porque "
+        "el cross-encoder sí entiende que amortizar antes de plazo es precisamente lo que el "
+        "usuario quería decir con cancelar la hipoteca."
+    ),
+    "rerank_4": (
+        "Fíjate en lo que ha cambiado: el modelo es el mismo y el prompt también. Lo único "
+        "distinto es el contexto que le llega. Y con eso basta para que la respuesta sea "
+        "correcta, una comisión del cero coma cinco por ciento, y para que la cita apunte "
+        "al fragmento bueno."
+    ),
+    "mapa": (
+        "Y esta es la idea con la que te tienes que quedar. Cada variante de RAG que vas a "
+        "ver cambia una pieza concreta de este esqueleto. El chunking afecta a cómo se indexa; "
+        "la búsqueda híbrida, HyDE o el re-ranking que acabamos de ver, a cómo se recupera; "
+        "y así con el resto."
+    ),
+    "cierre": (
+        "Por eso, cuando un RAG falle, no empieces cambiando de modelo. Primero averigua en "
+        "qué pieza está el fallo. Y para eso hay que medir la recuperación por separado de "
+        "la respuesta final, que es justo lo que veremos al hablar de evaluación."
+    ),
+}
 # Puntuación del cross-encoder sobre los 5 candidatos (ilustrativa)
 RERANK = {"F4": 0.93, "F1": 0.38, "F5": 0.22, "F2": 0.10, "F3": 0.05}
 
@@ -52,7 +145,7 @@ MAPA_C = np.array([-4.3, -0.35, 0])
 MAPA_W, MAPA_H = 3.6, 3.6
 X_FILAS = -1.75
 Y_FILA0, DY = 1.45, 0.62
-ANCHO_BAR = 1.6
+ANCHO_BAR = 1.4
 
 
 def ficha_id(fid, color=PROC):
@@ -71,10 +164,10 @@ def pos_mapa(score, ang):
 def fila(fid, txt, score, k, color_bar=PROC):
     y = Y_FILA0 - k * DY
     chip = ficha_id(fid).move_to([X_FILAS, y, 0])
-    t = texto(txt, size=19, color=TINTA).next_to(chip, RIGHT, buff=0.2)
+    t = texto(txt, size=18, color=TINTA).next_to(chip, RIGHT, buff=0.2)
     bar = Rectangle(width=ANCHO_BAR * score, height=0.3, fill_color=color_bar,
                     fill_opacity=0.9, stroke_width=0)
-    bar.move_to([4.9, y, 0], aligned_edge=LEFT)
+    bar.move_to([5.15, y, 0], aligned_edge=LEFT)
     num_ = texto(f"{score:.2f}", size=19, color=color_bar).next_to(bar, RIGHT, buff=0.12)
     return VGroup(chip, t, bar, num_)
 
@@ -84,6 +177,13 @@ class RagEsqueleto(EscenaConProgreso):
              r"\text{4. Generar}"]
 
     def construct(self):
+        self.portada("El esqueleto de RAG",
+                     "¿Qué comparten todas las variantes?",
+                     "Bloque 3 · RAG avanzado")
+        self.contenido()
+        self.cierre("Toda variante de RAG cambia una pieza del mismo esqueleto:\nindexar, recuperar, aumentar y generar.")
+
+    def contenido(self):
         self.intro()
         self.play(FadeIn(self.crear_progreso()))
         self.paso(0)
@@ -106,7 +206,8 @@ class RagEsqueleto(EscenaConProgreso):
         nube.arrange_in_grid(rows=2, buff=(0.7, 0.5)).shift(UP * 0.4)
         self.play(FadeIn(nube, lag_ratio=0.12))
         self.pie("Hay muchas variantes de RAG y cada una tiene su nombre.\n"
-                 "Pero todas hacen las mismas cuatro cosas.")
+                 "Pero todas hacen las mismas cuatro cosas.",
+                 voz=NARRACION["variantes"])
         piezas = VGroup(*[ficha_texto(t) for t in
                           ["Indexar", "Recuperar", "Aumentar", "Generar"]]).arrange(RIGHT, buff=0.7)
         flechas = VGroup(*[Arrow(a.get_right(), b.get_left(), buff=0.1, color=SUAVE, stroke_width=3)
@@ -114,7 +215,8 @@ class RagEsqueleto(EscenaConProgreso):
         esqueleto = VGroup(piezas, flechas).shift(UP * 0.3)
         self.play(FadeOut(nube), FadeIn(esqueleto, lag_ratio=0.2))
         self.pie("Indexar los documentos, recuperar los fragmentos útiles, añadirlos\n"
-                 "al prompt y generar. Primero, la versión más simple.")
+                 "al prompt y generar. Primero, la versión más simple.",
+                 voz=NARRACION["esqueleto"])
         self.limpiar(esqueleto, self.titulo_actual)
         self.titulo_actual = None
 
@@ -131,7 +233,8 @@ class RagEsqueleto(EscenaConProgreso):
         self.play(LaggedStart(*[FadeIn(VGroup(r[0], r[1]), shift=RIGHT * 0.3) for r in self.filas],
                               lag_ratio=0.15), run_time=1.6)
         self.pie("El documento se trocea en fragmentos (chunks). Aquí, seis frases\n"
-                 "de las condiciones de un banco.")
+                 "de las condiciones de un banco.",
+                 voz=NARRACION["trocear"])
 
         marco = Rectangle(width=MAPA_W, height=MAPA_H, stroke_color=GRIS, stroke_width=1.5).move_to(MAPA_C)
         rot = texto("espacio de embeddings", size=18, color=SUAVE).next_to(marco, DOWN, buff=0.12)
@@ -145,7 +248,8 @@ class RagEsqueleto(EscenaConProgreso):
         self.play(*[TransformFromCopy(r[0], p) for r, p in zip(self.filas, self.puntos)], run_time=1.2)
         self.play(FadeIn(self.lab_puntos))
         self.pie("Cada fragmento se convierte en un vector y se guarda en la base\n"
-                 "vectorial. Frases de significado parecido quedan cerca.")
+                 "vectorial. Frases de significado parecido quedan cerca.",
+                 voz=NARRACION["vectores"])
         self.marco_mapa = VGroup(marco, rot)
 
     # ---- 2. Recuperar --------------------------------------------------------
@@ -159,7 +263,8 @@ class RagEsqueleto(EscenaConProgreso):
         self.play(*[GrowFromEdge(r[2], LEFT) for r in self.filas],
                   *[FadeIn(r[3]) for r in self.filas])
         self.pie("La pregunta también se convierte en vector. Se compara con todos\n"
-                 "los fragmentos: cuanto más cerca, más similitud.")
+                 "los fragmentos: cuanto más cerca, más similitud.",
+                 voz=NARRACION["similitud"])
 
         corte = DashedLine([X_FILAS - 0.4, 0, 0], [6.9, 0, 0], color=RIESGO, stroke_width=2.5)
         corte.set_y((self.filas[K - 1].get_y() + self.filas[K].get_y()) / 2)
@@ -169,12 +274,14 @@ class RagEsqueleto(EscenaConProgreso):
             r.save_state()
         self.play(*[r.animate.set_opacity(0.35) for r in self.filas[K:]])
         self.pie(f"Solo los {K} más parecidos pasan al LLM. El resto se descarta,\n"
-                 "por muy útil que sea.")
+                 "por muy útil que sea.",
+                 voz=NARRACION["topk"])
         fila4 = self.filas[3]
         m4 = SurroundingRectangle(fila4, color=RIESGO, buff=0.06)
         self.play(fila4.animate.set_opacity(1), Create(m4))
         self.pie("Y aquí está el problema: la respuesta está en F4, que dice «amortizar\n"
-                 "antes de plazo», no «cancelar». Queda cuarta, fuera del top-3.")
+                 "antes de plazo», no «cancelar». Queda cuarta, fuera del top-3.",
+                 voz=NARRACION["problema"])
         self.play(FadeOut(m4), fila4.animate.set_opacity(0.35))
         self.preg, self.q, self.circ, self.corte = preg, q, circ, VGroup(corte, lab_k)
 
@@ -196,7 +303,8 @@ class RagEsqueleto(EscenaConProgreso):
                   *[FadeOut(VGroup(r[2], r[3])) for r in self.filas[:K]],
                   ReplacementTransform(self.preg, p2), run_time=1.2)
         self.pie("Aumentar: los fragmentos recuperados se pegan en el prompt, junto\n"
-                 "con la pregunta y la instrucción de usar solo ese contexto.")
+                 "con la pregunta y la instrucción de usar solo ese contexto.",
+                 voz=NARRACION["aumentar"])
         self.prompt = VGroup(caja, enc, cuerpo)
 
     # ---- 4. Generar ----------------------------------------------------------
@@ -212,9 +320,11 @@ class RagEsqueleto(EscenaConProgreso):
         self.play(GrowArrow(fl), FadeIn(llm))
         self.play(Write(resp), run_time=1.2)
         self.pie("El LLM obedece: usa el contexto y cita la fuente. Pero F2 habla de\n"
-                 "la tarjeta, no de la hipoteca. La respuesta es falsa y parece fundada.")
+                 "la tarjeta, no de la hipoteca. La respuesta es falsa y parece fundada.",
+                 voz=NARRACION["generar"])
         self.pie("El modelo no ha fallado: ha respondido con lo que le dieron.\n"
-                 "El fallo está en la recuperación, y el LLM no puede verlo.")
+                 "El fallo está en la recuperación, y el LLM no puede verlo.",
+                 voz=NARRACION["culpa"])
         self.limpiar(self.prompt, llm, fl, resp)
 
     # ---- 5. Una variante: re-ranking ----------------------------------------
@@ -225,7 +335,8 @@ class RagEsqueleto(EscenaConProgreso):
         rot.next_to(self.chips, DOWN, buff=0.5)
         self.play(FadeIn(rot))
         self.pie(f"Se cambia una sola pieza, la de recuperar: primero se traen más\n"
-                 f"candidatos ({K_CANDIDATOS}) con el buscador rápido...")
+                 f"candidatos ({K_CANDIDATOS}) con el buscador rápido...",
+                 voz=NARRACION["rerank_1"])
         filas = VGroup(*[fila(f, t, s, k) for k, (f, t, s, _) in enumerate(FRAGMENTOS[:K_CANDIDATOS])])
         filas.shift(DOWN * 0.55 + LEFT * 2.0)
         self.play(FadeIn(filas, lag_ratio=0.1))
@@ -243,7 +354,8 @@ class RagEsqueleto(EscenaConProgreso):
         self.play(*[Transform(filas[k][2], b) for k, (b, _) in enumerate(nuevas)],
                   *[Transform(filas[k][3], n) for k, (_, n) in enumerate(nuevas)], run_time=1.2)
         self.pie("...y un segundo modelo, más lento y más preciso, lee cada pareja\n"
-                 "pregunta-fragmento entera y vuelve a puntuar.")
+                 "pregunta-fragmento entera y vuelve a puntuar.",
+                 voz=NARRACION["rerank_2"])
 
         orden = sorted(range(K_CANDIDATOS), key=lambda k: -RERANK[FRAGMENTOS[k][0]])
         y_base = filas[0].get_y()
@@ -255,12 +367,14 @@ class RagEsqueleto(EscenaConProgreso):
         m = SurroundingRectangle(filas[3], color=OK, buff=0.06)
         self.play(Create(m))
         self.pie("F4 sube al primer puesto: el cross-encoder entiende que «amortizar\n"
-                 "antes de plazo» es justo lo que se pregunta.")
+                 "antes de plazo» es justo lo que se pregunta.",
+                 voz=NARRACION["rerank_3"])
         resp = texto("«Amortizarla antes de plazo tiene una comisión del 0.5 % [F4]».",
                      size=22, color=OK).next_to(filas, DOWN, buff=0.4)
         self.play(Write(resp), run_time=1.2)
         self.pie("Mismo LLM, mismo prompt, otro contexto: ahora la respuesta es\n"
-                 "correcta y la cita apunta al fragmento bueno.")
+                 "correcta y la cita apunta al fragmento bueno.",
+                 voz=NARRACION["rerank_4"])
         self.limpiar(rot, filas, corte, m, resp)
 
     # ---- 6. El mapa de variantes --------------------------------------------
@@ -283,9 +397,11 @@ class RagEsqueleto(EscenaConProgreso):
                                 for l, g in zip(lineas, cols)], lag_ratio=0.3), run_time=2.0)
         self.play(Indicate(cols[1][2], color=OK))
         self.pie("Cada variante de RAG cambia una pieza concreta del esqueleto.\n"
-                 "El re-ranking que acabamos de ver va en «Recuperar».")
+                 "El re-ranking que acabamos de ver va en «Recuperar».",
+                 voz=NARRACION["mapa"])
         self.pie("Para mejorar un RAG, primero localiza en qué pieza falla.\n"
-                 "Por eso se mide la recuperación por separado de la respuesta.", espera=4)
+                 "Por eso se mide la recuperación por separado de la respuesta.", espera=4,
+                 voz=NARRACION["cierre"])
 
 
 def ficha_texto(t):

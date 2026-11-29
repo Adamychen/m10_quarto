@@ -45,8 +45,8 @@ Los Bloques 2, 3 y 4 no tienen demos todavía. La demo de atención (partes 1 y 
 
 **Parte 1 — «Qué es la atención» (ilustrativa, una cabeza)**
 - Pesos diseñados a mano, declarado abiertamente: etiqueta visible «ilustración» y aviso de que es una simplificación.
-- **Ejemplos:** «El banco cerró porque estaba en quiebra» frente a «Me senté en el banco del parque»; un pronombre («La maleta no cabía en el coche porque *era* muy grande» → *era* apunta a *maleta*).
-- **Secuencia guiada:** pulsa *banco* en la 1.ª frase → pulsa *banco* en la 2.ª → ¿mismo significado? → caso del pronombre.
+- **Ejemplos:** «El banco cerró porque estaba en quiebra» frente a «Me senté en el banco del parque»; un sujeto omitido («La maleta no cabía en el coche porque *era* muy grande» → el sujeto de *era* es *maleta*).
+- **Secuencia guiada:** pulsa *banco* en la 1.ª frase → pulsa *banco* en la 2.ª → ¿mismo significado? → caso del sujeto omitido.
 - **Mensaje:** el significado de una palabra depende de las que la rodean.
 - Sin selector de cabeza, sin tokens partidos. Termina con enlace a la parte 2: «¿Y en un modelo real?».
 - Sin dependencias: se puede construir ya.
@@ -66,7 +66,7 @@ Los Bloques 2, 3 y 4 no tienen demos todavía. La demo de atención (partes 1 y 
   - La máscara se aplica sobre los pesos del propio BERT; se avisa de que es una ilustración (un decodificador real se entrena así, no se enmascara a posteriori). También puede hacerse en la parte 1.
 - **Resultado de la prueba de viabilidad** (BETO, 5 frases, `scripts/probe_attention.py`):
   - Se ven con claridad cabezas posicionales (token anterior: L00H10, L03H08; token siguiente: L05H07, L01H08; `[CLS]`/`[SEP]`: L10H05/H07/H08/H09).
-  - **No** aparece una cabeza que desambigüe «banco» ni que resuelva pronombres (*era* → *maleta*): el efecto no es visible en los pesos crudos. Por eso la parte 1 es ilustrativa y la parte 2 promete solo «tipos de cabezas».
+  - **No** aparece una cabeza que desambigüe «banco» ni que resuelva sujetos omitidos (*era* → *maleta*): el efecto no es visible en los pesos crudos. Por eso la parte 1 es ilustrativa y la parte 2 promete solo «tipos de cabezas».
   - Segunda prueba (frases sintácticas, pares no adyacentes): L6H10 (sujeto→verbo) y L1H3 (objeto→verbo) aparecen en las dos pruebas con criterios distintos, pero con 3–4 casos y frases con las que se eligieron (circular). En la demo se presentan como «tendencia», y ~50 % de su atención va a `[CLS]`/`[SEP]`.
   - Ampliación pendiente (opcional): validar con ~30–40 frases por relación de un treebank (p. ej. UD Spanish-GSD).
 - **Cautelas:**

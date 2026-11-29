@@ -22,12 +22,121 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ejemplo import *  # noqa: E402,F401,F403
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "intro": (
+        "Hasta ahora hemos visto la atención de forma intuitiva. Ahora vamos a hacer las "
+        "cuentas de verdad. Para que se puedan seguir, usamos un ejemplo de juguete: nos "
+        "quedamos solo con cuatro palabras de la frase. Las operaciones son exactamente las "
+        "que hace un Transformer; lo único inventado son los números, elegidos para que se "
+        "lean bien."
+    ),
+    "formula": (
+        "Esta es la fórmula de la atención, la que aparece en el artículo original. Asusta un "
+        "poco, pero la vamos a calcular en cinco pasos, siguiendo en todo momento a la "
+        "palabra era. En la parte de arriba tienes siempre a la vista en qué paso estamos."
+    ),
+    "x": (
+        "Empezamos por la matriz X, que tiene una fila por cada palabra. En un modelo real "
+        "cada fila tendría cientos o miles de números. Aquí nos bastan tres rasgos: si la "
+        "palabra es un objeto, si habla de tamaño, y si es un verbo."
+    ),
+    "x_era": (
+        "Fíjate en la fila de era: solo tiene marcado el rasgo de verbo. No sabe nada de "
+        "objetos ni de tamaños, y no sabe cuál es su sujeto. Eso es justamente lo que "
+        "necesita averiguar mirando al resto de la frase."
+    ),
+    "q": (
+        "El primer paso es calcular Q, K y V. Para ello, el modelo ha aprendido una matriz "
+        "de pesos, W Q. Multiplicamos X por W Q y obtenemos Q, que representa lo que busca "
+        "cada palabra. La fila de era nos da su pregunta: dos, uno."
+    ),
+    "k": (
+        "Con otra matriz distinta, W K, obtenemos K. K representa lo que cada palabra ofrece "
+        "para que las demás la encuentren. Podemos pensar en ella como su etiqueta."
+    ),
+    "v": (
+        "Y con una tercera matriz, W V, sale V: el contenido que cada palabra aporta cuando "
+        "alguien le presta atención. En nuestro ejemplo, V simplemente copia dos rasgos, "
+        "objeto y tamaño."
+    ),
+    "resumen": (
+        "Así que Q, K y V son tres maneras distintas de leer la misma matriz X: qué busca "
+        "cada palabra, qué ofrece y qué aporta. A partir de aquí seguimos a era, cuya "
+        "pregunta es dos, uno."
+    ),
+    "qk": (
+        "Segundo paso: multiplicamos Q por K traspuesta. El resultado es una tabla en la que "
+        "cada fila es la pregunta de una palabra y cada columna lo que ofrece otra. Cada "
+        "celda es un producto escalar: cuanto más se parecen pregunta y etiqueta, más alto "
+        "sale el número."
+    ),
+    "trofeo": (
+        "Hagamos una cuenta a mano. La pregunta de era, dos, uno, por la etiqueta de trofeo, "
+        "dos, uno: dos por dos, más uno por uno, cinco. Es la puntuación más alta de su fila. "
+        "Y mira la fila de grande: su pregunta es cero, cero, así que todo le sale cero. "
+        "Grande no está buscando nada en concreto."
+    ),
+    "escala": (
+        "Tercer paso: dividimos todo entre la raíz cuadrada de la dimensión, que aquí es dos. "
+        "Parece un detalle menor, pero es importante. En un modelo real, con vectores de "
+        "cientos de dimensiones, las puntuaciones serían enormes, y en el siguiente paso "
+        "toda la atención acabaría en una sola palabra."
+    ),
+    "exp": (
+        "Cuarto paso, el softmax. Primero calculamos la exponencial de cada puntuación, y "
+        "después dividimos cada una entre la suma de todas, que es casi cuarenta y ocho. "
+        "Gracias a eso, todos los pesos son positivos y suman exactamente uno."
+    ),
+    "reparto": (
+        "El resultado: trofeo se lleva casi el setenta y dos por ciento de la atención de "
+        "era. Pero ojo, ninguna palabra queda a cero; todas reciben algo. Es el mismo reparto "
+        "que veíamos en el vídeo anterior, solo que ahora calculado paso a paso."
+    ),
+    "mapa": (
+        "Si hacemos lo mismo con todas las filas, obtenemos la matriz A, que es el mapa de "
+        "atención. Cada fila es la palabra que pregunta, y cada columna, la palabra a la que "
+        "mira. Y todas las filas suman uno."
+    ),
+    "grande": (
+        "La fila de grande es curiosa. Como su pregunta era cero, cero, todas sus puntuaciones "
+        "empatan. Y cuando hay empate, el softmax reparte por igual: un veinticinco por ciento "
+        "para cada palabra."
+    ),
+    "media": (
+        "Quinto y último paso: multiplicamos A por V. La salida de era es una media de los "
+        "valores de todas las palabras, ponderada con su fila de A. La palabra que más peso "
+        "tiene es la que más aporta."
+    ),
+    "salida": (
+        "Y aquí se ve el efecto. Al principio, el valor de era era cero, cero: no aportaba "
+        "nada sobre objetos ni tamaños. Después de la atención vale aproximadamente cero coma "
+        "ocho, cero coma nueve. Ha recogido la idea de objeto grande, sobre todo de trofeo."
+    ),
+    "cierre": (
+        "Esto se hace para todas las palabras a la vez: cada una sale mezclada con las demás "
+        "según el mapa de atención, y el resultado pasa a la siguiente capa. Un modelo real "
+        "repite esto con muchas cabezas en paralelo y a lo largo de muchas capas."
+    ),
+}
+
+
 class AtencionMatrices(EscenaConProgreso):
     PASOS = [r"Q,\,K,\,V", r"QK^\top", r"\div\sqrt{d_k}",
              r"\operatorname{softmax}", r"A\,V"]
 
     # ---- Escena ------------------------------------------------------------
     def construct(self):
+        self.portada("La atención con matrices",
+                     "¿Cómo se hace la cuenta completa, paso a paso?",
+                     "Bloque 1 · Transformer · La atención, 3 de 4")
+        self.contenido()
+        self.cierre("Cada palabra sale como una mezcla de los valores,\npesada por su fila de la matriz de atención.",
+                    "la máscara causal")
+
+    def contenido(self):
         self.intro()
         progreso = self.crear_progreso()
         self.play(FadeIn(progreso))
@@ -37,7 +146,7 @@ class AtencionMatrices(EscenaConProgreso):
         self.paso_escalado(m_s, labs)
         self.paso_softmax()
         self.paso_salida()
-        self.cierre(progreso)
+        self.resultado_final(progreso)
 
     def intro(self):
         self.titulo("La misma atención, ahora con números")
@@ -48,7 +157,8 @@ class AtencionMatrices(EscenaConProgreso):
         sobran = [w for w in f if not any(w is q for q in quedan)]
         self.play(*[w.animate.set_opacity(0.15) for w in sobran])
         self.pie("Ejemplo de juguete: nos quedamos con 4 palabras de la frase.\n"
-                 "Las cuentas son reales; los números, inventados para que se lean.")
+                 "Las cuentas son reales; los números, inventados para que se lean.",
+                 voz=NARRACION["intro"])
         cuatro = VGroup(*[q.copy() for q in quedan]).arrange(RIGHT, buff=0.6)
         self.play(FadeOut(VGroup(*sobran)),
                   *[Transform(q, c) for q, c in zip(quedan, cuatro)])
@@ -59,7 +169,8 @@ class AtencionMatrices(EscenaConProgreso):
         ).next_to(cuatro, DOWN, buff=0.8)
         self.play(Write(formula), run_time=1.2)
         self.pie("Vamos a calcular esta fórmula en cinco pasos y a seguir\n"
-                 "a «era» en cada uno. Arriba verás en qué paso estamos.")
+                 "a «era» en cada uno. Arriba verás en qué paso estamos.",
+                 voz=NARRACION["formula"])
         self.play(FadeOut(VGroup(*quedan)), FadeOut(formula),
                   FadeOut(self.titulo_actual), run_time=0.6)
         self.titulo_actual = None
@@ -71,11 +182,13 @@ class AtencionMatrices(EscenaConProgreso):
         nx = nombre("X", VGroup(mx, lab_c), buff=0.2)
         self.play(FadeIn(mx), FadeIn(lab_f), FadeIn(lab_c), FadeIn(nx))
         self.pie("X: una fila por palabra. En el ejemplo, cada palabra tiene 3 rasgos:\n"
-                 "si es un objeto, si habla de tamaño y si es un pronombre.")
+                 "si es un objeto, si habla de tamaño y si es un verbo.",
+                 voz=NARRACION["x"])
         mf = marco_fila(mx, ERA)
         self.play(Create(mf))
-        self.pie(f"«era» solo tiene el rasgo «pronombre»: {self._v(X[ERA])}.\n"
-                 "No sabe nada de objetos ni de tamaños. Eso es lo que le falta.")
+        self.pie(f"«era» solo tiene el rasgo «verbo»: {self._v(X[ERA])}.\n"
+                 "No sabe nada de objetos ni de tamaños. Eso es lo que le falta.",
+                 voz=NARRACION["x_era"])
         self.limpiar(mx, lab_f, lab_c, nx, mf)
 
     def paso_qkv(self):
@@ -98,12 +211,13 @@ class AtencionMatrices(EscenaConProgreso):
         self.play(FadeIn(mr), FadeIn(nr))
         self.play(Create(mf_x), Create(mf_q))
         self.pie(f"El modelo aprende una matriz de pesos W_Q. X por W_Q da Q: lo que\n"
-                 f"busca cada palabra. La fila de «era» da su pregunta: {self._v(Q[ERA])}.")
+                 f"busca cada palabra. La fila de «era» da su pregunta: {self._v(Q[ERA])}.",
+                 voz=NARRACION["q"])
 
-        for W, M, n_w, n_m, txt in [
-            (W_K, K, "W_K", "K", "Con otros pesos, W_K, sale K: lo que ofrece cada palabra\n"
+        for W, M, n_w, n_m, clave, txt in [
+            (W_K, K, "W_K", "K", "k", "Con otros pesos, W_K, sale K: lo que ofrece cada palabra\n"
                                  "para que la encuentren. Es su «etiqueta»."),
-            (W_V, V, "W_V", "V", "Y con W_V sale V: el contenido que aporta cada palabra.\n"
+            (W_V, V, "W_V", "V", "v", "Y con W_V sale V: el contenido que aporta cada palabra.\n"
                                  "Aquí V copia dos rasgos: objeto y tamaño."),
         ]:
             mw2 = mat(W, scale=0.7).move_to(mw)
@@ -113,7 +227,7 @@ class AtencionMatrices(EscenaConProgreso):
                       Transform(mr, mr2), Transform(nr, nombre(n_m, mr2)))
             mf_q = marco_fila(mr, ERA)
             self.play(Create(mf_q), run_time=0.4)
-            self.pie(txt)
+            self.pie(txt, voz=NARRACION[clave])
         self.limpiar(fila, nx, nw, nr, mf_x, mf_q)
 
         # Resumen: las tres lecturas de la misma X
@@ -129,7 +243,8 @@ class AtencionMatrices(EscenaConProgreso):
         mf = marco_fila(mats[0], ERA)
         self.play(Create(mf))
         self.pie("Q, K y V son tres lecturas distintas de la misma X.\n"
-                 f"Seguimos a «era»: su pregunta es Q = {self._v(Q[ERA])}.")
+                 f"Seguimos a «era»: su pregunta es Q = {self._v(Q[ERA])}.",
+                 voz=NARRACION["resumen"])
         self.limpiar(mats, lab_f, nombres, roles, mf)
 
     def paso_puntuaciones(self):
@@ -139,7 +254,8 @@ class AtencionMatrices(EscenaConProgreso):
         self.play(FadeIn(m), FadeIn(labs[:4]))
         self.play(Create(labs[4]))
         self.pie("QKᵀ compara cada pregunta (fila) con lo que ofrece cada palabra\n"
-                 "(columna). Cada celda es un producto escalar: más parecido, más alto.")
+                 "(columna). Cada celda es un producto escalar: más parecido, más alto.",
+                 voz=NARRACION["qk"])
 
         q, k = Q[ERA], K[TROFEO]
         dot = MathTex(
@@ -151,7 +267,8 @@ class AtencionMatrices(EscenaConProgreso):
         mc = SurroundingRectangle(celda(m, ERA, TROFEO), color=OK, buff=0.08)
         self.play(Write(dot), Create(mc))
         self.pie(f"«era» puntúa más alto a «trofeo» ({num(RAW[ERA, TROFEO], 0)}). "
-                 "Y «grande» pregunta [0, 0]:\nsu fila es todo ceros, no busca nada en concreto.")
+                 "Y «grande» pregunta [0, 0]:\nsu fila es todo ceros, no busca nada en concreto.",
+                 voz=NARRACION["trofeo"])
         self.limpiar(dot, mc)
         return m, labs
 
@@ -174,7 +291,8 @@ class AtencionMatrices(EscenaConProgreso):
                   Transform(m.get_brackets(), m_s.get_brackets()),
                   Transform(labs, self.etiquetas_puntuaciones(m_s)), run_time=1.2)
         self.pie(f"Dividimos entre √{D_K}. Con vectores de cientos de dimensiones, sin esto\n"
-                 "las puntuaciones serían enormes y el softmax iría todo a una palabra.")
+                 "las puntuaciones serían enormes y el softmax iría todo a una palabra.",
+                 voz=NARRACION["escala"])
         self.limpiar(nota, labs, m_s, m.get_brackets())
 
     def paso_softmax(self):
@@ -213,11 +331,13 @@ class AtencionMatrices(EscenaConProgreso):
         self.play(FadeIn(cab), *[FadeIn(f[:3]) for f in filas])
         self.play(FadeIn(suma))
         self.pie("Primero la exponencial de cada puntuación; después, cada una\n"
-                 f"entre la suma ({coma(E[ERA].sum(), 1)}). Así los pesos son positivos y suman 1.")
+                 f"entre la suma ({coma(E[ERA].sum(), 1)}). Así los pesos son positivos y suman 1.",
+                 voz=NARRACION["exp"])
         self.play(*[GrowFromEdge(f[3], LEFT) for f in filas],
                   *[FadeIn(f[4]) for f in filas], run_time=1.0)
         self.pie(f"«trofeo» se lleva el {coma(100 * A[ERA, TROFEO], 1)} %, pero ninguna palabra "
-                 "queda a cero.\nEs el reparto del vídeo anterior, ahora calculado paso a paso.")
+                 "queda a cero.\nEs el reparto del vídeo anterior, ahora calculado paso a paso.",
+                 voz=NARRACION["reparto"])
         self.limpiar(f_soft, cab, filas, suma)
 
         # Matriz A completa, como mapa de calor
@@ -241,11 +361,13 @@ class AtencionMatrices(EscenaConProgreso):
         suma1 = texto("suma = 1", size=22, color=FOCO).next_to(fila_era, RIGHT, buff=0.2)
         self.play(Create(fila_era), FadeIn(suma1))
         self.pie("Lo mismo para cada fila: A es el mapa de atención.\n"
-                 "Fila = quién pregunta; columna = a quién mira. Cada fila suma 1.")
+                 "Fila = quién pregunta; columna = a quién mira. Cada fila suma 1.",
+                 voz=NARRACION["mapa"])
         fila_g = SurroundingRectangle(VGroup(*grid[GRANDE * 4:GRANDE * 4 + 4]), color=SUAVE, buff=0.04)
         self.play(Create(fila_g))
         self.pie("«grande» preguntaba [0, 0]: todas sus puntuaciones empatan\n"
-                 f"y reparte un {coma(100 * A[GRANDE, 0], 0)} % a cada palabra.")
+                 f"y reparte un {coma(100 * A[GRANDE, 0], 0)} % a cada palabra.",
+                 voz=NARRACION["grande"])
         self.limpiar(grid, txts, lf, lc, na, fila_era, suma1, fila_g)
 
     def paso_salida(self):
@@ -269,13 +391,15 @@ class AtencionMatrices(EscenaConProgreso):
         self.play(Write(lin1))
         self.play(Write(lin2))
         self.pie("La salida de «era» es una media de los V de todas las palabras,\n"
-                 "ponderada con su fila de A: quien más peso tiene, más aporta.")
+                 "ponderada con su fila de A: quien más peso tiene, más aporta.",
+                 voz=NARRACION["media"])
         self.play(Write(lin3))
         self.pie(f"«era» tenía V = {self._v(V[ERA])}: no aportaba nada sobre objeto ni tamaño.\n"
-                 f"Ahora vale {self._v(OUT[ERA], 2)}: ha recogido «objeto grande» de «trofeo».")
+                 f"Ahora vale {self._v(OUT[ERA], 2)}: ha recogido «objeto grande» de «trofeo».",
+                 voz=NARRACION["salida"])
         self.limpiar(mv, lf, lc, nv, bloque)
 
-    def cierre(self, progreso):
+    def resultado_final(self, progreso):
         self.play(*[c.animate.set_color(OK) for c in self.chips],
                   self.subrayado.animate.set_color(OK).set_width(0.01), run_time=0.6)
         mo = mat(OUT, 3, h_buff=1.5).shift(DOWN * 0.3)
@@ -286,7 +410,8 @@ class AtencionMatrices(EscenaConProgreso):
         self.play(Create(marco_fila(mo, ERA, color=OK)))
         self.pie("Cada palabra sale mezclada con las demás según A, y eso pasa\n"
                  "a la siguiente capa. Un modelo real lo hace con muchas cabezas y capas.",
-                 espera=4)
+                 espera=4,
+                 voz=NARRACION["cierre"])
 
     @staticmethod
     def _v(v, dec=0):

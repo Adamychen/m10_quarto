@@ -93,8 +93,84 @@ def caja_rol(t, color, borde, ancho=2.0):
     return VGroup(r, texto(t, size=22, color="#ffffff", weight=BOLD).move_to(r))
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "memoria": (
+        "Hay algo de los agentes que sorprende bastante al principio: el modelo no recuerda "
+        "nada de una llamada a la siguiente. Su única memoria es la conversación, y tu código "
+        "se la tiene que volver a enviar entera en cada vuelta. Podemos imaginarla como una "
+        "cinta: empieza con el prompt de sistema, la descripción de las herramientas y la "
+        "pregunta del usuario."
+    ),
+    "lee": (
+        "Para dar cada paso, el modelo tiene que leer la cinta completa, de principio a fin. "
+        "Y esa lectura no es gratis: cada token de la cinta cuenta como token de entrada, y "
+        "se paga."
+    ),
+    "piezas": (
+        "Cada vuelta del bucle añade dos piezas nuevas a la cinta: la petición que escribe el "
+        "modelo, que suele ser corta, y el resultado de la herramienta, que muchas veces es "
+        "bastante largo."
+    ),
+    "relee": (
+        "En la segunda llamada, el modelo vuelve a leer todo lo anterior, incluida la primera "
+        "vuelta entera. Y así en cada paso: aquí nada se lee una sola vez."
+    ),
+    "lineal": (
+        "Si te fijas en las barras, los tokens que lee cada llamada van creciendo en línea "
+        "recta, porque la cinta es cada vez más larga. Y el total que pagamos es la suma de "
+        "todas, es decir, el área de todas las barras juntas."
+    ),
+    "medio": (
+        "Y no es solo una cuestión de dinero. Con cintas muy largas, al modelo le cuesta más "
+        "aprovechar la información que queda en medio. Tiende a fijarse más en el principio "
+        "y en el final."
+    ),
+    "total": (
+        "Al terminar, se han leído más de treinta y cinco mil tokens para una cinta que mide "
+        "unos once mil quinientos. Es decir, se ha pagado tres veces lo que ocupa. Y cada "
+        "vuelta extra encarece todas las que vienen detrás."
+    ),
+    "ventana": (
+        "Pero además, la cinta no puede crecer sin límite. Este modelo tiene una ventana de "
+        "contexto de diez mil tokens. Después de la séptima vuelta, la cinta ya no cabe, así "
+        "que la siguiente llamada directamente fallaría."
+    ),
+    "recortar": (
+        "¿Qué podemos hacer? Hay tres salidas. La primera es recortar: tiramos las vueltas "
+        "más antiguas y nos quedamos solo con las últimas. Es lo más barato, pero el agente "
+        "olvida todo lo que vio al principio."
+    ),
+    "resumir": (
+        "La segunda es resumir: le pedimos al propio modelo que condense las vueltas antiguas "
+        "en un resumen corto. Así se conserva lo esencial, aunque se pierde detalle, y además "
+        "cuesta una llamada extra."
+    ),
+    "delegar": (
+        "Y la tercera es delegar en subagentes. Cada subagente hace el trabajo pesado en su "
+        "propia cinta, separada, y solo devuelve un resultado corto. Así, la cinta principal "
+        "apenas crece."
+    ),
+    "cierre": (
+        "La idea con la que quedarse es que diseñar un agente también es decidir qué entra "
+        "en la cinta. Porque cada token que metes se vuelve a leer, y a pagar, en todas las "
+        "vueltas siguientes."
+    ),
+}
+
+
 class AgenteCinta(EscenaExplicada):
     def construct(self):
+        self.portada("La memoria de un agente",
+                     "¿Por qué cada vuelta cuesta más que la anterior?",
+                     "Bloque 2 · Agentes, 2 de 3")
+        self.contenido()
+        self.cierre("La memoria del agente es la conversación,\ny el modelo la relee entera en cada llamada.",
+                    "los errores compuestos")
+
+    def contenido(self):
         aviso = texto("Tokens ilustrativos", size=18, color=SUAVE)
         aviso.to_corner(UR, buff=0.25)
 
@@ -118,7 +194,8 @@ class AgenteCinta(EscenaExplicada):
         ]).arrange(RIGHT, buff=0.4).move_to([0, Y_CINTA - 0.6, 0])
         self.play(FadeIn(leyenda), run_time=0.6)
         self.pie("El LLM no recuerda nada entre llamadas. Su única memoria es\n"
-                 "la conversación, que tu código le reenvía entera en cada vuelta.")
+                 "la conversación, que tu código le reenvía entera en cada vuelta.",
+                 voz=NARRACION["memoria"])
 
         llm = caja_rol("LLM", PROC, "#1e3a5f").move_to(LLM_POS)
         tool = caja_rol("herramienta", FOCO, "#9a3600", ancho=2.4).move_to(TOOL_POS)
@@ -167,7 +244,8 @@ class AgenteCinta(EscenaExplicada):
 
             if k == 0:
                 self.pie("Para dar un paso, el modelo lee la cinta entera.\n"
-                         "Esa lectura se paga: son tokens de entrada.")
+                         "Esa lectura se paga: son tokens de entrada.",
+                 voz=NARRACION["lee"])
 
             pet = cinta.colocar(bloque(PETICION, FOCO))
             self.play(TransformFromCopy(llm[0], pet), run_time=0.35 if rapido else 0.7)
@@ -178,16 +256,20 @@ class AgenteCinta(EscenaExplicada):
 
             if k == 0:
                 self.pie("Cada vuelta añade dos piezas a la cinta: la petición del\n"
-                         "modelo y el resultado de la herramienta, a menudo largo.")
+                         "modelo y el resultado de la herramienta, a menudo largo.",
+                 voz=NARRACION["piezas"])
             elif k == 1:
                 self.pie("La segunda llamada vuelve a leer la primera vuelta entera.\n"
-                         "Nada se lee una sola vez.")
+                         "Nada se lee una sola vez.",
+                 voz=NARRACION["relee"])
             elif k == 3:
                 self.pie("Los tokens por llamada crecen en línea recta.\n"
-                         "El total acumulado es el área de todas las barras.")
+                         "El total acumulado es el área de todas las barras.",
+                 voz=NARRACION["lineal"])
             elif k == 4:
                 self.pie("Y no es solo coste: con cintas largas, al modelo le cuesta\n"
-                         "más aprovechar lo que queda en medio.")
+                         "más aprovechar lo que queda en medio.",
+                 voz=NARRACION["medio"])
 
         # Área bajo las barras = total acumulado
         n_total = int(round(total.get_value()))
@@ -195,7 +277,8 @@ class AgenteCinta(EscenaExplicada):
         self.play(Create(marco), Indicate(cont, color=PROC), run_time=0.8)
         self.pie(f"Se han leído {miles(n_total)} tokens para una cinta de "
                  f"{miles(cinta.tokens())}.\nCada vuelta extra encarece todas las "
-                 "siguientes.", espera=3.5)
+                 "siguientes.", espera=3.5,
+                 voz=NARRACION["total"])
         self.play(FadeOut(marco), run_time=0.3)
 
         # ---------- 3. La ventana de contexto ----------
@@ -214,7 +297,8 @@ class AgenteCinta(EscenaExplicada):
         self.play(GrowFromEdge(siguiente, DOWN), FadeIn(etq), run_time=0.7)
         self.pie(f"La ventana de este modelo es de {miles(VENTANA)} tokens. "
                  f"Tras la vuelta {len(OBS)},\nla cinta ya no cabe: "
-                 "la siguiente llamada fallaría.")
+                 "la siguiente llamada fallaría.",
+                 voz=NARRACION["ventana"])
 
         # ---------- 4. Tres salidas ----------
         self.titulo("Tres salidas: recortar, resumir o delegar")
@@ -257,7 +341,8 @@ class AgenteCinta(EscenaExplicada):
         self.play(FadeIn(tit_a), LaggedStart(*[FadeIn(b) for b in recorte], lag_ratio=0.1),
                   FadeIn(hueco), run_time=1)
         self.pie("Recortar: se tiran las vueltas más antiguas y se queda lo último.\n"
-                 "Es barato, pero el agente olvida lo que vio al principio.")
+                 "Es barato, pero el agente olvida lo que vio al principio.",
+                 voz=NARRACION["recortar"])
 
         # b) Resumir
         resumen = fila(filas_y[1], base + [(800, RESUMEN, "resumen", "#000000")] + cola())
@@ -265,7 +350,8 @@ class AgenteCinta(EscenaExplicada):
         self.play(FadeIn(tit_b), LaggedStart(*[FadeIn(b) for b in resumen], lag_ratio=0.1),
                   run_time=1)
         self.pie("Resumir: el propio LLM condensa las vueltas antiguas en un resumen.\n"
-                 "Conserva lo esencial, pero pierde detalle (y cuesta una llamada).")
+                 "Conserva lo esencial, pero pierde detalle (y cuesta una llamada).",
+                 voz=NARRACION["resumir"])
 
         # c) Delegar
         piezas = list(base)
@@ -280,12 +366,14 @@ class AgenteCinta(EscenaExplicada):
                   run_time=1.2)
         self.play(FadeIn(nota_c), run_time=0.4)
         self.pie("Delegar: cada subagente trabaja con su propia cinta y solo devuelve\n"
-                 "un resultado corto. La cinta principal apenas crece.")
+                 "un resultado corto. La cinta principal apenas crece.",
+                 voz=NARRACION["delegar"])
 
         self.play(FadeOut(cinta), run_time=0.5)
         self.pie("Diseñar un agente también es decidir qué entra en la cinta:\n"
                  "cada token se vuelve a leer, y a pagar, en cada vuelta.",
-                 espera=3.5)
+                 espera=3.5,
+                 voz=NARRACION["cierre"])
 
     # ---------- Ayudantes ----------
     def leer(self, llm, rapido):

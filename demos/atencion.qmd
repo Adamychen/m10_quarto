@@ -62,7 +62,7 @@ SENTENCES = [
             3: {1: 4, 2: 3, 6: 2},
         },
         "why": {
-            8: "«era» es un pronombre sin significado propio: para saber a qué se refiere busca en la frase. Si algo es «demasiado grande» y no cabe, es el trofeo.",
+            8: "«era» es un verbo cuyo sujeto no está escrito: para saber qué era grande busca ese sujeto en la frase. Si algo es «demasiado grande» y no cabe, es el trofeo.",
         },
     },
     {
@@ -75,7 +75,7 @@ SENTENCES = [
             3: {1: 4, 2: 3, 6: 2},
         },
         "why": {
-            8: "Cambia una sola palabra («pequeña») y «era» pasa a referirse a la maleta: la atención sigue el sentido de toda la frase, no la posición.",
+            8: "Cambia una sola palabra («pequeña») y el sujeto de «era» pasa a ser la maleta: la atención sigue el sentido de toda la frase, no la posición.",
         },
     },
 ]
@@ -84,10 +84,10 @@ SENTENCES = [
 TOUR = [
     (0, 4, False, "«banco» en el parque: mira en qué palabras se apoya para saber qué tipo de banco es."),
     (1, 1, False, "La misma palabra en otra frase. Ahora las pistas son otras: «cerró» y «quiebra»."),
-    (2, 8, False, "«era» es un pronombre: no significa nada solo y busca a quién se refiere. Aquí, al trofeo."),
+    (2, 8, False, "«era» es un verbo sin sujeto escrito: busca en la frase qué era grande. Aquí, el trofeo."),
     (3, 8, False, "Cambia «grande» por «pequeña» y «era» pasa a mirar a la maleta."),
     (0, 4, True, "Modo LLM generativo: solo puede mirar hacia atrás. «parque» aún no existe y se pierde la pista clave."),
-    (2, 8, True, "Con el pronombre casi no cambia nada: las pistas ya estaban antes."),
+    (2, 8, True, "Con «era» casi no cambia nada: las pistas ya estaban antes."),
 ]
 
 BLUE, DARK, YELLOW, ORANGE, GRAY = "#4B8BBE", "#306998", "#FFD43B", "#e65100", "#9ca3af"
@@ -340,7 +340,7 @@ def matrix():
 ## Qué observar
 
 1. Con la primera frase, **pulsa «banco»**: se apoya sobre todo en «parque» y «senté». Pasa a la segunda frase y vuelve a pulsar «banco»: ahora son «cerró» y «quiebra». Es la misma palabra, pero se interpreta de forma distinta porque el contexto es distinto.
-2. En las dos frases del trofeo, **pulsa «era»**. Es un pronombre: no significa nada por sí mismo y necesita buscar a quién se refiere. Con «grande» mira al trofeo; con «pequeña», a la maleta. Cambia una palabra y cambia a quién mira.
+2. En las dos frases del trofeo, **pulsa «era»**. Es el verbo *ser* con el sujeto omitido: por sí solo no dice qué era grande y necesita buscar ese sujeto en la frase. Con «grande» mira al trofeo; con «pequeña», a la maleta. Cambia una palabra y cambia a quién mira.
 3. **Activa el interruptor «Ver como un LLM generativo»** y vuelve a pulsar «banco» en la frase del parque. «parque» queda tachada: un LLM que genera texto palabra a palabra todavía no la ha visto, así que no puede usarla para interpretar «banco».
 4. Con el interruptor activo, pulsa «era» en la frase del trofeo. Aquí no cambia casi nada, porque las pistas ya están antes.
 5. Marca **«Ver los números»** con el interruptor activo: la tabla completa muestra un triángulo rayado. Es la **máscara causal**: cada palabra (fila) solo puede atender a las columnas anteriores.
@@ -348,7 +348,7 @@ def matrix():
 ## Qué has visto
 
 - La atención permite que **cada palabra se interprete según las demás**, no de forma aislada.
-- Los modelos tipo BERT (codificadores) miran a ambos lados. Los **LLM generativos** (ChatGPT, Qwen, Llama…) son decodificadores y solo miran hacia atrás, porque generan palabra a palabra. Por eso funcionan bien con pronombres, cuyas pistas suelen estar antes, pero no pueden usar lo que todavía no han escrito.
+- Los modelos tipo BERT (codificadores) miran a ambos lados. Los **LLM generativos** (ChatGPT, Qwen, Llama…) son decodificadores y solo miran hacia atrás, porque generan palabra a palabra. Por eso funcionan bien con casos como el sujeto de «era», cuyas pistas suelen estar antes, pero no pueden usar lo que todavía no han escrito.
 - Esto es una simplificación: en un modelo real hay muchas cabezas de atención a la vez, y cada una se fija en cosas distintas.
 
 ::: {.callout-warning}

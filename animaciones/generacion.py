@@ -96,9 +96,108 @@ def barras(cands, elegido=0, color_elegido=OK):
     return filas
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "prompt": (
+        "Aquí tenemos un prompt: la capital de Australia es. Ya está troceado en tokens. "
+        "Y lo primero que hay que entender es que el modelo no escribe la respuesta de golpe. "
+        "Lo único que sabe hacer es calcular qué token debería venir a continuación."
+    ),
+    "probs": (
+        "En cada pasada, el modelo devuelve una probabilidad para cada uno de los tokens de su "
+        "vocabulario. Aquí solo enseñamos los cuatro más altos. Canberra tiene un cincuenta y "
+        "cinco por ciento. Y de momento elegimos siempre el más probable."
+    ),
+    "anadir": (
+        "El token elegido se añade al final de la secuencia, y la secuencia entera vuelve a "
+        "entrar en el modelo. Otra pasada, otro token. Y así una y otra vez: por eso decimos "
+        "que la generación es autorregresiva."
+    ),
+    "eos": (
+        "¿Y cuándo para? Cuando el modelo elige un token especial de fin de secuencia, que "
+        "solemos ver como eos. O bien cuando llega al límite máximo que le hayamos puesto, "
+        "con el parámetro max tokens."
+    ),
+    "lento": (
+        "Piensa en lo que esto significa: una respuesta de quinientos tokens son quinientas "
+        "pasadas por el modelo, una detrás de otra, sin poder hacerlas a la vez. Por eso "
+        "generar texto es bastante más lento, y también más caro, que leerlo."
+    ),
+    "tabla": (
+        "Vamos a ver cómo se hace esto más eficiente. En esta tabla, cada fila es una pasada "
+        "y cada columna, un token. Recuerda que, para la atención, cada token tiene que "
+        "calcular su clave K y su valor V."
+    ),
+    "sin": (
+        "Si lo hacemos de la forma más ingenua, en cada pasada se recalculan desde cero las K "
+        "y las V de todos los tokens anteriores. Y eso es un desperdicio, porque esos tokens "
+        "no han cambiado: sus K y V son exactamente las mismas que en la pasada anterior."
+    ),
+    "con": (
+        "La solución es la caché KV. Las K y V que ya se han calculado se guardan en memoria "
+        "y se reutilizan. Así, en cada pasada nueva solo hay que calcular las del último "
+        "token que se ha añadido."
+    ),
+    "prefill": (
+        "Esto divide la generación en dos fases. La primera se llama prefill: el prompt "
+        "entero se procesa en una sola pasada, con todos los tokens en paralelo. Por eso es "
+        "rápida, aunque el prompt sea largo."
+    ),
+    "decode": (
+        "La segunda fase es el decode, donde se genera un token por pasada. Y aquí la caché "
+        "marca una diferencia enorme. Con un prompt de mil tokens y una respuesta de "
+        "quinientos, sin caché serían más de seiscientos mil cálculos; con ella, menos "
+        "de mil quinientos."
+    ),
+    "memoria": (
+        "Eso sí, nada es gratis. La caché ocupa memoria de la GPU, y crece con cada token "
+        "que se genera. En la práctica, es lo que limita cuántas conversaciones puede atender "
+        "un servidor a la vez."
+    ),
+    "temperatura": (
+        "Volvamos a nuestra pregunta, pero ahora con temperatura. Con temperatura, el modelo "
+        "no elige siempre el token más probable, sino que lo sortea según las probabilidades. "
+        "Canberra saldría cincuenta y cinco de cada cien veces."
+    ),
+    "sidney": (
+        "Pero esta vez, el sorteo da Sídney, que tenía un treinta por ciento. Y no es nada "
+        "raro: ocurre casi una de cada tres veces."
+    ),
+    "sigue": (
+        "A partir de aquí, el modelo sigue escribiendo a partir de lo que ya tiene. Sídney ya "
+        "forma parte del contexto, y no hay forma de volver atrás. El modelo no borra; "
+        "solo continúa."
+    ),
+    "seguro": (
+        "Y fíjate en las probabilidades de los siguientes tokens: noventa y dos, ochenta y "
+        "ocho, ochenta y uno por ciento. El modelo está muy seguro. Pero ojo: está seguro de "
+        "que el texto es coherente, no de que sea verdad."
+    ),
+    "ramas": (
+        "Así que la misma pregunta puede dar dos respuestas distintas. Muchas alucinaciones "
+        "empiezan exactamente así: una rama poco probable que el modelo, después, continúa "
+        "con total fluidez."
+    ),
+    "consejo": (
+        "Por eso, cuando lo que te importa son datos y hechos, conviene usar una temperatura "
+        "baja, basar las respuestas en documentos, por ejemplo con RAG, y comprobar siempre "
+        "las fuentes."
+    ),
+}
+
+
 class GeneracionAutorregresiva(EscenaExplicada):
 
     def construct(self):
+        self.portada("Generación autorregresiva",
+                     "¿Cómo escribe un LLM?",
+                     "Bloque 1 · LLM e inferencia")
+        self.contenido()
+        self.cierre("Un LLM escribe token a token, y lo que ya ha escrito no lo borra.")
+
+    def contenido(self):
         self.bucle()
         self.cache()
         self.desvio()
@@ -120,7 +219,8 @@ class GeneracionAutorregresiva(EscenaExplicada):
 
         self.play(FadeIn(seq, lag_ratio=0.15))
         self.pie("El prompt, ya troceado en tokens. El modelo no escribe la frase\n"
-                 "de golpe: solo calcula qué token debería venir a continuación.")
+                 "de golpe: solo calcula qué token debería venir a continuación.",
+                 voz=NARRACION["prompt"])
         self.play(FadeIn(llm), GrowArrow(lee))
 
         contador = None
@@ -139,7 +239,8 @@ class GeneracionAutorregresiva(EscenaExplicada):
             self.play(Create(marco), run_time=0.5)
             if n == 0:
                 self.pie("El resultado es una probabilidad para cada token del vocabulario\n"
-                         "(aquí, solo las cuatro más altas). Se elige uno: el más probable.")
+                         "(aquí, solo las cuatro más altas). Se elige uno: el más probable.",
+                 voz=NARRACION["probs"])
             fin = cands[0][0] == "<eos>"
             nueva = ficha(cands[0][0], RIESGO if fin else AMARILLO, tinta="#ffffff" if fin else "#000000")
             colocar_al_final(seq, nueva)
@@ -148,14 +249,17 @@ class GeneracionAutorregresiva(EscenaExplicada):
             seq.add(nueva)
             if n == 0:
                 self.pie("El token elegido se añade al final y la secuencia completa\n"
-                         "vuelve a entrar en el modelo. Otra pasada, otro token.")
+                         "vuelve a entrar en el modelo. Otra pasada, otro token.",
+                 voz=NARRACION["anadir"])
             elif fin:
                 self.pie("Se para al elegir un token especial de fin, <eos>, o al llegar\n"
-                         "al límite que fija el parámetro max_tokens.")
+                         "al límite que fija el parámetro max_tokens.",
+                 voz=NARRACION["eos"])
             self.play(FadeOut(filas), FadeOut(marco), run_time=0.4)
 
         self.pie("Una respuesta de 500 tokens son 500 pasadas por el modelo, una detrás\n"
-                 "de otra. Por eso generar es más lento (y más caro) que leer.")
+                 "de otra. Por eso generar es más lento (y más caro) que leer.",
+                 voz=NARRACION["lento"])
         self.limpiar(seq, llm, lee, da, cab, contador, self.titulo_actual)
         self.titulo_actual = None
 
@@ -184,14 +288,16 @@ class GeneracionAutorregresiva(EscenaExplicada):
 
         self.play(FadeIn(cols), FadeIn(filas_lab))
         self.pie("Fila = una pasada; columna = un token. Para generar el token siguiente,\n"
-                 "cada token calcula su clave K y su valor V para la atención.")
+                 "cada token calcula su clave K y su valor V para la atención.",
+                 voz=NARRACION["tabla"])
         cuenta_sin = texto(f"sin caché: {sum(n_vistos)} cálculos", size=24, color=PROC)
         cuenta_sin.move_to([x0 + 3 * lado_x, y0 - 3 * lado_y - 0.15, 0])
         for p in range(3):
             self.play(LaggedStart(*[FadeIn(c) for c in sin[p]], lag_ratio=0.08), run_time=0.8)
         self.play(FadeIn(cuenta_sin))
         self.pie("Sin caché, cada pasada recalcula desde el principio las K y V de\n"
-                 "todos los tokens anteriores, aunque no hayan cambiado.")
+                 "todos los tokens anteriores, aunque no hayan cambiado.",
+                 voz=NARRACION["sin"])
 
         con = VGroup(*[VGroup(*[celda(p, i, "calcula" if (p == 0 or i == n_vistos[p] - 1) else "reutiliza")
                                 for i in range(n_vistos[p])]) for p in range(3)])
@@ -208,7 +314,8 @@ class GeneracionAutorregresiva(EscenaExplicada):
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.15).move_to([5.6, y0 - lado_y, 0])
         self.play(FadeIn(ley))
         self.pie("Con caché, las K y V ya calculadas se guardan y se reutilizan.\n"
-                 "Cada pasada nueva solo calcula las del último token.")
+                 "Cada pasada nueva solo calcula las del último token.",
+                 voz=NARRACION["con"])
 
         def llave(p0, p1, rotulo, color):
             b = Brace(VGroup(*[filas_lab[p] for p in range(p0, p1 + 1)]), LEFT, color=color, buff=0.15)
@@ -219,15 +326,18 @@ class GeneracionAutorregresiva(EscenaExplicada):
         dec = llave(1, 2, "decode", FOCO)
         self.play(FadeIn(pre))
         self.pie("Prefill: el prompt entero se procesa en una sola pasada, en paralelo.\n"
-                 "Es rápido aunque sea largo.")
+                 "Es rápido aunque sea largo.",
+                 voz=NARRACION["prefill"])
         self.play(FadeIn(dec))
         sin_total = sum(range(N_PROMPT, N_PROMPT + N_RESP))
         con_total = N_PROMPT + N_RESP - 1
         self.pie(f"Decode: un token por pasada. Con un prompt de {miles(N_PROMPT)} tokens y {N_RESP} de\n"
                  f"respuesta, {miles(sin_total)} cálculos sin caché frente a {miles(con_total)} con ella.",
-                 espera=5)
+                 espera=5,
+                 voz=NARRACION["decode"])
         self.pie("A cambio, la caché ocupa memoria de la GPU y crece con cada token:\n"
-                 "es lo que limita cuántas conversaciones caben a la vez.")
+                 "es lo que limita cuántas conversaciones caben a la vez.",
+                 voz=NARRACION["memoria"])
         self.limpiar(cols, filas_lab, sin, cuenta_con, ley, pre, dec, self.titulo_actual)
         self.titulo_actual = None
 
@@ -241,11 +351,13 @@ class GeneracionAutorregresiva(EscenaExplicada):
         self.play(FadeIn(nota), *[FadeIn(f[0]) for f in filas],
                   *[GrowFromEdge(f[1], LEFT) for f in filas], *[FadeIn(f[2]) for f in filas])
         self.pie("Con temperatura no se elige siempre el más probable: se sortea\n"
-                 "según las probabilidades. «Canberra» gana 55 de cada 100 veces.")
+                 "según las probabilidades. «Canberra» gana 55 de cada 100 veces.",
+                 voz=NARRACION["temperatura"])
         marco = SurroundingRectangle(filas[1], color=RIESGO, buff=0.1)
         self.play(Create(marco))
         self.pie("Pero esta vez sale «Sídney», con un 30 %. No es raro:\n"
-                 "pasa casi una de cada tres veces.")
+                 "pasa casi una de cada tres veces.",
+                 voz=NARRACION["sidney"])
 
         probs = VGroup()
         for k, (t, p) in enumerate(DESVIO):
@@ -263,11 +375,13 @@ class GeneracionAutorregresiva(EscenaExplicada):
             seq.add(nueva)
             probs.add(pr)
         self.pie("A partir de ahí, el modelo continúa lo que tiene escrito. «Sídney»\n"
-                 "ya es parte del contexto y no hay forma de volver atrás.")
+                 "ya es parte del contexto y no hay forma de volver atrás.",
+                 voz=NARRACION["sigue"])
         alta = SurroundingRectangle(VGroup(*probs[3:]), color=OK, buff=0.08)
         self.play(Create(alta))
         self.pie("Fíjate en las probabilidades: 92 %, 88 %, 81 %... El modelo está muy\n"
-                 "seguro, pero de que el texto sea coherente, no de que sea verdad.")
+                 "seguro, pero de que el texto sea coherente, no de que sea verdad.",
+                 voz=NARRACION["seguro"])
         self.play(FadeOut(alta))
 
         # Rama correcta, debajo, para comparar
@@ -279,6 +393,8 @@ class GeneracionAutorregresiva(EscenaExplicada):
         t_otro.next_to(seq, DOWN, buff=0.55).align_to(seq, LEFT)
         self.play(FadeIn(bien), FadeIn(t_bien), FadeIn(t_otro))
         self.pie("La misma pregunta, dos respuestas posibles. Muchas alucinaciones\n"
-                 "empiezan así: una rama poco probable que el modelo continúa con fluidez.")
+                 "empiezan así: una rama poco probable que el modelo continúa con fluidez.",
+                 voz=NARRACION["ramas"])
         self.pie("Por eso, para datos y hechos: temperatura baja, respuestas basadas\n"
-                 "en documentos (RAG) y comprobar las fuentes.", espera=4)
+                 "en documentos (RAG) y comprobar las fuentes.", espera=4,
+                 voz=NARRACION["consejo"])

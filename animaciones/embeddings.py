@@ -67,6 +67,119 @@ def miles(n):
     return f"{n:,}".replace(",", " ")
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "tokens": (
+        "Vamos a seguir, paso a paso, cómo un modelo de embeddings convierte una frase en un "
+        "vector. Partimos de una pregunta típica de un banco: cómo bloqueo mi tarjeta si la "
+        "pierdo. Lo primero es el tokenizador, que la parte en trozos. Bloqueo queda en "
+        "bloque más o, y pierdo en pierd más o. Además, se añaden dos marcas especiales, "
+        "una al principio y otra al final."
+    ),
+    "ids": (
+        "Cada token tiene asignado un número fijo, su identificador, dentro de un vocabulario "
+        "de unos doscientos cincuenta mil tokens. Fíjate en que las dos oes tienen el mismo "
+        "identificador, el treinta y uno: para el tokenizador son exactamente el mismo token."
+    ),
+    "tabla": (
+        "El modelo guarda una tabla enorme, la tabla de embeddings. Tiene una fila por cada "
+        "token del vocabulario, es decir, doscientas cincuenta mil filas, y trescientas "
+        "ochenta y cuatro columnas. Aquí solo vemos unas pocas filas y ocho columnas, "
+        "porque si no, no cabría."
+    ),
+    "leer": (
+        "Y convertir un token en vector es tan simple como leer su fila. Aquí no se calcula "
+        "nada: es una consulta a la tabla, igual que buscar una clave en un diccionario de "
+        "Python."
+    ),
+    "dos_o": (
+        "Las dos oes leen la misma fila, aunque una venga de bloqueo y la otra de pierdo. "
+        "Esto es importante: la tabla no sabe nada de la frase. Da el mismo vector para un "
+        "token, aparezca en el texto que aparezca."
+    ),
+    "aprende": (
+        "¿Y de dónde salen estos números? La tabla se aprende durante el entrenamiento, "
+        "igual que el resto de pesos del modelo. Una vez entrenado, queda fija."
+    ),
+    "entrada": (
+        "Hacemos lo mismo con los trece tokens, y ponemos cada vector en vertical. El azul "
+        "indica valores positivos y el naranja, negativos. Y recuerda: hasta aquí, cada "
+        "vector solo depende de su propio token, no de lo que tiene alrededor."
+    ),
+    "capas": (
+        "Ahora los vectores pasan por el Transformer, con sus doce capas de atención. Las "
+        "capas mezclan la información de toda la frase, y cada vector pasa a depender de sus "
+        "vecinos. Es lo mismo que vimos con la atención: cada token mira a los demás."
+    ),
+    "pooling": (
+        "Pero nosotros queremos un único vector para toda la frase, no trece. La forma más "
+        "habitual de conseguirlo es hacer la media de todos ellos, lo que se llama mean "
+        "pooling. Después se normaliza, para que tenga longitud uno. Y el resultado es un "
+        "vector de trescientos ochenta y cuatro números que representa la frase entera."
+    ),
+    "banco_entrada": (
+        "Veamos por qué es tan importante el paso por las capas. Tenemos la palabra banco en "
+        "dos frases muy distintas: el banco aprobó la hipoteca, y el banco estaba junto al "
+        "río. Antes de entrar al modelo, banco tiene exactamente el mismo vector en las dos, "
+        "porque sale de la misma fila de la tabla. Su coseno es uno."
+    ),
+    "banco_salida": (
+        "Pero a la salida ya no son iguales: el coseno baja a cero coma setenta y dos. El "
+        "banco de la hipoteca y el banco del río se han separado, porque cada uno ha mirado "
+        "a sus vecinos y ha recogido un significado distinto."
+    ),
+    "pares": (
+        "Ahora la pregunta es cómo aprende el modelo a hacer esto bien. Se entrena con pares "
+        "de pregunta y respuesta correcta. Aquí tienes el coseno real entre tres preguntas y "
+        "tres respuestas de las preguntas frecuentes de un banco."
+    ),
+    "diagonal": (
+        "La diagonal son los pares correctos: cada pregunta con su respuesta. Y lo bonito es "
+        "que el resto de celdas salen gratis. Las respuestas de las otras preguntas del mismo "
+        "lote sirven como ejemplos negativos, sin tener que buscarlos aparte."
+    ),
+    "perdida": (
+        "La pérdida contrastiva premia que los valores de la diagonal suban y que el resto "
+        "bajen. Y esto se repite con millones de pares, ajustando poco a poco los pesos del "
+        "modelo."
+    ),
+    "sim_inicio": (
+        "Para verlo de forma más intuitiva, aquí tienes una simulación en dos dimensiones con "
+        "esa misma pérdida. Hay cuatro preguntas, los círculos, y sus respuestas, los "
+        "cuadrados del mismo color. Al principio están colocadas al azar."
+    ),
+    "sim_fin": (
+        "Mira lo que ocurre: cada pregunta se va acercando a su respuesta, y a la vez, los "
+        "distintos pares se reparten por el espacio, alejándose unos de otros. La pérdida "
+        "baja de dos coma cinco a casi cero."
+    ),
+    "sim_real": (
+        "En un modelo real, claro, no se mueven puntos directamente. Lo que se ajusta son los "
+        "pesos del modelo, y todo esto ocurre en trescientas ochenta y cuatro dimensiones y "
+        "con millones de pares."
+    ),
+    "neg_esperado": (
+        "Y para terminar, veamos qué es lo que mide realmente esta similitud. Comparamos la "
+        "frase el banco aprobó la hipoteca con otras. Una frase sin ninguna relación, como "
+        "mañana lloverá en Sevilla, queda casi en cero. Una paráfrasis, el banco concedió el "
+        "préstamo hipotecario, queda muy cerca. Hasta aquí, todo lo esperado."
+    ),
+    "negacion": (
+        "Pero ahora mira la frase negada: el banco no aprobó la hipoteca. Dice exactamente lo "
+        "contrario, y aun así tiene una similitud de cero coma cincuenta y uno, porque "
+        "comparte el tema. En la práctica, esto significa que si buscas si se aprobó la "
+        "hipoteca, puedes acabar recuperando el documento que dice que no."
+    ),
+    "cierre": (
+        "Tiene una explicación. El modelo aprendió con pares de frases que hablan de lo mismo. "
+        "Así que lo que mide es de qué se habla, no si se afirma o se niega. Conviene tenerlo "
+        "muy presente cuando lo uses para buscar."
+    ),
+}
+
+
 class Embeddings(EscenaExplicada):
 
     # ---- La tabla de embeddings ------------------------------------------------
@@ -125,6 +238,13 @@ class Embeddings(EscenaExplicada):
         self.fila_marcada = fila[0]
 
     def construct(self):
+        self.portada("Modelos de embeddings",
+                     "¿Cómo se convierte una frase en un vector?",
+                     "Bloque 1 · Embeddings")
+        self.contenido()
+        self.cierre("Un embedding mide de qué se habla, no si se afirma o se niega.")
+
+    def contenido(self):
         self.frase_a_vector()
         self.banco()
         self.contrastivo()
@@ -148,31 +268,37 @@ class Embeddings(EscenaExplicada):
         chips.arrange(RIGHT, buff=0.12).move_to([0, 1.95, 0])
         self.play(ReplacementTransform(frase, chips), run_time=1.0)
         self.pie("Primero, el tokenizador parte la frase: «bloqueo» queda en «bloque» + «o»\n"
-                 "y «pierdo» en «pierd» + «o». Se añaden dos marcas, <s> y </s>.")
+                 "y «pierdo» en «pierd» + «o». Se añaden dos marcas, <s> y </s>.",
+                 voz=NARRACION["tokens"])
 
         ids = VGroup(*[texto(str(i), size=15, color=SUAVE).next_to(c, DOWN, buff=0.12)
                        for c, i in zip(chips, D["ids"])])
         self.play(LaggedStart(*[FadeIn(i, shift=DOWN * 0.1) for i in ids], lag_ratio=0.05))
         self.pie(f"Cada token tiene un número fijo, su ID, en un vocabulario de {miles(D['vocab'])}\n"
-                 "tokens. Los dos «o» tienen el mismo ID: 31.")
+                 "tokens. Los dos «o» tienen el mismo ID: 31.",
+                 voz=NARRACION["ids"])
 
         esc_e = escala_de(D["entrada"] + [r["valores"] for r in D["tabla"]])
         tabla, filas = self.tabla_embeddings(esc_e)
         self.play(FadeIn(tabla), run_time=1.0)
         self.pie(f"El modelo guarda una tabla de embeddings: una fila por token del vocabulario\n"
-                 f"({miles(D['vocab'])} filas) y {D['dim']} columnas. Aquí se ven unas pocas filas y 8 columnas.")
+                 f"({miles(D['vocab'])} filas) y {D['dim']} columnas. Aquí se ven unas pocas filas y 8 columnas.",
+                 voz=NARRACION["tabla"])
 
         # Búsqueda de «tarjeta»: ID -> fila -> vector
         i_t = D["tokens"].index("▁tarjeta")
         self.buscar(chips, ids, filas, [i_t], "fila 111 109: el vector de «tarjeta»")
         self.pie("Convertir un token en vector es solo leer su fila. No se calcula nada:\n"
-                 "es una consulta a la tabla, como un diccionario de Python.")
+                 "es una consulta a la tabla, como un diccionario de Python.",
+                 voz=NARRACION["leer"])
         i_o = [k for k, t in enumerate(D["tokens"]) if t == "o"]
         self.buscar(chips, ids, filas, i_o, "fila 31: el mismo vector para los dos «o»")
         self.pie("Los dos «o» leen la misma fila, aunque uno venga de «bloqueo» y el otro de\n"
-                 "«pierdo». La tabla no sabe nada de la frase: es igual en cualquier texto.")
+                 "«pierdo». La tabla no sabe nada de la frase: es igual en cualquier texto.",
+                 voz=NARRACION["dos_o"])
         self.pie("La tabla se aprende durante el entrenamiento, como el resto de pesos.\n"
-                 "Después queda fija.")
+                 "Después queda fija.",
+                 voz=NARRACION["aprende"])
         self.play(FadeOut(tabla), FadeOut(self.extra), run_time=0.6)
 
         cols = VGroup(*[columna(v, esc_e).next_to(i, DOWN, buff=0.15) for i, v in zip(ids, D["entrada"])])
@@ -180,7 +306,8 @@ class Embeddings(EscenaExplicada):
         rot_e.next_to(cols, DOWN, buff=0.25)
         self.play(LaggedStart(*[FadeIn(c, shift=DOWN * 0.15) for c in cols], lag_ratio=0.06), FadeIn(rot_e))
         self.pie("Así con los 13 tokens. Azul, positivo; naranja, negativo.\n"
-                 "Hasta aquí, cada vector solo depende de su token.")
+                 "Hasta aquí, cada vector solo depende de su token.",
+                 voz=NARRACION["entrada"])
 
         caja = RoundedRectangle(corner_radius=0.12, width=cols.width + 0.5, height=cols.height + 0.4,
                                 fill_color=PROC, fill_opacity=0.85, stroke_width=0).move_to(cols)
@@ -194,7 +321,8 @@ class Embeddings(EscenaExplicada):
         rot_c = texto("estado contextual: depende de toda la frase", size=19, color=SUAVE).move_to(rot_e)
         self.play(FadeOut(caja), FadeOut(rot_t), ReplacementTransform(rot_e, rot_c), run_time=1.2)
         self.pie("Las capas de atención mezclan la información de toda la frase:\n"
-                 "cada vector pasa a depender de sus vecinos (como en 01a).")
+                 "cada vector pasa a depender de sus vecinos (como en 01a).",
+                 voz=NARRACION["capas"])
 
         media = columna(D["media"], escala_de(D["media"])).move_to([-1.2, cols.get_y(), 0])
         self.play(*[c.animate.move_to(media) for c in cols], FadeOut(rot_c), run_time=1.3)
@@ -210,7 +338,8 @@ class Embeddings(EscenaExplicada):
         self.play(GrowArrow(fl), FadeIn(rot_n), TransformFromCopy(media, final))
         self.play(FadeIn(nums))
         self.pie("Se promedian los vectores de todos los tokens y se normaliza.\n"
-                 f"Resultado: un vector de {D['dim']} números para la frase entera.")
+                 f"Resultado: un vector de {D['dim']} números para la frase entera.",
+                 voz=NARRACION["pooling"])
         self.limpiar(chips, ids, media, rot_m, fl, rot_n, final, nums, self.titulo_actual)
         self.titulo_actual = None
 
@@ -220,7 +349,7 @@ class Embeddings(EscenaExplicada):
         self.titulo("La misma palabra en dos frases")
         filas = VGroup()
         for k, f in enumerate(b["frases"]):
-            t = MarkupText(f.replace("banco", f'<span foreground="{FOCO}" weight="bold">banco</span>'),
+            t = MarkupText(f.replace("banco", f'<span foreground="{FOCO}" weight="bold">banco</span>'), font=F_TEXTO,
                            font_size=26, color=TINTA)
             filas.add(t)
         filas.arrange(DOWN, buff=1.3, aligned_edge=LEFT).move_to([-3.4, 0.3, 0])
@@ -239,12 +368,14 @@ class Embeddings(EscenaExplicada):
         cos_e.set_y(filas.get_y())
         self.play(FadeIn(cos_e))
         self.pie("Antes de entrar al modelo, «banco» tiene el mismo vector en las dos\n"
-                 "frases: es una sola fila de la tabla. Coseno 1.")
+                 "frases: es una sola fila de la tabla. Coseno 1.",
+                 voz=NARRACION["banco_entrada"])
         self.play(FadeIn(ctx), FadeIn(cab_c))
         cos_c = texto(f"coseno = {b['cos_contexto']:.2f}", size=22, color=FOCO).set_y(filas.get_y()).match_x(ctx)
         self.play(FadeIn(cos_c))
         self.pie(f"A la salida ya no: coseno {b['cos_contexto']:.2f}. El «banco» de la hipoteca y el del río\n"
-                 "se separan porque cada uno ha mirado a sus vecinos.")
+                 "se separan porque cada uno ha mirado a sus vecinos.",
+                 voz=NARRACION["banco_salida"])
         self.limpiar(filas, ent, ctx, cab_e, cab_c, cos_e, cos_c, self.titulo_actual)
         self.titulo_actual = None
 
@@ -274,14 +405,17 @@ class Embeddings(EscenaExplicada):
         self.play(FadeIn(lf), FadeIn(lc), FadeIn(cab_f), FadeIn(cab_c))
         self.play(FadeIn(celdas), FadeIn(nums))
         self.pie("Se entrena con pares (pregunta, respuesta correcta). Aquí, el coseno real\n"
-                 "de tres preguntas con tres respuestas de la FAQ del banco.")
+                 "de tres preguntas con tres respuestas de la FAQ del banco.",
+                 voz=NARRACION["pares"])
         diag = VGroup(*[SurroundingRectangle(celdas[4 * i], color=OK, buff=0.02, stroke_width=4)
                         for i in range(3)])
         self.play(Create(diag))
         self.pie("La diagonal son los pares correctos. El resto de celdas son gratis:\n"
-                 "las respuestas de las otras preguntas del lote hacen de ejemplos negativos.")
+                 "las respuestas de las otras preguntas del lote hacen de ejemplos negativos.",
+                 voz=NARRACION["diagonal"])
         self.pie("La pérdida contrastiva premia que la diagonal suba y el resto baje.\n"
-                 "Se repite con millones de pares, ajustando los pesos del encoder.")
+                 "Se repite con millones de pares, ajustando los pesos del encoder.",
+                 voz=NARRACION["perdida"])
         self.limpiar(celdas, nums, lf, lc, cab_f, cab_c, diag)
 
     def simulacion(self):
@@ -327,12 +461,15 @@ class Embeddings(EscenaExplicada):
         aviso = texto("simulación de juguete en 2D", size=18, color=SUAVE).next_to(circ, DOWN, buff=0.2)
         self.play(Create(circ), FadeIn(puntos), FadeIn(ley), FadeIn(perd), FadeIn(aviso))
         self.pie("Una simulación en 2D con la misma pérdida: cuatro preguntas y sus\n"
-                 "respuestas, colocadas al azar al principio.")
+                 "respuestas, colocadas al azar al principio.",
+                 voz=NARRACION["sim_inicio"])
         self.play(t.animate.set_value(len(sim) - 1), run_time=7, rate_func=linear)
         self.pie("Cada pregunta se acerca a su respuesta y los pares se reparten por el\n"
-                 f"espacio, lejos unos de otros. La pérdida baja de {sim[0]['perdida']:.2f} a {sim[-1]['perdida']:.2f}.")
+                 f"espacio, lejos unos de otros. La pérdida baja de {sim[0]['perdida']:.2f} a {sim[-1]['perdida']:.2f}.",
+                 voz=NARRACION["sim_fin"])
         self.pie("En un modelo real no se mueven los puntos: se ajustan los pesos del\n"
-                 "encoder, en 384 dimensiones y con millones de pares.")
+                 "encoder, en 384 dimensiones y con millones de pares.",
+                 voz=NARRACION["sim_real"])
         self.limpiar(circ, puntos, ley, perd, aviso, self.titulo_actual)
         self.titulo_actual = None
 
@@ -361,10 +498,13 @@ class Embeddings(EscenaExplicada):
         for k in orden[:2]:
             self.play(FadeIn(marcas[k]))
         self.pie("Una frase sin relación queda casi a 0. La paráfrasis («concedió el préstamo\n"
-                 "hipotecario»), muy cerca. Hasta aquí, lo esperado.")
+                 "hipotecario»), muy cerca. Hasta aquí, lo esperado.",
+                 voz=NARRACION["neg_esperado"])
         self.play(FadeIn(marcas[0]))
         self.play(Indicate(marcas[0][2], color=RIESGO))
         self.pie(f"La frase negada dice lo contrario y aun así queda en {n['cos'][0]:.2f}: comparte el tema.\n"
-                 "Una búsqueda sobre si se aprobó puede devolver la que dice que no.")
+                 "Una búsqueda sobre si se aprobó puede devolver la que dice que no.",
+                 voz=NARRACION["negacion"])
         self.pie("El modelo aprendió de pares que hablan de lo mismo. Por eso mide\n"
-                 "de qué se habla, no si se afirma o se niega.", espera=4)
+                 "de qué se habla, no si se afirma o se niega.", espera=4,
+                 voz=NARRACION["cierre"])

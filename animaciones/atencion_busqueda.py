@@ -50,11 +50,82 @@ def cifras(textos, barras_, color):
                     for t, b in zip(textos, barras_)])
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "dura": (
+        "Para entender la atención, empecemos por algo que seguro que ya conoces: un "
+        "diccionario de Python. Le pides la clave trofeo y te devuelve su valor. Es una "
+        "búsqueda dura: la consulta tiene que coincidir exactamente con una clave, y el "
+        "resultado es un único valor. O aciertas, o no hay nada."
+    ),
+    "piezas": (
+        "La atención funciona con estas mismas tres piezas: una consulta, que llamamos Q; "
+        "unas claves, que son la K; y unos valores, la V. Lo que cambia es la forma de buscar."
+    ),
+    "vectores": (
+        "Aquí la consulta y las claves ya no son palabras, sino vectores de números. Así que "
+        "en lugar de preguntar si coinciden exactamente, podemos medir cuánto se parece la "
+        "consulta de era a cada una de las claves."
+    ),
+    "producto": (
+        "Para medir ese parecido usamos el producto escalar entre la consulta y cada clave: "
+        "se multiplican los números posición a posición y se suman. Con trofeo sale un cinco, "
+        "la puntuación más alta. Y fíjate en algo importante: aquí ninguna clave se descarta. "
+        "Todas reciben su puntuación."
+    ),
+    "softmax": (
+        "Luego esas puntuaciones se convierten en pesos que suman el cien por cien. Esto se "
+        "hace con una función llamada softmax, cuya cuenta veremos con detalle en el "
+        "siguiente vídeo. Estos pesos son exactamente los arcos que veíamos antes: trofeo se "
+        "lleva más del setenta por ciento."
+    ),
+    "mezcla": (
+        "Y ahora viene lo interesante. La salida no es un único valor, como en el diccionario, "
+        "sino una mezcla de todos los valores, cada uno multiplicado por su peso. Como trofeo "
+        "pesa mucho más que el resto, el resultado se parece sobre todo a su valor."
+    ),
+    "rag": (
+        "Si has visto RAG, esto te sonará: una base vectorial también compara una consulta con "
+        "muchos documentos. La diferencia es que la base vectorial se queda con los k mejores "
+        "y descarta el resto, mientras que la atención no descarta nada: lo mezcla todo."
+    ),
+    "sin_proy": (
+        "Queda una pregunta. ¿Por qué no usamos directamente los vectores de las palabras como "
+        "consulta y como clave? Mira lo que pasa. El vector de era solo tiene el rasgo de "
+        "verbo, y no comparte ningún rasgo con las demás palabras. Así que solo se parece "
+        "a sí misma, y no encontraría nada útil."
+    ),
+    "con_proy": (
+        "Por eso, antes de comparar, cada vector se multiplica por unas matrices aprendidas, "
+        "W Q y W K. Con ellas, la pregunta de era se transforma: ahora busca algo que sea un "
+        "objeto y tenga tamaño. Y eso lo encuentra precisamente en trofeo."
+    ),
+    "tres": (
+        "Y esta es la razón de que haya tres matrices distintas. Lo que una palabra busca, "
+        "lo que la hace encontrable para las demás, y lo que finalmente aporta, no tienen "
+        "por qué ser lo mismo. Cada cosa tiene su propia proyección."
+    ),
+    "cierre": (
+        "Un último detalle: nadie programa estas matrices a mano. Se ajustan solas durante "
+        "el entrenamiento. Los nombres de consulta, clave y valor son solo una forma útil de "
+        "interpretar lo que hacen."
+    ),
+}
+
+
 class AtencionBusqueda(EscenaExplicada):
     def construct(self):
+        self.portada("Consulta, clave y valor",
+                     "¿De dónde salen Q, K y V?",
+                     "Bloque 1 · Transformer · La atención, 2 de 4")
         self.diccionario()
         self.busqueda_blanda()
         self.por_que_proyectar()
+        self.cierre("La atención es una búsqueda blanda: compara con todas las claves\n"
+                    "y mezcla todos los valores según el parecido.",
+                    "la cuenta completa con matrices")
 
     # ---- 1. Búsqueda dura ------------------------------------------------
     def diccionario(self):
@@ -76,9 +147,11 @@ class AtencionBusqueda(EscenaExplicada):
         self.play(Create(acierto))
         self.play(GrowArrow(flecha), FadeIn(salida))
         self.pie("Un diccionario hace una búsqueda dura: la consulta tiene que coincidir\n"
-                 "exactamente con una clave, y devuelve su valor. Uno solo.")
+                 "exactamente con una clave, y devuelve su valor. Uno solo.",
+                 voz=NARRACION["dura"])
         self.pie("La atención usa las mismas tres piezas: una consulta (Q), unas claves (K)\n"
-                 "y unos valores (V). Lo que cambia es cómo se buscan.")
+                 "y unos valores (V). Lo que cambia es cómo se buscan.",
+                 voz=NARRACION["piezas"])
         self.play(FadeOut(VGroup(acierto, flecha, salida, puntos)))
         self.claves, self.valores, self.consulta = claves, valores, consulta
         self.cab_k, self.cab_v = cab_k, cab_v
@@ -101,7 +174,8 @@ class AtencionBusqueda(EscenaExplicada):
                   ReplacementTransform(self.cab_k, cab_k),
                   ReplacementTransform(self.cab_v, cab_v))
         self.pie("Ahora la consulta y las claves son vectores. En vez de buscar una\n"
-                 "coincidencia exacta, medimos cuánto se parece la consulta a cada clave.")
+                 "coincidencia exacta, medimos cuánto se parece la consulta a cada clave.",
+                 voz=NARRACION["vectores"])
 
         # Parecido: producto escalar
         cab_b = texto("parecido  Q·K", size=20, color=SUAVE).move_to([X_BARRA + 1.0, 1.65, 0])
@@ -110,7 +184,8 @@ class AtencionBusqueda(EscenaExplicada):
         self.play(FadeIn(cab_b), *[GrowFromEdge(b, LEFT) for b in b_par], FadeIn(c_par))
         self.pie(f"El parecido es el producto escalar Q·K: {self._v(Q[ERA])}"
                  f" · {self._v(K[TROFEO])} = {num(RAW[ERA, TROFEO], 0)} con «trofeo».\n"
-                 "Ninguna clave se descarta: todas reciben una puntuación.")
+                 "Ninguna clave se descarta: todas reciben una puntuación.",
+                 voz=NARRACION["producto"])
 
         # Pesos: softmax
         cab_p = texto("peso", size=20, color=SUAVE).move_to(cab_b)
@@ -120,7 +195,8 @@ class AtencionBusqueda(EscenaExplicada):
                   *[ReplacementTransform(a, b) for a, b in zip(b_par, b_peso)],
                   *[ReplacementTransform(a, b) for a, b in zip(c_par, c_peso)], run_time=1.2)
         self.pie("Los parecidos se convierten en pesos que suman 100 % (con softmax;\n"
-                 "la cuenta exacta, en el siguiente vídeo). Hacen el papel de los arcos.")
+                 "la cuenta exacta, en el siguiente vídeo). Hacen el papel de los arcos.",
+                 voz=NARRACION["softmax"])
 
         # Salida: mezcla de todos los valores
         valores_v = VGroup(*[mtex(vec(V[i])).move_to([X_VALOR + 0.4, y, 0])
@@ -134,9 +210,11 @@ class AtencionBusqueda(EscenaExplicada):
             for i in range(4)])
         self.play(*[GrowArrow(f) for f in flechas], FadeIn(salida), run_time=1.2)
         self.pie("La salida no es un valor, sino la mezcla de todos, cada uno con su peso.\n"
-                 "Como «trofeo» pesa más, la mezcla se parece sobre todo a su valor.")
+                 "Como «trofeo» pesa más, la mezcla se parece sobre todo a su valor.",
+                 voz=NARRACION["mezcla"])
         self.pie("Es lo mismo que hace una base vectorial en RAG con una consulta y unos\n"
-                 "documentos. Solo que aquí no se queda con los k mejores: los mezcla todos.")
+                 "documentos. Solo que aquí no se queda con los k mejores: los mezcla todos.",
+                 voz=NARRACION["rag"])
         self.limpiar(tokens, claves_k, consulta, cab_k, cab_v, cab_p, b_peso, c_peso,
                      valores_v, flechas, salida)
 
@@ -147,7 +225,7 @@ class AtencionBusqueda(EscenaExplicada):
                           .move_to([X_TOK, y, 0]) for i, (t, y) in enumerate(zip(TOKENS, YS))])
         filas_x = VGroup(*[mtex(vec(X[i])).move_to([X_CLAVE + 0.4, y, 0])
                            for i, y in enumerate(YS)])
-        cab_x = texto("X: objeto, tamaño, pronombre", size=20, color=CLARO)
+        cab_x = texto("X: objeto, tamaño, verbo", size=20, color=CLARO)
         cab_x.move_to([X_CLAVE + 0.4, 1.65, 0])
         regla = mtex(r"Q = K = X", size=32, color=SUAVE).move_to([0, 2.3, 0])
         self.play(FadeIn(tokens), FadeIn(filas_x), FadeIn(cab_x), FadeIn(regla))
@@ -164,7 +242,8 @@ class AtencionBusqueda(EscenaExplicada):
         marco = SurroundingRectangle(VGroup(tokens[ERA], c_crudo[ERA]), color=FOCO, buff=0.1)
         self.play(Create(marco))
         self.pie("Si la consulta y las claves fueran X tal cual, «era» solo se parecería\n"
-                 "a sí misma: no comparte ningún rasgo con las demás. No encontraría nada.")
+                 "a sí misma: no comparte ningún rasgo con las demás. No encontraría nada.",
+                 voz=NARRACION["sin_proy"])
 
         cab_q = mtex(r"Q_{\text{era}}\cdot K", size=28, color=PROC).move_to(cab_b)
         b_qk = VGroup()
@@ -181,11 +260,14 @@ class AtencionBusqueda(EscenaExplicada):
                   *[ReplacementTransform(a, b) for a, b in zip(c_crudo, c_qk)], run_time=1.2)
         self.play(Create(marco_t))
         self.pie(f"Con proyecciones aprendidas, la pregunta de «era» pasa a ser {self._v(Q[ERA])}:\n"
-                 "busca algo que sea un objeto con tamaño. Y lo encuentra en «trofeo».")
+                 "busca algo que sea un objeto con tamaño. Y lo encuentra en «trofeo».",
+                 voz=NARRACION["con_proy"])
         self.pie("Por eso hay tres matrices distintas: lo que una palabra busca (Q), lo que\n"
-                 "la hace encontrable (K) y lo que aporta (V) no tienen por qué coincidir.")
+                 "la hace encontrable (K) y lo que aporta (V) no tienen por qué coincidir.",
+                 voz=NARRACION["tres"])
         self.pie("Nadie programa W_Q, W_K ni W_V: el entrenamiento las ajusta.\n"
-                 "Los nombres consulta, clave y valor son una interpretación útil.", espera=4)
+                 "Los nombres consulta, clave y valor son una interpretación útil.", espera=4,
+                 voz=NARRACION["cierre"])
 
     @staticmethod
     def _v(v, dec=0):

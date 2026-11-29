@@ -46,8 +46,73 @@ def color_p(p):
     return interpolate_color(ManimColor(FOCO), ManimColor(OK), (p - 0.5) / 0.5)
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "cadena": (
+        "Pensemos en un agente que resuelve una tarea en veinte pasos. En cada paso tiene que "
+        "hacer algo bien: elegir la herramienta adecuada, escribir bien los argumentos, "
+        "interpretar correctamente el resultado... y así hasta el final."
+    ),
+    "fiable": (
+        "Supongamos que cada uno de esos pasos sale bien el noventa y cinco por ciento de las "
+        "veces. Dicho así, parece un agente muy fiable, ¿verdad? Vamos a ver qué pasa."
+    ),
+    "multiplica": (
+        "El problema es que las probabilidades se multiplican. Después del primer paso "
+        "estamos en un noventa y cinco por ciento. Después del segundo, multiplicamos otra "
+        "vez por cero coma noventa y cinco. Y así sucesivamente, porque para que el resultado "
+        "final sea correcto, tienen que salir bien todos los pasos."
+    ),
+    "resultado": (
+        "Al llegar al paso veinte, la probabilidad de que todo haya salido bien es de apenas "
+        "un treinta y seis por ciento. O dicho de otra forma: casi dos de cada tres "
+        "ejecuciones fallan en algún punto del camino."
+    ),
+    "curvas": (
+        "Esto hace que la fiabilidad de cada paso pese muchísimo. Si cada paso pasa del "
+        "noventa y cinco al noventa y nueve por ciento, el agente completo sube del treinta "
+        "y seis al ochenta y dos. Pero si baja al noventa, se hunde hasta un doce por ciento. "
+        "Diferencias pequeñas por paso se convierten en diferencias enormes al final."
+    ),
+    "palanca1": (
+        "¿Qué podemos hacer? Tenemos dos palancas. La primera es usar menos pasos. Si la "
+        "tarea cabe en un workflow fijo de cinco pasos, la probabilidad se queda en torno al "
+        "setenta y siete por ciento. No todo necesita un agente que decida libremente."
+    ),
+    "palanca2": (
+        "La segunda palanca son los puntos de control. Cada pocos pasos, algo comprueba el "
+        "resultado: puede ser un test automático, una validación de esquema o una persona. "
+        "Y si detecta un fallo, se repite ese tramo."
+    ),
+    "tramo": (
+        "Mira el efecto en un tramo. Cinco pasos seguidos salen bien un setenta y siete por "
+        "ciento de las veces. Pero si el control detecta el fallo y nos permite un reintento, "
+        "el tramo sube a casi un noventa y cinco por ciento."
+    ),
+    "diseno": (
+        "Y al final de la cadena, con los mismos veinte pasos y el mismo modelo, pasamos de un "
+        "treinta y seis a un ochenta y uno por ciento. La conclusión es importante: la "
+        "fiabilidad de un agente no sale solo del modelo. Sale, sobre todo, de cómo lo diseñas."
+    ),
+    "simplificado": (
+        "Un apunte para ser honestos: esto es un modelo simplificado. Suponemos que los pasos "
+        "son independientes y que los controles detectan todos los fallos, y en la realidad no "
+        "siempre es así. Pero la idea de fondo se mantiene: los errores se multiplican."
+    ),
+}
+
+
 class AgenteErrores(EscenaExplicada):
     def construct(self):
+        self.portada("Errores compuestos",
+                     "¿Por qué fallan las cadenas largas?",
+                     "Bloque 2 · Agentes, 3 de 3")
+        self.contenido()
+        self.cierre("Los errores se multiplican: menos pasos\ny puntos de control que reintentan.")
+
+    def contenido(self):
         # ---------- Barra de «probabilidad de que todo vaya bien» ----------
         self.prob = ValueTracker(1.0)
         marco = Rectangle(width=ANCHO_BARRA, height=0.45, stroke_color=SUAVE,
@@ -70,10 +135,12 @@ class AgenteErrores(EscenaExplicada):
         self.play(LaggedStart(*[FadeIn(p) for p in pasos], lag_ratio=0.03),
                   run_time=1.2)
         self.pie(f"Un agente que resuelve una tarea en {N} pasos: elegir herramienta,\n"
-                 "escribir argumentos, interpretar el resultado…")
+                 "escribir argumentos, interpretar el resultado…",
+                 voz=NARRACION["cadena"])
         self.play(FadeIn(barra), FadeIn(relleno), FadeIn(valor), run_time=0.6)
         self.pie(f"Supongamos que cada paso sale bien el {pct(P)} de las veces.\n"
-                 "Parece un agente muy fiable.")
+                 "Parece un agente muy fiable.",
+                 voz=NARRACION["fiable"])
 
         ficha = Dot(radius=0.13, color=FOCO).move_to(pasos[0][0].get_center() + UP * 0.5)
         self.play(FadeIn(ficha), run_time=0.3)
@@ -92,9 +159,11 @@ class AgenteErrores(EscenaExplicada):
                 self.play(*anim, run_time=0.2)
             if k == 2:
                 self.pie("Cada paso multiplica la probabilidad por 0.95.\n"
-                         "Para acertar al final, tienen que salir bien todos.")
+                         "Para acertar al final, tienen que salir bien todos.",
+                 voz=NARRACION["multiplica"])
         self.pie(f"Tras {N} pasos: 0.95 multiplicado {N} veces ≈ {pct(P ** N)}.\nCasi dos de cada tres "
-                 "ejecuciones fallan en algún punto.", espera=3)
+                 "ejecuciones fallan en algún punto.", espera=3,
+                 voz=NARRACION["resultado"])
 
         # ---------- 2. Fiabilidad por paso ----------
         self.titulo("La fiabilidad de cada paso pesa mucho")
@@ -122,7 +191,8 @@ class AgenteErrores(EscenaExplicada):
             self.play(FadeIn(fin), FadeIn(etq), run_time=0.4)
             curvas.add(VGroup(c, fin, etq))
         self.pie("Pasar del 95 % al 99 % por paso lleva el agente del 36 % al 82 %.\n"
-                 "Bajar al 90 % lo hunde hasta el 12 %.", espera=3.5)
+                 "Bajar al 90 % lo hunde hasta el 12 %.", espera=3.5,
+                 voz=NARRACION["curvas"])
 
         # ---------- 3. Dos palancas ----------
         self.titulo("Dos palancas: menos pasos y puntos de control")
@@ -141,7 +211,8 @@ class AgenteErrores(EscenaExplicada):
                       self.prob.animate.set_value(P ** (k + 1)), run_time=0.3)
         self.pie(f"Palanca 1, menos pasos: si la tarea cabe en un workflow fijo de "
                  f"{TRAMO} pasos,\nla probabilidad se queda en {pct(P ** TRAMO)}. "
-                 "No todo necesita un agente.")
+                 "No todo necesita un agente.",
+                 voz=NARRACION["palanca1"])
         self.play(FadeOut(corto), FadeOut(ficha), run_time=0.4)
 
         # Cadena de 20 con controles cada 5 pasos
@@ -159,7 +230,8 @@ class AgenteErrores(EscenaExplicada):
                   LaggedStart(*[FadeIn(c) for c in controles], lag_ratio=0.2),
                   run_time=1.2)
         self.pie("Palanca 2, puntos de control: cada pocos pasos, un test, un esquema\n"
-                 "o un humano comprueba el resultado y, si falla, se repite el tramo.")
+                 "o un humano comprueba el resultado y, si falla, se repite el tramo.",
+                 voz=NARRACION["palanca2"])
 
         ficha = Dot(radius=0.13, color=FOCO).move_to(pasos[0][0].get_center() + UP * 0.5)
         self.play(FadeIn(ficha), run_time=0.3)
@@ -182,13 +254,16 @@ class AgenteErrores(EscenaExplicada):
             if i == 0:
                 self.pie(f"El tramo de {TRAMO} pasos sale bien el {pct(P_TRAMO)}; con un "
                          f"reintento\nsi el control detecta el fallo, sube al "
-                         f"{pct(P_TRAMO_REINTENTO)}.")
+                         f"{pct(P_TRAMO_REINTENTO)}.",
+                 voz=NARRACION["tramo"])
         self.pie(f"Mismos {N} pasos, mismo modelo: del {pct(P ** N)} al {pct(p_acum)}.\n"
-                 "La fiabilidad no sale solo del LLM: sale del diseño.", espera=3.5)
+                 "La fiabilidad no sale solo del LLM: sale del diseño.", espera=3.5,
+                 voz=NARRACION["diseno"])
 
         self.pie("Modelo simplificado: pasos independientes y controles que detectan\n"
                  "todos los fallos. La idea se mantiene: los errores se multiplican.",
-                 espera=3)
+                 espera=3,
+                 voz=NARRACION["simplificado"])
 
     # ---------- Ayudantes ----------
     def cadena(self, n, separar, y=Y_CADENA):

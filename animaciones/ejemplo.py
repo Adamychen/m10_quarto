@@ -13,7 +13,7 @@ from comun import *  # noqa: F401,F403
 FRASE = ["El", "trofeo", "no", "cabía", "en", "la", "maleta",
          "porque", "era", "demasiado", "grande"]
 TOKENS = ["trofeo", "maleta", "era", "grande"]
-RASGOS = ["objeto", "tamaño", "pronombre"]
+RASGOS = ["objeto", "tamaño", "verbo"]
 ERA, TROFEO, GRANDE = 2, 0, 3
 
 # ---- Cálculo (toda la cuenta sale de aquí) ---------------------------------
@@ -94,7 +94,14 @@ class EscenaConProgreso(EscenaExplicada):
     PASOS = []  # cada escena define sus pasos (MathTex)
 
     def crear_progreso(self):
-        chips = VGroup(*[MathTex(p, font_size=30, color=SUAVE) for p in self.PASOS])
+        def chip(p):
+            # Pasos que son solo texto (\text{...}) van en la fuente del sitio.
+            m = re.fullmatch(r"\\text\{(.*)\}", p)
+            if m:
+                return texto(m.group(1), size=24, color=SUAVE)
+            return MathTex(p, font_size=30, color=SUAVE)
+
+        chips = VGroup(*[chip(p) for p in self.PASOS])
         chips.arrange(RIGHT, buff=0.9).to_edge(UP, buff=0.35)
         flechas = VGroup(*[
             Arrow(a.get_right(), b.get_left(), buff=0.15, color=SUAVE,

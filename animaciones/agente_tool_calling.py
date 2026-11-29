@@ -64,8 +64,77 @@ def nota(lineas, color):
     return VGroup(fondo, t.move_to(fondo))
 
 
+# Guion de la voz en off. El pie en pantalla resume la idea; la voz la explica
+# con más calma, como lo contaría un profesor. Cada clave corresponde a un pie,
+# en orden.
+NARRACION = {
+    "manos": (
+        "Cuando decimos que un agente usa herramientas, hay una pregunta que conviene tener "
+        "muy clara: ¿quién ejecuta realmente esas herramientas? Empecemos por el modelo. Un "
+        "LLM solo sabe hacer una cosa: leer texto y escribir texto. No tiene manos. No puede "
+        "abrir una base de datos, ni llamar a una API por su cuenta."
+    ),
+    "herramientas": (
+        "Las herramientas viven en tu programa. Son funciones de Python normales y "
+        "corrientes, como buscar un cliente o convertir una moneda. Y quien las ejecuta es "
+        "siempre tu código, nunca el modelo."
+    ),
+    "envia": (
+        "Entonces, ¿qué recibe el modelo? Tu código le envía la conversación, en este caso "
+        "una pregunta del usuario: cuánto factura ACME en dólares. Y junto a ella, una "
+        "descripción de las herramientas disponibles. Eso es absolutamente todo lo que el "
+        "modelo ve."
+    ),
+    "json": (
+        "El modelo lee todo eso y decide que necesita buscar al cliente. Pero fíjate: no "
+        "busca nada. Lo que hace es escribir una petición en formato JSON, con el nombre de "
+        "la herramienta y sus argumentos. Es solo texto, exactamente igual que cualquier otra "
+        "respuesta que escriba."
+    ),
+    "comprueba": (
+        "Esa petición llega a tu código. Tu código la lee, comprueba que la herramienta "
+        "existe y que los argumentos son válidos, y entonces sí, ejecuta la función de "
+        "verdad."
+    ),
+    "resultado": (
+        "El resultado vuelve a la conversación como un mensaje más. Y esto es clave: el "
+        "modelo solo se entera de lo que queda escrito ahí. No ve lo que pasó dentro de la "
+        "función, solo el texto que le devolvemos."
+    ),
+    "segunda": (
+        "Y empieza la segunda vuelta. El modelo vuelve a leer la conversación entera, ve que "
+        "ya tiene la facturación en euros y pide otra herramienta, la de convertir moneda. "
+        "Tu código, de nuevo, la valida y la ejecuta."
+    ),
+    "final": (
+        "Cuando el modelo ya no necesita pedir más herramientas, lo que escribe es la "
+        "respuesta final para el usuario: ACME factura unos ciento sesenta y dos mil dólares "
+        "al año. Y ese es el bucle completo de un agente."
+    ),
+    "peticion": (
+        "Y como el modelo solo pide, tu código puede decir que no. Imagina que el usuario "
+        "escribe: borra a ACME, ya no es cliente. El modelo pide una herramienta de borrar "
+        "cliente, pero esa herramienta no está en la lista de permitidas, así que tu código "
+        "la rechaza y devuelve un error. Una petición no es una acción. Es tu código el que "
+        "decide qué herramientas existen, con qué permisos, y el que registra cada llamada."
+    ),
+    "dispone": (
+        "Resumiendo: el modelo propone y tu código dispone. Y precisamente por eso, es en tu "
+        "código donde se valida, se limita y se audita lo que hace un agente."
+    ),
+}
+
+
 class AgenteToolCalling(EscenaExplicada):
     def construct(self):
+        self.portada("Tool calling",
+                     "¿Cómo usa un LLM una herramienta?",
+                     "Bloque 2 · Agentes, 1 de 3")
+        self.contenido()
+        self.cierre("El LLM solo pide: tu código valida, ejecuta y devuelve el resultado.",
+                    "la memoria de un agente")
+
+    def contenido(self):
         self.n_msgs = 0
 
         # ---------- Escenario ----------
@@ -108,10 +177,12 @@ class AgenteToolCalling(EscenaExplicada):
         self.titulo("¿Quién ejecuta la herramienta?")
         self.play(FadeIn(llm, shift=DOWN * 0.2), run_time=0.8)
         self.pie("Un LLM solo hace una cosa: leer texto y escribir texto.\n"
-                 "No tiene manos: no puede abrir una base de datos ni llamar a una API.")
+                 "No tiene manos: no puede abrir una base de datos ni llamar a una API.",
+                 voz=NARRACION["manos"])
         self.play(FadeIn(runtime, shift=LEFT * 0.2), run_time=0.8)
         self.pie("Las herramientas viven en tu programa: funciones de Python normales.\n"
-                 "Las ejecuta tu código, nunca el modelo.")
+                 "Las ejecuta tu código, nunca el modelo.",
+                 voz=NARRACION["herramientas"])
 
         # ---------- 2. Qué recibe el modelo ----------
         self.play(FadeIn(panel), FadeIn(panel_tit), run_time=0.6)
@@ -121,7 +192,8 @@ class AgenteToolCalling(EscenaExplicada):
         m_user = mensaje("user:", "¿Cuánto factura ACME en dólares?", CLARO)
         self.poner(m_user)
         self.pie("Tu código envía al modelo la conversación y la descripción\n"
-                 "de las herramientas. Eso es todo lo que el modelo «ve».")
+                 "de las herramientas. Eso es todo lo que el modelo «ve».",
+                 voz=NARRACION["envia"])
 
         # ---------- 3. Primera llamada: el modelo escribe JSON ----------
         self.leer(flecha_in, llm_caja)
@@ -129,7 +201,8 @@ class AgenteToolCalling(EscenaExplicada):
                       ' "args": {"nombre": "ACME"}}'], FOCO)
         self.escribir_nota(json1, llm_caja)
         self.pie("El modelo no busca nada: escribe una petición en JSON.\n"
-                 "Es solo texto, igual que cualquier otra respuesta suya.")
+                 "Es solo texto, igual que cualquier otra respuesta suya.",
+                 voz=NARRACION["json"])
         self.poner(mensaje("assistant →", 'buscar_cliente("ACME")', FOCO),
                    desde=json1.copy())
 
@@ -138,13 +211,15 @@ class AgenteToolCalling(EscenaExplicada):
                   run_time=0.9)
         checks = self.comprobar(json1)
         self.pie("Tu código lee el JSON, comprueba que la herramienta existe y que\n"
-                 "los argumentos son válidos, y ejecuta la función de verdad.")
+                 "los argumentos son válidos, y ejecuta la función de verdad.",
+                 voz=NARRACION["comprueba"])
         self.ejecutar(tools[0])
         res1 = mensaje("tool:", "ACME Corp … facturación 150k€/año",
                        AMARILLO, tinta="#000000", borde="#c9a400")
         self.devolver(res1, json1, checks)
         self.pie("El resultado vuelve como un mensaje más de la conversación.\n"
-                 "El modelo solo se entera de lo que está escrito ahí.")
+                 "El modelo solo se entera de lo que está escrito ahí.",
+                 voz=NARRACION["resultado"])
 
         # ---------- 5. Segunda vuelta, más rápida ----------
         self.leer(flecha_in, llm_caja)
@@ -162,7 +237,8 @@ class AgenteToolCalling(EscenaExplicada):
                        AMARILLO, tinta="#000000", borde="#c9a400")
         self.devolver(res2, json2, checks)
         self.pie("Segunda vuelta: el modelo vuelve a leer toda la conversación,\n"
-                 "pide otra herramienta y tu código vuelve a ejecutarla.")
+                 "pide otra herramienta y tu código vuelve a ejecutarla.",
+                 voz=NARRACION["segunda"])
 
         # ---------- 6. Respuesta final ----------
         self.leer(flecha_in, llm_caja)
@@ -171,7 +247,8 @@ class AgenteToolCalling(EscenaExplicada):
         marco = SurroundingRectangle(final, color=OK, buff=0.06)
         self.play(Create(marco), run_time=0.5)
         self.pie("Cuando el modelo ya no pide herramientas, lo que escribe\n"
-                 "es la respuesta final. Ese es el bucle completo.")
+                 "es la respuesta final. Ese es el bucle completo.",
+                 voz=NARRACION["final"])
         self.play(FadeOut(marco), run_time=0.3)
 
         # ---------- 7. El modelo propone; tu código dispone ----------
@@ -195,14 +272,16 @@ class AgenteToolCalling(EscenaExplicada):
         res3 = mensaje("tool:", "Error: herramienta no permitida", RIESGO)
         self.devolver(res3, VGroup(json3, cruz, no), VGroup())
         self.pie("Una petición no es una acción. Tu código decide qué herramientas\n"
-                 "existen, con qué permisos, y registra cada llamada.")
+                 "existen, con qué permisos, y registra cada llamada.",
+                 voz=NARRACION["peticion"])
 
         recuadro = SurroundingRectangle(run_caja, color=OK, buff=0.1,
                                         stroke_width=4)
         self.play(Create(recuadro), run_time=0.6)
         self.pie("El modelo propone; tu código dispone.\n"
                  "Ahí es donde se valida, se limita y se audita a un agente.",
-                 espera=3.5)
+                 espera=3.5,
+                 voz=NARRACION["dispone"])
 
     # ---------- Ayudantes ----------
     @property
