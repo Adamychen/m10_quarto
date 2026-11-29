@@ -115,7 +115,9 @@ class AtencionMascara(EscenaConProgreso):
     def construct(self):
         self.portada("Atención causal",
                      "¿Por qué un LLM no puede mirar al futuro?",
-                     "Bloque 1 · Transformer · La atención, 4 de 4")
+                     "Bloque 1 · Transformer · La atención, 4 de 4",
+                     voz="Última animación sobre la atención. ¿Por qué un modelo de lenguaje "
+                         "no puede mirar al futuro de la frase?")
         self.contenido()
         self.cierre("La máscara suma −∞ al futuro: tras el softmax,\nsu peso es exactamente cero.",
                     "Bloque 1 · LLM e inferencia",
@@ -123,6 +125,9 @@ class AtencionMascara(EscenaConProgreso):
 
     def contenido(self):
         self.intro()
+        self.decir("Partimos de las puntuaciones escaladas del vídeo anterior.\n"
+                   "Hasta aquí, nada cambia: cada palabra puntúa a todas.",
+                   voz=NARRACION["partida"])
         self.play(FadeIn(self.crear_progreso()))
         self.paso(3)
         self.paso_mascara()
@@ -140,16 +145,16 @@ class AtencionMascara(EscenaConProgreso):
         flecha = Arrow(palabras.get_left() + DOWN * 0.6, palabras.get_right() + DOWN * 0.6,
                        buff=0, color=SUAVE, stroke_width=3)
         orden = texto("orden de generación", size=20, color=SUAVE).next_to(flecha, DOWN, buff=0.15)
+        self.decir("Un LLM generativo escribe de izquierda a derecha. Cuando procesa\n"
+                   "«era», la palabra «grande» todavía no se ha generado.",
+                   voz=NARRACION["orden"])
         self.play(FadeIn(palabras[:ERA + 1], lag_ratio=0.3), GrowArrow(flecha), FadeIn(orden))
-        self.pie("Un LLM generativo escribe de izquierda a derecha. Cuando procesa\n"
-                 "«era», la palabra «grande» todavía no se ha generado.",
-                 voz=NARRACION["orden"])
         fantasma = palabras[GRANDE].copy().set_opacity(0.25)
         tachon = Line(fantasma.get_left(), fantasma.get_right(), color=RIESGO, stroke_width=4)
+        self.decir("Así que «era» no puede mirarla. ¿Cómo se impide en la fórmula?\n"
+                   "Con una máscara que se suma antes del softmax.",
+                   voz=NARRACION["no_mirar"])
         self.play(FadeIn(fantasma), Create(tachon))
-        self.pie("Así que «era» no puede mirarla. ¿Cómo se impide en la fórmula?\n"
-                 "Con una máscara que se suma antes del softmax.",
-                 voz=NARRACION["no_mirar"])
         self.limpiar(palabras[:ERA + 1], fantasma, tachon, flecha, orden, self.titulo_actual)
         self.titulo_actual = None
 
@@ -171,29 +176,26 @@ class AtencionMascara(EscenaConProgreso):
         n_m = MathTex("M", font_size=34, color=TINTA).next_to(lab_m, UP, buff=0.25)
 
         self.play(FadeIn(ms), FadeIn(lab_s), FadeIn(n_s))
-        self.pie("Partimos de las puntuaciones escaladas del vídeo anterior.\n"
-                 "Hasta aquí, nada cambia: cada palabra puntúa a todas.",
-                 voz=NARRACION["partida"])
+        self.decir("La máscara M vale 0 donde se puede mirar (la diagonal y a su izquierda)\n"
+                   "y −∞ en el futuro, por encima de la diagonal.",
+                   voz=NARRACION["mascara"])
         self.play(FadeIn(mas), FadeIn(mm), FadeIn(lab_m), FadeIn(n_m))
         futuro = VGroup(*[e for e, v in zip(mm.get_entries(), M.flatten()) if np.isinf(v)])
         self.play(Indicate(futuro, color=RIESGO, scale_factor=1.25), run_time=1.2)
-        self.pie("La máscara M vale 0 donde se puede mirar (la diagonal y a su izquierda)\n"
-                 "y −∞ en el futuro, por encima de la diagonal.",
-                 voz=NARRACION["mascara"])
 
         # Resultado S + M en el sitio de S
         msm = mat_tex(S + M, scale=0.75, h_buff=1.5).move_to(DOWN * 0.35)
         lab_sm = self.etiquetas(msm)
         n_sm = MathTex(r"QK^\top/\sqrt{d_k}+M", font_size=30, color=TINTA)
         n_sm.next_to(lab_sm[1], UP, buff=0.25)
+        self.decir("Un número más −∞ es −∞: el futuro queda borrado. En la fila de «era»\n"
+                   "solo sobreviven «trofeo», «maleta» y ella misma.",
+                   voz=NARRACION["borrado"])
         self.play(FadeOut(VGroup(mas, mm, lab_m, n_m)),
                   ReplacementTransform(ms, msm), ReplacementTransform(lab_s, lab_sm),
                   ReplacementTransform(n_s, n_sm), run_time=1.2)
         mf = marco_fila(msm, ERA)
         self.play(Create(mf))
-        self.pie("Un número más −∞ es −∞: el futuro queda borrado. En la fila de «era»\n"
-                 "solo sobreviven «trofeo», «maleta» y ella misma.",
-                 voz=NARRACION["borrado"])
         self.limpiar(msm, lab_sm, n_sm, mf)
 
     # ---- 3. Softmax con -inf -------------------------------------------------
@@ -229,19 +231,19 @@ class AtencionMascara(EscenaConProgreso):
         flechas = VGroup(*[MathTex(r"\to", font_size=26, color=SUAVE)
                            .move_to((f[5].get_center() + f[6].get_center()) / 2) for f in filas])
 
+        self.decir(f"La exponencial de −∞ es 0. «grande» aporta 0 a la suma, que baja\n"
+                   f"de {num(E[ERA].sum(), 1)} a {num(E_C[ERA].sum(), 1)}.",
+                   voz=NARRACION["exp"])
         self.play(Write(f_soft))
         self.play(FadeIn(cab[:2]), *[FadeIn(f[:3]) for f in filas])
-        self.pie(f"La exponencial de −∞ es 0. «grande» aporta 0 a la suma, que baja\n"
-                 f"de {num(E[ERA].sum(), 1)} a {num(E_C[ERA].sum(), 1)}.",
-                 voz=NARRACION["exp"])
+        self.decir(f"«grande» pasa a 0 %. Su {num(100 * A[ERA, GRANDE], 1)} % se reparte entre el resto: "
+                   f"«trofeo»\nsube de {num(100 * A[ERA, TROFEO], 1)} % a {num(100 * A_C[ERA, TROFEO], 1)} %. "
+                   "La fila sigue sumando 1.",
+                   voz=NARRACION["reparto"])
         self.play(FadeIn(cab[2]), *[Create(f[3]) for f in filas], *[FadeIn(f[5]) for f in filas])
         self.play(*[GrowFromEdge(f[4], LEFT) for f in filas if f[4].width > 0.05],
                   *[FadeIn(f[4]) for f in filas if f[4].width <= 0.05],
                   *[FadeIn(f[6]) for f in filas], FadeIn(flechas), run_time=1.0)
-        self.pie(f"«grande» pasa a 0 %. Su {num(100 * A[ERA, GRANDE], 1)} % se reparte entre el resto: "
-                 f"«trofeo»\nsube de {num(100 * A[ERA, TROFEO], 1)} % a {num(100 * A_C[ERA, TROFEO], 1)} %. "
-                 "La fila sigue sumando 1.",
-                 voz=NARRACION["reparto"])
         self.limpiar(f_soft, cab, filas, flechas)
 
         # Matriz A causal: triángulo inferior
@@ -266,24 +268,24 @@ class AtencionMascara(EscenaConProgreso):
                       for j, t in enumerate(TOKENS)])
         na = MathTex(r"A_{\text{causal}}", font_size=34, color=TINTA)
         na.next_to(lf, UP, buff=0.35).align_to(lf, RIGHT)
+        self.decir("Toda la matriz: por encima de la diagonal, ceros. Fila = quién pregunta;\n"
+                   "columna = a quién mira. Cada palabra solo ve hacia atrás.",
+                   voz=NARRACION["triangulo"])
         self.play(FadeIn(grid), FadeIn(txts), FadeIn(lf), FadeIn(lc), FadeIn(na), run_time=1.0)
-        self.pie("Toda la matriz: por encima de la diagonal, ceros. Fila = quién pregunta;\n"
-                 "columna = a quién mira. Cada palabra solo ve hacia atrás.",
-                 voz=NARRACION["triangulo"])
 
         def marco(i, color):
             return SurroundingRectangle(VGroup(*grid[i * 4:i * 4 + 4]), color=color, buff=0.04)
 
         m_t = marco(TROFEO, FOCO)
+        self.decir("«trofeo» es la primera palabra: solo puede mirarse a sí misma,\n"
+                   "así que su fila es [1, 0, 0, 0].",
+                   voz=NARRACION["trofeo"])
         self.play(Create(m_t))
-        self.pie("«trofeo» es la primera palabra: solo puede mirarse a sí misma,\n"
-                 "así que su fila es [1, 0, 0, 0].",
-                 voz=NARRACION["trofeo"])
         m_g = marco(GRANDE, OK)
+        self.decir("«grande» es la última: lo ve todo y su fila no cambia.\n"
+                   "Cuanto más atrás está una palabra, menos contexto tiene.",
+                   voz=NARRACION["grande"])
         self.play(ReplacementTransform(m_t, m_g))
-        self.pie("«grande» es la última: lo ve todo y su fila no cambia.\n"
-                 "Cuanto más atrás está una palabra, menos contexto tiene.",
-                 voz=NARRACION["grande"])
         self.limpiar(grid, txts, lf, lc, na, m_g)
 
     # ---- 4. Salida -----------------------------------------------------------
@@ -305,24 +307,24 @@ class AtencionMascara(EscenaConProgreso):
             MathTex(r"\text{salida}_{\text{era}}=" + "+".join(terminos[:2]), font_size=32, color=TINTA),
             MathTex("+" + "+".join(terminos[2:]) + "=" + vec(OUT_C[ERA], 3), font_size=32, color=TINTA),
         ).arrange(DOWN, buff=0.3).shift(UP * 0.3)
+        self.decir("La misma media ponderada de los V que antes, con la fila causal de A.\n"
+                   "El V de «grande» entra multiplicado por 0: no aporta nada.",
+                   voz=NARRACION["media"])
         self.play(Write(cuenta[0]))
         self.play(Write(cuenta[1]))
-        self.pie("La misma media ponderada de los V que antes, con la fila causal de A.\n"
-                 "El V de «grande» entra multiplicado por 0: no aporta nada.",
-                 voz=NARRACION["media"])
         self.limpiar(cuenta)
 
         cab = cols_lab(f_bi, RASGOS[:2], color=CLARO)
         n.next_to(cab, UP, buff=0.35)
+        self.decir(f"Sin «grande», el tamaño de «era» baja un poco ({num(OUT[ERA, 1], 3)} → "
+                   f"{num(OUT_C[ERA, 1], 3)}), pero no se\npierde: la pista llega a través de "
+                   "«trofeo», que va antes.",
+                   voz=NARRACION["salida"])
         self.play(FadeIn(n), FadeIn(cab), FadeIn(tabla[0]))
         self.play(FadeIn(tabla[1]))
         dif = SurroundingRectangle(VGroup(f_bi.get_entries()[1], f_ca.get_entries()[1]),
                                    color=FOCO, buff=0.1)
         self.play(Create(dif))
-        self.pie(f"Sin «grande», el tamaño de «era» baja un poco ({num(OUT[ERA, 1], 3)} → "
-                 f"{num(OUT_C[ERA, 1], 3)}), pero no se\npierde: la pista llega a través de "
-                 "«trofeo», que va antes.",
-                 voz=NARRACION["salida"])
-        self.pie("Al entrenar, la matriz entera se calcula a la vez, en paralelo.\n"
-                 "La máscara garantiza que ninguna posición vea el futuro.", espera=4,
-                 voz=NARRACION["cierre"])
+        self.narrar("Al entrenar, la matriz entera se calcula a la vez, en paralelo.\n"
+                    "La máscara garantiza que ninguna posición vea el futuro.",
+                    voz=NARRACION["cierre"])

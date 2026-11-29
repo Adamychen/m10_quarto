@@ -116,7 +116,9 @@ class AtencionEra(EscenaExplicada):
     def construct(self):
         self.portada("La atención",
                      "¿Qué era demasiado grande?",
-                     "Bloque 1 · Transformer · La atención, 1 de 4")
+                     "Bloque 1 · Transformer · La atención, 1 de 4",
+                     voz="La atención, primera de cuatro animaciones. Empezamos con una "
+                         "pregunta sencilla: en una frase, ¿qué era demasiado grande?")
         self.contenido()
         self.cierre("La atención depende del sentido, no de la posición.",
                     "de dónde salen consulta, clave y valor")
@@ -135,20 +137,19 @@ class AtencionEra(EscenaExplicada):
 
         # 1. Planteamiento
         self.titulo("¿Qué era demasiado grande?")
+        self.decir("«era» es un verbo sin sujeto escrito: no dice qué es lo grande.\n"
+                   "Para saberlo tiene que mirar al resto de la frase.",
+                   voz=NARRACION["sujeto"])
         self.play(LaggedStart(*[FadeIn(p, shift=UP * 0.1) for p in f1],
                               lag_ratio=0.08), run_time=1.6)
         era = f1[ERA]
         marco = SurroundingRectangle(era, color=FOCO, buff=0.1)
         self.play(era.animate.set_color(FOCO), Create(marco), FadeIn(aviso))
-        self.pie("«era» es un verbo sin sujeto escrito: no dice qué es lo grande.\n"
-                 "Para saberlo tiene que mirar al resto de la frase.",
-                 voz=NARRACION["sujeto"])
 
         # 2. Arcos de atención, de mayor a menor peso
-        self.pie("La atención da a cada palabra un peso: cuánto se fija «era»\n"
-                 "en ella. Arco más grueso = más atención. Los pesos suman 100 %.",
-                 espera=1.5,
-                 voz=NARRACION["pesos"])
+        self.decir("La atención da a cada palabra un peso: cuánto se fija «era»\n"
+                   "en ella. Arco más grueso = más atención. Los pesos suman 100 %.",
+                   voz=NARRACION["pesos"])
         arcos, etiquetas = {}, {}
         for j, p in sorted(P1.items(), key=lambda kv: -kv[1]):
             arcos[j] = arco(era, f1[j], p)
@@ -160,14 +161,18 @@ class AtencionEra(EscenaExplicada):
 
         marco_trofeo = SurroundingRectangle(VGroup(f1[1], etiquetas[1]),
                                             color=OK, buff=0.08)
+        self.decir(f"«trofeo» se lleva el {pct(P1[1])}: si algo no cabía por ser\n"
+                   "demasiado grande, era el trofeo.",
+                   voz=NARRACION["trofeo"])
         self.play(Create(marco_trofeo))
-        self.pie(f"«trofeo» se lleva el {pct(P1[1])}: si algo no cabía por ser\n"
-                 "demasiado grande, era el trofeo.",
-                 voz=NARRACION["trofeo"])
+        self.esperar_voz()
         self.play(FadeOut(marco_trofeo), run_time=0.4)
 
         # 3. Cambiar una sola palabra
         self.titulo("¿Y si cambiamos una sola palabra?")
+        self.decir(f"Con «pequeña», lo que no cabe es la maleta: ahora «maleta» se\n"
+                   f"lleva el {pct(P2[6])}. Nada ha cambiado de sitio; el sentido sí.",
+                   voz=NARRACION["maleta"])
         nueva = f2[CAMBIA].copy().set_color(FOCO)
         self.play(FadeOut(f1[CAMBIA], shift=UP * 0.3),
                   FadeIn(nueva, shift=UP * 0.3), run_time=0.8)
@@ -183,13 +188,10 @@ class AtencionEra(EscenaExplicada):
         marco_maleta = SurroundingRectangle(VGroup(f1[6], etiquetas[6]),
                                             color=OK, buff=0.08)
         self.play(Create(marco_maleta))
-        self.pie(f"Con «pequeña», lo que no cabe es la maleta: ahora «maleta» se\n"
-                 f"lleva el {pct(P2[6])}. Nada ha cambiado de sitio; el sentido sí.",
-                 voz=NARRACION["maleta"])
+        self.esperar_voz()
 
         # 4. Cierre y enlace con la animación 2 (búsqueda)
         self.play(FadeOut(marco_maleta), run_time=0.4)
-        self.pie("Cada palabra hace esto con todas las demás, a la vez.\n"
-                 "¿De dónde salen los pesos? Lo vemos a continuación.",
-                 espera=3,
-                 voz=NARRACION["cierre"])
+        self.narrar("Cada palabra hace esto con todas las demás, a la vez.\n"
+                    "¿De dónde salen los pesos? Lo vemos a continuación.",
+                    voz=NARRACION["cierre"])

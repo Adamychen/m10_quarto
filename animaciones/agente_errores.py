@@ -108,7 +108,9 @@ class AgenteErrores(EscenaExplicada):
     def construct(self):
         self.portada("Errores compuestos",
                      "¿Por qué fallan las cadenas largas?",
-                     "Bloque 2 · Agentes, 3 de 3")
+                     "Bloque 2 · Agentes, 3 de 3",
+                     voz="Errores compuestos. ¿Por qué un agente que acierta casi siempre "
+                         "falla tanto en las tareas largas?")
         self.contenido()
         self.cierre("Los errores se multiplican: menos pasos\ny puntos de control que reintentan.")
 
@@ -132,19 +134,23 @@ class AgenteErrores(EscenaExplicada):
         # ---------- 1. Una cadena de 20 pasos ----------
         self.titulo("Los errores se componen")
         pasos = self.cadena(N, separar=False)
+        self.decir(f"Un agente que resuelve una tarea en {N} pasos: elegir herramienta,\n"
+                   "escribir argumentos, interpretar el resultado…",
+                   voz=NARRACION["cadena"])
         self.play(LaggedStart(*[FadeIn(p) for p in pasos], lag_ratio=0.03),
                   run_time=1.2)
-        self.pie(f"Un agente que resuelve una tarea en {N} pasos: elegir herramienta,\n"
-                 "escribir argumentos, interpretar el resultado…",
-                 voz=NARRACION["cadena"])
+        self.decir(f"Supongamos que cada paso sale bien el {pct(P)} de las veces.\n"
+                   "Parece un agente muy fiable.",
+                   voz=NARRACION["fiable"])
         self.play(FadeIn(barra), FadeIn(relleno), FadeIn(valor), run_time=0.6)
-        self.pie(f"Supongamos que cada paso sale bien el {pct(P)} de las veces.\n"
-                 "Parece un agente muy fiable.",
-                 voz=NARRACION["fiable"])
 
         ficha = Dot(radius=0.13, color=FOCO).move_to(pasos[0][0].get_center() + UP * 0.5)
         self.play(FadeIn(ficha), run_time=0.3)
         for k in range(N):
+            if k == 0:
+                self.decir("Cada paso multiplica la probabilidad por 0.95.\n"
+                           "Para acertar al final, tienen que salir bien todos.",
+                           voz=NARRACION["multiplica"])
             lento = k < 3
             circ = pasos[k][0]
             anim = [ficha.animate.move_to(circ.get_center() + UP * 0.5),
@@ -157,10 +163,6 @@ class AgenteErrores(EscenaExplicada):
                 self.play(FadeOut(por), run_time=0.3)
             else:
                 self.play(*anim, run_time=0.2)
-            if k == 2:
-                self.pie("Cada paso multiplica la probabilidad por 0.95.\n"
-                         "Para acertar al final, tienen que salir bien todos.",
-                 voz=NARRACION["multiplica"])
         self.pie(f"Tras {N} pasos: 0.95 multiplicado {N} veces ≈ {pct(P ** N)}.\nCasi dos de cada tres "
                  "ejecuciones fallan en algún punto.", espera=3,
                  voz=NARRACION["resultado"])
@@ -178,6 +180,9 @@ class AgenteErrores(EscenaExplicada):
                          .next_to(ejes.c2p(0, v), LEFT, buff=0.12) for v in (0, 0.5, 1)])
         x_tit = texto("número de pasos", size=18, color=SUAVE)
         x_tit.next_to(x_lbl, DOWN, buff=0.12)
+        self.decir("Pasar del 95 % al 99 % por paso lleva el agente del 36 % al 82 %.\n"
+                   "Bajar al 90 % lo hunde hasta el 12 %.",
+                   voz=NARRACION["curvas"])
         self.play(Create(ejes), FadeIn(x_lbl), FadeIn(y_lbl), FadeIn(x_tit), run_time=0.8)
 
         curvas = VGroup()
@@ -190,15 +195,16 @@ class AgenteErrores(EscenaExplicada):
             self.play(Create(c), run_time=1.0)
             self.play(FadeIn(fin), FadeIn(etq), run_time=0.4)
             curvas.add(VGroup(c, fin, etq))
-        self.pie("Pasar del 95 % al 99 % por paso lleva el agente del 36 % al 82 %.\n"
-                 "Bajar al 90 % lo hunde hasta el 12 %.", espera=3.5,
-                 voz=NARRACION["curvas"])
 
         # ---------- 3. Dos palancas ----------
         self.titulo("Dos palancas: menos pasos y puntos de control")
         self.play(FadeOut(curvas), FadeOut(ejes), FadeOut(x_lbl), FadeOut(y_lbl),
                   FadeOut(x_tit), run_time=0.5)
 
+        self.decir(f"Palanca 1, menos pasos: si la tarea cabe en un workflow fijo de "
+                   f"{TRAMO} pasos,\nla probabilidad se queda en {pct(P ** TRAMO)}. "
+                   "No todo necesita un agente.",
+                   voz=NARRACION["palanca1"])
         corto = self.cadena(TRAMO, separar=False, y=Y_CADENA)
         self.prob.set_value(1.0)
         self.play(FadeIn(barra), FadeIn(relleno), FadeIn(valor),
@@ -209,10 +215,7 @@ class AgenteErrores(EscenaExplicada):
             self.play(ficha.animate.move_to(corto[k][0].get_center() + UP * 0.5),
                       corto[k][0].animate.set_fill(PROC, opacity=1),
                       self.prob.animate.set_value(P ** (k + 1)), run_time=0.3)
-        self.pie(f"Palanca 1, menos pasos: si la tarea cabe en un workflow fijo de "
-                 f"{TRAMO} pasos,\nla probabilidad se queda en {pct(P ** TRAMO)}. "
-                 "No todo necesita un agente.",
-                 voz=NARRACION["palanca1"])
+        self.esperar_voz()
         self.play(FadeOut(corto), FadeOut(ficha), run_time=0.4)
 
         # Cadena de 20 con controles cada 5 pasos
@@ -226,17 +229,22 @@ class AgenteErrores(EscenaExplicada):
             etq = texto(nombre, size=15, color=OK).next_to(rombo, DOWN, buff=0.12)
             controles.add(VGroup(rombo, etq))
         self.prob.set_value(1.0)
+        self.decir("Palanca 2, puntos de control: cada pocos pasos, un test, un esquema\n"
+                   "o un humano comprueba el resultado y, si falla, se repite el tramo.",
+                   voz=NARRACION["palanca2"])
         self.play(LaggedStart(*[FadeIn(p) for p in pasos], lag_ratio=0.03),
                   LaggedStart(*[FadeIn(c) for c in controles], lag_ratio=0.2),
                   run_time=1.2)
-        self.pie("Palanca 2, puntos de control: cada pocos pasos, un test, un esquema\n"
-                 "o un humano comprueba el resultado y, si falla, se repite el tramo.",
-                 voz=NARRACION["palanca2"])
 
         ficha = Dot(radius=0.13, color=FOCO).move_to(pasos[0][0].get_center() + UP * 0.5)
         self.play(FadeIn(ficha), run_time=0.3)
         p_acum = 1.0
         for i in range(len(CONTROLES)):
+            if i == 0:
+                self.decir(f"El tramo de {TRAMO} pasos sale bien el {pct(P_TRAMO)}; con un "
+                           f"reintento\nsi el control detecta el fallo, sube al "
+                           f"{pct(P_TRAMO_REINTENTO)}.",
+                           voz=NARRACION["tramo"])
             for k in range(i * TRAMO, (i + 1) * TRAMO):
                 j = k - i * TRAMO + 1
                 self.play(ficha.animate.move_to(pasos[k][0].get_center() + UP * 0.5),
@@ -251,19 +259,13 @@ class AgenteErrores(EscenaExplicada):
                       FadeIn(reintento),
                       self.prob.animate.set_value(p_acum), run_time=0.6)
             self.play(FadeOut(reintento), run_time=0.2)
-            if i == 0:
-                self.pie(f"El tramo de {TRAMO} pasos sale bien el {pct(P_TRAMO)}; con un "
-                         f"reintento\nsi el control detecta el fallo, sube al "
-                         f"{pct(P_TRAMO_REINTENTO)}.",
-                 voz=NARRACION["tramo"])
         self.pie(f"Mismos {N} pasos, mismo modelo: del {pct(P ** N)} al {pct(p_acum)}.\n"
                  "La fiabilidad no sale solo del LLM: sale del diseño.", espera=3.5,
                  voz=NARRACION["diseno"])
 
-        self.pie("Modelo simplificado: pasos independientes y controles que detectan\n"
-                 "todos los fallos. La idea se mantiene: los errores se multiplican.",
-                 espera=3,
-                 voz=NARRACION["simplificado"])
+        self.narrar("Modelo simplificado: pasos independientes y controles que detectan\n"
+                    "todos los fallos. La idea se mantiene: los errores se multiplican.",
+                    voz=NARRACION["simplificado"])
 
     # ---------- Ayudantes ----------
     def cadena(self, n, separar, y=Y_CADENA):

@@ -240,7 +240,9 @@ class Embeddings(EscenaExplicada):
     def construct(self):
         self.portada("Modelos de embeddings",
                      "¿Cómo se convierte una frase en un vector?",
-                     "Bloque 1 · Embeddings")
+                     "Bloque 1 · Embeddings",
+                     voz="Modelos de embeddings. ¿Cómo se convierte una frase en un vector "
+                         "de números, y qué mide ese vector?")
         self.contenido()
         self.cierre("Un embedding mide de qué se habla, no si se afirma o se niega.")
 
@@ -255,6 +257,9 @@ class Embeddings(EscenaExplicada):
     def frase_a_vector(self):
         self.titulo("Cómo un modelo de embeddings convierte una frase en un vector")
         frase = texto(D["frase"], size=28, color=TINTA).move_to([0, 2.75, 0])
+        self.decir("Primero, el tokenizador parte la frase: «bloqueo» queda en «bloque» + «o»\n"
+                   "y «pierdo» en «pierd» + «o». Se añaden dos marcas, <s> y </s>.",
+                   voz=NARRACION["tokens"])
         self.play(FadeIn(frase))
         toks = D["tokens"]
         chips = VGroup()
@@ -267,35 +272,32 @@ class Embeddings(EscenaExplicada):
             chips.add(VGroup(caja, lab.move_to(caja)))
         chips.arrange(RIGHT, buff=0.12).move_to([0, 1.95, 0])
         self.play(ReplacementTransform(frase, chips), run_time=1.0)
-        self.pie("Primero, el tokenizador parte la frase: «bloqueo» queda en «bloque» + «o»\n"
-                 "y «pierdo» en «pierd» + «o». Se añaden dos marcas, <s> y </s>.",
-                 voz=NARRACION["tokens"])
 
         ids = VGroup(*[texto(str(i), size=15, color=SUAVE).next_to(c, DOWN, buff=0.12)
                        for c, i in zip(chips, D["ids"])])
+        self.decir(f"Cada token tiene un número fijo, su ID, en un vocabulario de {miles(D['vocab'])}\n"
+                   "tokens. Los dos «o» tienen el mismo ID: 31.",
+                   voz=NARRACION["ids"])
         self.play(LaggedStart(*[FadeIn(i, shift=DOWN * 0.1) for i in ids], lag_ratio=0.05))
-        self.pie(f"Cada token tiene un número fijo, su ID, en un vocabulario de {miles(D['vocab'])}\n"
-                 "tokens. Los dos «o» tienen el mismo ID: 31.",
-                 voz=NARRACION["ids"])
 
         esc_e = escala_de(D["entrada"] + [r["valores"] for r in D["tabla"]])
         tabla, filas = self.tabla_embeddings(esc_e)
+        self.decir(f"El modelo guarda una tabla de embeddings: una fila por token del vocabulario\n"
+                   f"({miles(D['vocab'])} filas) y {D['dim']} columnas. Aquí se ven unas pocas filas y 8 columnas.",
+                   voz=NARRACION["tabla"])
         self.play(FadeIn(tabla), run_time=1.0)
-        self.pie(f"El modelo guarda una tabla de embeddings: una fila por token del vocabulario\n"
-                 f"({miles(D['vocab'])} filas) y {D['dim']} columnas. Aquí se ven unas pocas filas y 8 columnas.",
-                 voz=NARRACION["tabla"])
 
         # Búsqueda de «tarjeta»: ID -> fila -> vector
         i_t = D["tokens"].index("▁tarjeta")
+        self.decir("Convertir un token en vector es solo leer su fila. No se calcula nada:\n"
+                   "es una consulta a la tabla, como un diccionario de Python.",
+                   voz=NARRACION["leer"])
         self.buscar(chips, ids, filas, [i_t], "fila 111 109: el vector de «tarjeta»")
-        self.pie("Convertir un token en vector es solo leer su fila. No se calcula nada:\n"
-                 "es una consulta a la tabla, como un diccionario de Python.",
-                 voz=NARRACION["leer"])
         i_o = [k for k, t in enumerate(D["tokens"]) if t == "o"]
+        self.decir("Los dos «o» leen la misma fila, aunque uno venga de «bloqueo» y el otro de\n"
+                   "«pierdo». La tabla no sabe nada de la frase: es igual en cualquier texto.",
+                   voz=NARRACION["dos_o"])
         self.buscar(chips, ids, filas, i_o, "fila 31: el mismo vector para los dos «o»")
-        self.pie("Los dos «o» leen la misma fila, aunque uno venga de «bloqueo» y el otro de\n"
-                 "«pierdo». La tabla no sabe nada de la frase: es igual en cualquier texto.",
-                 voz=NARRACION["dos_o"])
         self.pie("La tabla se aprende durante el entrenamiento, como el resto de pesos.\n"
                  "Después queda fija.",
                  voz=NARRACION["aprende"])
@@ -304,14 +306,17 @@ class Embeddings(EscenaExplicada):
         cols = VGroup(*[columna(v, esc_e).next_to(i, DOWN, buff=0.15) for i, v in zip(ids, D["entrada"])])
         rot_e = texto("vector de entrada: la fila de cada token, puesta en vertical", size=19, color=SUAVE)
         rot_e.next_to(cols, DOWN, buff=0.25)
+        self.decir("Así con los 13 tokens. Azul, positivo; naranja, negativo.\n"
+                   "Hasta aquí, cada vector solo depende de su token.",
+                   voz=NARRACION["entrada"])
         self.play(LaggedStart(*[FadeIn(c, shift=DOWN * 0.15) for c in cols], lag_ratio=0.06), FadeIn(rot_e))
-        self.pie("Así con los 13 tokens. Azul, positivo; naranja, negativo.\n"
-                 "Hasta aquí, cada vector solo depende de su token.",
-                 voz=NARRACION["entrada"])
 
         caja = RoundedRectangle(corner_radius=0.12, width=cols.width + 0.5, height=cols.height + 0.4,
                                 fill_color=PROC, fill_opacity=0.85, stroke_width=0).move_to(cols)
         rot_t = texto("Transformer: 12 capas de atención", size=24, color="#ffffff").move_to(caja)
+        self.decir("Las capas de atención mezclan la información de toda la frase:\n"
+                   "cada vector pasa a depender de sus vecinos (como en 01a).",
+                   voz=NARRACION["capas"])
         self.play(FadeIn(caja), FadeIn(rot_t))
         esc_c = escala_de(D["contexto"])
         anims = []
@@ -320,11 +325,11 @@ class Embeddings(EscenaExplicada):
         self.play(*anims, run_time=0.1)
         rot_c = texto("estado contextual: depende de toda la frase", size=19, color=SUAVE).move_to(rot_e)
         self.play(FadeOut(caja), FadeOut(rot_t), ReplacementTransform(rot_e, rot_c), run_time=1.2)
-        self.pie("Las capas de atención mezclan la información de toda la frase:\n"
-                 "cada vector pasa a depender de sus vecinos (como en 01a).",
-                 voz=NARRACION["capas"])
 
         media = columna(D["media"], escala_de(D["media"])).move_to([-1.2, cols.get_y(), 0])
+        self.decir("Se promedian los vectores de todos los tokens y se normaliza.\n"
+                   f"Resultado: un vector de {D['dim']} números para la frase entera.",
+                   voz=NARRACION["pooling"])
         self.play(*[c.animate.move_to(media) for c in cols], FadeOut(rot_c), run_time=1.3)
         self.remove(*cols)
         self.add(media)
@@ -337,9 +342,6 @@ class Embeddings(EscenaExplicada):
                      size=19, color=PROC).next_to(final, RIGHT, buff=0.35)
         self.play(GrowArrow(fl), FadeIn(rot_n), TransformFromCopy(media, final))
         self.play(FadeIn(nums))
-        self.pie("Se promedian los vectores de todos los tokens y se normaliza.\n"
-                 f"Resultado: un vector de {D['dim']} números para la frase entera.",
-                 voz=NARRACION["pooling"])
         self.limpiar(chips, ids, media, rot_m, fl, rot_n, final, nums, self.titulo_actual)
         self.titulo_actual = None
 
@@ -353,6 +355,9 @@ class Embeddings(EscenaExplicada):
                            font_size=26, color=TINTA)
             filas.add(t)
         filas.arrange(DOWN, buff=1.3, aligned_edge=LEFT).move_to([-3.4, 0.3, 0])
+        self.decir("Antes de entrar al modelo, «banco» tiene el mismo vector en las dos\n"
+                   "frases: es una sola fila de la tabla. Coseno 1.",
+                   voz=NARRACION["banco_entrada"])
         self.play(FadeIn(filas, lag_ratio=0.3))
         esc_e = escala_de(b["entrada"])
         esc_c = escala_de(b["contexto"])
@@ -367,15 +372,12 @@ class Embeddings(EscenaExplicada):
         cos_e = texto(f"coseno = {b['cos_entrada']:.2f}", size=22, color=TINTA).next_to(ent, DOWN, buff=0.3)
         cos_e.set_y(filas.get_y())
         self.play(FadeIn(cos_e))
-        self.pie("Antes de entrar al modelo, «banco» tiene el mismo vector en las dos\n"
-                 "frases: es una sola fila de la tabla. Coseno 1.",
-                 voz=NARRACION["banco_entrada"])
+        self.decir(f"A la salida ya no: coseno {b['cos_contexto']:.2f}. El «banco» de la hipoteca y el del río\n"
+                   "se separan porque cada uno ha mirado a sus vecinos.",
+                   voz=NARRACION["banco_salida"])
         self.play(FadeIn(ctx), FadeIn(cab_c))
         cos_c = texto(f"coseno = {b['cos_contexto']:.2f}", size=22, color=FOCO).set_y(filas.get_y()).match_x(ctx)
         self.play(FadeIn(cos_c))
-        self.pie(f"A la salida ya no: coseno {b['cos_contexto']:.2f}. El «banco» de la hipoteca y el del río\n"
-                 "se separan porque cada uno ha mirado a sus vecinos.",
-                 voz=NARRACION["banco_salida"])
         self.limpiar(filas, ent, ctx, cab_e, cab_c, cos_e, cos_c, self.titulo_actual)
         self.titulo_actual = None
 
@@ -402,17 +404,17 @@ class Embeddings(EscenaExplicada):
                       for j, t in enumerate(cortas_r)])
         cab_f = VGroup()
         cab_c = texto("respuestas de la FAQ", size=18, color=SUAVE).next_to(lc, UP, buff=0.15)
+        self.decir("Se entrena con pares (pregunta, respuesta correcta). Aquí, el coseno real\n"
+                   "de tres preguntas con tres respuestas de la FAQ del banco.",
+                   voz=NARRACION["pares"])
         self.play(FadeIn(lf), FadeIn(lc), FadeIn(cab_f), FadeIn(cab_c))
         self.play(FadeIn(celdas), FadeIn(nums))
-        self.pie("Se entrena con pares (pregunta, respuesta correcta). Aquí, el coseno real\n"
-                 "de tres preguntas con tres respuestas de la FAQ del banco.",
-                 voz=NARRACION["pares"])
         diag = VGroup(*[SurroundingRectangle(celdas[4 * i], color=OK, buff=0.02, stroke_width=4)
                         for i in range(3)])
+        self.decir("La diagonal son los pares correctos. El resto de celdas son gratis:\n"
+                   "las respuestas de las otras preguntas del lote hacen de ejemplos negativos.",
+                   voz=NARRACION["diagonal"])
         self.play(Create(diag))
-        self.pie("La diagonal son los pares correctos. El resto de celdas son gratis:\n"
-                 "las respuestas de las otras preguntas del lote hacen de ejemplos negativos.",
-                 voz=NARRACION["diagonal"])
         self.pie("La pérdida contrastiva premia que la diagonal suba y el resto baje.\n"
                  "Se repite con millones de pares, ajustando los pesos del encoder.",
                  voz=NARRACION["perdida"])
@@ -459,14 +461,14 @@ class Embeddings(EscenaExplicada):
 
         perd = always_redraw(perdida_txt)
         aviso = texto("simulación de juguete en 2D", size=18, color=SUAVE).next_to(circ, DOWN, buff=0.2)
+        self.decir("Una simulación en 2D con la misma pérdida: cuatro preguntas y sus\n"
+                   "respuestas, colocadas al azar al principio.",
+                   voz=NARRACION["sim_inicio"])
         self.play(Create(circ), FadeIn(puntos), FadeIn(ley), FadeIn(perd), FadeIn(aviso))
-        self.pie("Una simulación en 2D con la misma pérdida: cuatro preguntas y sus\n"
-                 "respuestas, colocadas al azar al principio.",
-                 voz=NARRACION["sim_inicio"])
+        self.decir("Cada pregunta se acerca a su respuesta y los pares se reparten por el\n"
+                   f"espacio, lejos unos de otros. La pérdida baja de {sim[0]['perdida']:.2f} a {sim[-1]['perdida']:.2f}.",
+                   voz=NARRACION["sim_fin"])
         self.play(t.animate.set_value(len(sim) - 1), run_time=7, rate_func=linear)
-        self.pie("Cada pregunta se acerca a su respuesta y los pares se reparten por el\n"
-                 f"espacio, lejos unos de otros. La pérdida baja de {sim[0]['perdida']:.2f} a {sim[-1]['perdida']:.2f}.",
-                 voz=NARRACION["sim_fin"])
         self.pie("En un modelo real no se mueven los puntos: se ajustan los pesos del\n"
                  "encoder, en 384 dimensiones y con millones de pares.",
                  voz=NARRACION["sim_real"])
@@ -482,6 +484,9 @@ class Embeddings(EscenaExplicada):
                          font_size=24, decimal_number_config={"num_decimal_places": 2, "color": TINTA})
         eje.move_to([0, -0.7, 0])
         rot = texto("similitud con la frase de arriba", size=20, color=SUAVE).next_to(eje, DOWN, buff=0.55)
+        self.decir("Una frase sin relación queda casi a 0. La paráfrasis («concedió el préstamo\n"
+                   "hipotecario»), muy cerca. Hasta aquí, lo esperado.",
+                   voz=NARRACION["neg_esperado"])
         self.play(FadeIn(base), Create(eje), FadeIn(rot))
         colores = [RIESGO, OK, SUAVE]
         alturas = [1.35, 0.55, 0.55]
@@ -497,14 +502,11 @@ class Embeddings(EscenaExplicada):
         orden = [2, 1, 0]
         for k in orden[:2]:
             self.play(FadeIn(marcas[k]))
-        self.pie("Una frase sin relación queda casi a 0. La paráfrasis («concedió el préstamo\n"
-                 "hipotecario»), muy cerca. Hasta aquí, lo esperado.",
-                 voz=NARRACION["neg_esperado"])
+        self.decir(f"La frase negada dice lo contrario y aun así queda en {n['cos'][0]:.2f}: comparte el tema.\n"
+                   "Una búsqueda sobre si se aprobó puede devolver la que dice que no.",
+                   voz=NARRACION["negacion"])
         self.play(FadeIn(marcas[0]))
         self.play(Indicate(marcas[0][2], color=RIESGO))
-        self.pie(f"La frase negada dice lo contrario y aun así queda en {n['cos'][0]:.2f}: comparte el tema.\n"
-                 "Una búsqueda sobre si se aprobó puede devolver la que dice que no.",
-                 voz=NARRACION["negacion"])
-        self.pie("El modelo aprendió de pares que hablan de lo mismo. Por eso mide\n"
-                 "de qué se habla, no si se afirma o se niega.", espera=4,
-                 voz=NARRACION["cierre"])
+        self.narrar("El modelo aprendió de pares que hablan de lo mismo. Por eso mide\n"
+                    "de qué se habla, no si se afirma o se niega.",
+                    voz=NARRACION["cierre"])

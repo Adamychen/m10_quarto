@@ -129,7 +129,9 @@ class AgenteToolCalling(EscenaExplicada):
     def construct(self):
         self.portada("Tool calling",
                      "¿Cómo usa un LLM una herramienta?",
-                     "Bloque 2 · Agentes, 1 de 3")
+                     "Bloque 2 · Agentes, 1 de 3",
+                     voz="Tool calling. Un modelo de lenguaje solo escribe texto. "
+                         "¿Cómo puede, entonces, usar una herramienta?")
         self.contenido()
         self.cierre("El LLM solo pide: tu código valida, ejecuta y devuelve el resultado.",
                     "la memoria de un agente")
@@ -175,53 +177,56 @@ class AgenteToolCalling(EscenaExplicada):
 
         # ---------- 1. Planteamiento ----------
         self.titulo("¿Quién ejecuta la herramienta?")
+        self.decir("Un LLM solo hace una cosa: leer texto y escribir texto.\n"
+                   "No tiene manos: no puede abrir una base de datos ni llamar a una API.",
+                   voz=NARRACION["manos"])
         self.play(FadeIn(llm, shift=DOWN * 0.2), run_time=0.8)
-        self.pie("Un LLM solo hace una cosa: leer texto y escribir texto.\n"
-                 "No tiene manos: no puede abrir una base de datos ni llamar a una API.",
-                 voz=NARRACION["manos"])
+        self.decir("Las herramientas viven en tu programa: funciones de Python normales.\n"
+                   "Las ejecuta tu código, nunca el modelo.",
+                   voz=NARRACION["herramientas"])
         self.play(FadeIn(runtime, shift=LEFT * 0.2), run_time=0.8)
-        self.pie("Las herramientas viven en tu programa: funciones de Python normales.\n"
-                 "Las ejecuta tu código, nunca el modelo.",
-                 voz=NARRACION["herramientas"])
 
         # ---------- 2. Qué recibe el modelo ----------
+        self.decir("Tu código envía al modelo la conversación y la descripción\n"
+                   "de las herramientas. Eso es todo lo que el modelo «ve».",
+                   voz=NARRACION["envia"])
         self.play(FadeIn(panel), FadeIn(panel_tit), run_time=0.6)
         m_tools = mensaje("tools:", "buscar_cliente, convertir_moneda",
                           "#e3e7eb", tinta=TINTA, borde=SUAVE)
         self.poner(m_tools, desde=tools.copy())
         m_user = mensaje("user:", "¿Cuánto factura ACME en dólares?", CLARO)
         self.poner(m_user)
-        self.pie("Tu código envía al modelo la conversación y la descripción\n"
-                 "de las herramientas. Eso es todo lo que el modelo «ve».",
-                 voz=NARRACION["envia"])
 
         # ---------- 3. Primera llamada: el modelo escribe JSON ----------
+        self.decir("El modelo no busca nada: escribe una petición en JSON.\n"
+                   "Es solo texto, igual que cualquier otra respuesta suya.",
+                   voz=NARRACION["json"])
         self.leer(flecha_in, llm_caja)
         json1 = nota(['{"name": "buscar_cliente",',
                       ' "args": {"nombre": "ACME"}}'], FOCO)
         self.escribir_nota(json1, llm_caja)
-        self.pie("El modelo no busca nada: escribe una petición en JSON.\n"
-                 "Es solo texto, igual que cualquier otra respuesta suya.",
-                 voz=NARRACION["json"])
         self.poner(mensaje("assistant →", 'buscar_cliente("ACME")', FOCO),
                    desde=json1.copy())
 
         # ---------- 4. El runtime ejecuta ----------
+        self.decir("Tu código lee el JSON, comprueba que la herramienta existe y que\n"
+                   "los argumentos son válidos, y ejecuta la función de verdad.",
+                   voz=NARRACION["comprueba"])
         self.play(json1.animate.scale(0.75).move_to(run_caja.get_bottom() + UP * 0.75),
                   run_time=0.9)
         checks = self.comprobar(json1)
-        self.pie("Tu código lee el JSON, comprueba que la herramienta existe y que\n"
-                 "los argumentos son válidos, y ejecuta la función de verdad.",
-                 voz=NARRACION["comprueba"])
         self.ejecutar(tools[0])
+        self.decir("El resultado vuelve como un mensaje más de la conversación.\n"
+                   "El modelo solo se entera de lo que está escrito ahí.",
+                   voz=NARRACION["resultado"])
         res1 = mensaje("tool:", "ACME Corp … facturación 150k€/año",
                        AMARILLO, tinta="#000000", borde="#c9a400")
         self.devolver(res1, json1, checks)
-        self.pie("El resultado vuelve como un mensaje más de la conversación.\n"
-                 "El modelo solo se entera de lo que está escrito ahí.",
-                 voz=NARRACION["resultado"])
 
         # ---------- 5. Segunda vuelta, más rápida ----------
+        self.decir("Segunda vuelta: el modelo vuelve a leer toda la conversación,\n"
+                   "pide otra herramienta y tu código vuelve a ejecutarla.",
+                   voz=NARRACION["segunda"])
         self.leer(flecha_in, llm_caja)
         json2 = nota(['{"name": "convertir_moneda",',
                       ' "args": {"cantidad": 150000,',
@@ -231,30 +236,35 @@ class AgenteToolCalling(EscenaExplicada):
                    desde=json2.copy())
         self.play(json2.animate.scale(0.65).move_to(run_caja.get_bottom() + UP * 0.75),
                   run_time=0.8)
+        self.decir("Pide convertir 150 000 euros a dólares. Tu código comprueba\n"
+                   "la petición, ejecuta la conversión y devuelve el resultado.",
+                   voz="Esta vez pide convertir ciento cincuenta mil euros a dólares. Tu código "
+                       "comprueba la petición, ejecuta la conversión y devuelve el resultado.")
         checks = self.comprobar(json2)
         self.ejecutar(tools[1])
         res2 = mensaje("tool:", "150000 EUR = 162000.00 USD",
                        AMARILLO, tinta="#000000", borde="#c9a400")
         self.devolver(res2, json2, checks)
-        self.pie("Segunda vuelta: el modelo vuelve a leer toda la conversación,\n"
-                 "pide otra herramienta y tu código vuelve a ejecutarla.",
-                 voz=NARRACION["segunda"])
 
         # ---------- 6. Respuesta final ----------
+        self.decir("Cuando el modelo ya no pide herramientas, lo que escribe\n"
+                   "es la respuesta final. Ese es el bucle completo.",
+                   voz=NARRACION["final"])
         self.leer(flecha_in, llm_caja)
         final = mensaje("assistant:", "ACME factura ~162 000 USD/año.", OK)
         self.poner(final)
         marco = SurroundingRectangle(final, color=OK, buff=0.06)
         self.play(Create(marco), run_time=0.5)
-        self.pie("Cuando el modelo ya no pide herramientas, lo que escribe\n"
-                 "es la respuesta final. Ese es el bucle completo.",
-                 voz=NARRACION["final"])
+        self.esperar_voz()
         self.play(FadeOut(marco), run_time=0.3)
 
         # ---------- 7. El modelo propone; tu código dispone ----------
         self.titulo("Como el modelo solo pide, tu código puede decir que no")
         self.play(*[FadeOut(m) for m in self.msgs], run_time=0.5)
         self.n_msgs = 0
+        self.decir("Una petición no es una acción. Tu código decide qué herramientas\n"
+                   "existen, con qué permisos, y registra cada llamada.",
+                   voz=NARRACION["peticion"])
         self.poner(mensaje("user:", "Borra a ACME, ya no es cliente", CLARO))
         self.leer(flecha_in, llm_caja)
         json3 = nota(['{"name": "borrar_cliente",',
@@ -271,17 +281,13 @@ class AgenteToolCalling(EscenaExplicada):
                   run_time=0.7)
         res3 = mensaje("tool:", "Error: herramienta no permitida", RIESGO)
         self.devolver(res3, VGroup(json3, cruz, no), VGroup())
-        self.pie("Una petición no es una acción. Tu código decide qué herramientas\n"
-                 "existen, con qué permisos, y registra cada llamada.",
-                 voz=NARRACION["peticion"])
 
         recuadro = SurroundingRectangle(run_caja, color=OK, buff=0.1,
                                         stroke_width=4)
+        self.decir("El modelo propone; tu código dispone.\n"
+                   "Ahí es donde se valida, se limita y se audita a un agente.",
+                   voz=NARRACION["dispone"])
         self.play(Create(recuadro), run_time=0.6)
-        self.pie("El modelo propone; tu código dispone.\n"
-                 "Ahí es donde se valida, se limita y se audita a un agente.",
-                 espera=3.5,
-                 voz=NARRACION["dispone"])
 
     # ---------- Ayudantes ----------
     @property

@@ -179,12 +179,17 @@ class RagEsqueleto(EscenaConProgreso):
     def construct(self):
         self.portada("El esqueleto de RAG",
                      "¿Qué comparten todas las variantes?",
-                     "Bloque 3 · RAG avanzado")
+                     "Bloque 3 · RAG avanzado",
+                     voz="El esqueleto de RAG. Hay muchas variantes, pero ¿qué tienen "
+                         "en común todas ellas?")
         self.contenido()
         self.cierre("Toda variante de RAG cambia una pieza del mismo esqueleto:\nindexar, recuperar, aumentar y generar.")
 
     def contenido(self):
         self.intro()
+        self.decir("El documento se trocea en fragmentos (chunks). Aquí, seis frases\n"
+                   "de las condiciones de un banco.",
+                   voz=NARRACION["trocear"])
         self.play(FadeIn(self.crear_progreso()))
         self.paso(0)
         self.indexar()
@@ -204,19 +209,19 @@ class RagEsqueleto(EscenaConProgreso):
                    "RAG-Fusion", "re-ranking", "Text-to-SQL"]
         nube = VGroup(*[texto(n, size=24, color=SUAVE) for n in nombres])
         nube.arrange_in_grid(rows=2, buff=(0.7, 0.5)).shift(UP * 0.4)
+        self.decir("Hay muchas variantes de RAG y cada una tiene su nombre.\n"
+                   "Pero todas hacen las mismas cuatro cosas.",
+                   voz=NARRACION["variantes"])
         self.play(FadeIn(nube, lag_ratio=0.12))
-        self.pie("Hay muchas variantes de RAG y cada una tiene su nombre.\n"
-                 "Pero todas hacen las mismas cuatro cosas.",
-                 voz=NARRACION["variantes"])
         piezas = VGroup(*[ficha_texto(t) for t in
                           ["Indexar", "Recuperar", "Aumentar", "Generar"]]).arrange(RIGHT, buff=0.7)
         flechas = VGroup(*[Arrow(a.get_right(), b.get_left(), buff=0.1, color=SUAVE, stroke_width=3)
                            for a, b in zip(piezas[:-1], piezas[1:])])
         esqueleto = VGroup(piezas, flechas).shift(UP * 0.3)
+        self.decir("Indexar los documentos, recuperar los fragmentos útiles, añadirlos\n"
+                   "al prompt y generar. Primero, la versión más simple.",
+                   voz=NARRACION["esqueleto"])
         self.play(FadeOut(nube), FadeIn(esqueleto, lag_ratio=0.2))
-        self.pie("Indexar los documentos, recuperar los fragmentos útiles, añadirlos\n"
-                 "al prompt y generar. Primero, la versión más simple.",
-                 voz=NARRACION["esqueleto"])
         self.limpiar(esqueleto, self.titulo_actual)
         self.titulo_actual = None
 
@@ -232,9 +237,6 @@ class RagEsqueleto(EscenaConProgreso):
         self.filas = VGroup(*[fila(f, t, s, k) for k, (f, t, s, _) in enumerate(FRAGMENTOS)])
         self.play(LaggedStart(*[FadeIn(VGroup(r[0], r[1]), shift=RIGHT * 0.3) for r in self.filas],
                               lag_ratio=0.15), run_time=1.6)
-        self.pie("El documento se trocea en fragmentos (chunks). Aquí, seis frases\n"
-                 "de las condiciones de un banco.",
-                 voz=NARRACION["trocear"])
 
         marco = Rectangle(width=MAPA_W, height=MAPA_H, stroke_color=GRIS, stroke_width=1.5).move_to(MAPA_C)
         rot = texto("espacio de embeddings", size=18, color=SUAVE).next_to(marco, DOWN, buff=0.12)
@@ -244,17 +246,20 @@ class RagEsqueleto(EscenaConProgreso):
             p = Dot(pos_mapa(s, ang), radius=0.09, color=PROC)
             self.puntos.add(p)
             self.lab_puntos.add(texto(f, size=16, color=PROC).next_to(p, UR, buff=0.04))
+        self.decir("Cada fragmento se convierte en un vector y se guarda en la base\n"
+                   "vectorial. Frases de significado parecido quedan cerca.",
+                   voz=NARRACION["vectores"])
         self.play(FadeOut(doc), FadeOut(cab), Create(marco), FadeIn(rot))
         self.play(*[TransformFromCopy(r[0], p) for r, p in zip(self.filas, self.puntos)], run_time=1.2)
         self.play(FadeIn(self.lab_puntos))
-        self.pie("Cada fragmento se convierte en un vector y se guarda en la base\n"
-                 "vectorial. Frases de significado parecido quedan cerca.",
-                 voz=NARRACION["vectores"])
         self.marco_mapa = VGroup(marco, rot)
 
     # ---- 2. Recuperar --------------------------------------------------------
     def recuperar(self):
         preg = texto(PREGUNTA, size=22, color=FOCO).move_to([X_FILAS + 3.3, 2.05, 0])
+        self.decir("La pregunta también se convierte en vector. Se compara con todos\n"
+                   "los fragmentos: cuanto más cerca, más similitud.",
+                   voz=NARRACION["similitud"])
         self.play(self.filas.animate.shift(DOWN * 0.35), FadeIn(preg))
         q = Star(n=5, outer_radius=0.17, color=FOCO, fill_opacity=1).move_to(MAPA_C)
         self.play(TransformFromCopy(preg, q), run_time=0.9)
@@ -262,33 +267,30 @@ class RagEsqueleto(EscenaConProgreso):
         self.play(circ.animate.scale(4.2).set_stroke(opacity=0.5), run_time=1.0)
         self.play(*[GrowFromEdge(r[2], LEFT) for r in self.filas],
                   *[FadeIn(r[3]) for r in self.filas])
-        self.pie("La pregunta también se convierte en vector. Se compara con todos\n"
-                 "los fragmentos: cuanto más cerca, más similitud.",
-                 voz=NARRACION["similitud"])
 
         corte = DashedLine([X_FILAS - 0.4, 0, 0], [6.9, 0, 0], color=RIESGO, stroke_width=2.5)
         corte.set_y((self.filas[K - 1].get_y() + self.filas[K].get_y()) / 2)
         lab_k = texto(f"top-{K}", size=20, color=RIESGO).next_to(corte, LEFT, buff=0.12)
+        self.decir(f"Solo los {K} más parecidos pasan al LLM. El resto se descarta,\n"
+                   "por muy útil que sea.",
+                   voz=NARRACION["topk"])
         self.play(Create(corte), FadeIn(lab_k))
         for r in self.filas[K:]:
             r.save_state()
         self.play(*[r.animate.set_opacity(0.35) for r in self.filas[K:]])
-        self.pie(f"Solo los {K} más parecidos pasan al LLM. El resto se descarta,\n"
-                 "por muy útil que sea.",
-                 voz=NARRACION["topk"])
         fila4 = self.filas[3]
         m4 = SurroundingRectangle(fila4, color=RIESGO, buff=0.06)
+        self.decir("Y aquí está el problema: la respuesta está en F4, que dice «amortizar\n"
+                   "antes de plazo», no «cancelar». Queda cuarta, fuera del top-3.",
+                   voz=NARRACION["problema"])
         self.play(fila4.animate.set_opacity(1), Create(m4))
-        self.pie("Y aquí está el problema: la respuesta está en F4, que dice «amortizar\n"
-                 "antes de plazo», no «cancelar». Queda cuarta, fuera del top-3.",
-                 voz=NARRACION["problema"])
-        self.play(FadeOut(m4), fila4.animate.set_opacity(0.35))
+        self.m4 = m4
         self.preg, self.q, self.circ, self.corte = preg, q, circ, VGroup(corte, lab_k)
 
     # ---- 3. Aumentar ---------------------------------------------------------
     def aumentar(self):
         self.limpiar(self.puntos, self.lab_puntos, self.marco_mapa, self.q, self.circ,
-                     self.corte, self.filas[K:])
+                     self.corte, self.filas[K:], self.m4)
         caja = RoundedRectangle(corner_radius=0.12, width=8.6, height=3.3,
                                 stroke_color=PROC, stroke_width=2).move_to([0, -0.15, 0])
         enc = texto("prompt", size=20, color=PROC).next_to(caja, UP, buff=0.08).align_to(caja, LEFT)
@@ -298,13 +300,13 @@ class RagEsqueleto(EscenaConProgreso):
         p2 = VGroup(texto("Pregunta:", size=20, color=TINTA), texto(PREGUNTA, size=19, color=FOCO)).arrange(RIGHT, buff=0.2)
         cuerpo = VGroup(inst, ctx, *tops, p2).arrange(DOWN, aligned_edge=LEFT, buff=0.16)
         cuerpo.move_to(caja).align_to(caja, LEFT).shift(RIGHT * 0.35)
+        self.decir("Aumentar: los fragmentos recuperados se pegan en el prompt, junto\n"
+                   "con la pregunta y la instrucción de usar solo ese contexto.",
+                   voz=NARRACION["aumentar"])
         self.play(Create(caja), FadeIn(enc), FadeIn(inst), FadeIn(ctx))
         self.play(*[ReplacementTransform(VGroup(r[0], r[1]), t) for r, t in zip(self.filas[:K], tops)],
                   *[FadeOut(VGroup(r[2], r[3])) for r in self.filas[:K]],
                   ReplacementTransform(self.preg, p2), run_time=1.2)
-        self.pie("Aumentar: los fragmentos recuperados se pegan en el prompt, junto\n"
-                 "con la pregunta y la instrucción de usar solo ese contexto.",
-                 voz=NARRACION["aumentar"])
         self.prompt = VGroup(caja, enc, cuerpo)
 
     # ---- 4. Generar ----------------------------------------------------------
@@ -317,11 +319,11 @@ class RagEsqueleto(EscenaConProgreso):
         fl = Arrow(self.prompt.get_right(), llm.get_left(), buff=0.08, color=SUAVE, stroke_width=3)
         resp = VGroup(texto("«Cancelar no tiene coste [F2]».", size=24, color=RIESGO))
         resp.next_to(self.prompt, DOWN, buff=0.45).set_x(0)
+        self.decir("El LLM obedece: usa el contexto y cita la fuente. Pero F2 habla de\n"
+                   "la tarjeta, no de la hipoteca. La respuesta es falsa y parece fundada.",
+                   voz=NARRACION["generar"])
         self.play(GrowArrow(fl), FadeIn(llm))
         self.play(Write(resp), run_time=1.2)
-        self.pie("El LLM obedece: usa el contexto y cita la fuente. Pero F2 habla de\n"
-                 "la tarjeta, no de la hipoteca. La respuesta es falsa y parece fundada.",
-                 voz=NARRACION["generar"])
         self.pie("El modelo no ha fallado: ha respondido con lo que le dieron.\n"
                  "El fallo está en la recuperación, y el LLM no puede verlo.",
                  voz=NARRACION["culpa"])
@@ -333,10 +335,10 @@ class RagEsqueleto(EscenaConProgreso):
         self.paso(1)
         rot = texto("Una variante: re-ranking con cross-encoder", size=26, color=FOCO)
         rot.next_to(self.chips, DOWN, buff=0.5)
+        self.decir(f"Se cambia una sola pieza, la de recuperar: primero se traen más\n"
+                   f"candidatos ({K_CANDIDATOS}) con el buscador rápido...",
+                   voz=NARRACION["rerank_1"])
         self.play(FadeIn(rot))
-        self.pie(f"Se cambia una sola pieza, la de recuperar: primero se traen más\n"
-                 f"candidatos ({K_CANDIDATOS}) con el buscador rápido...",
-                 voz=NARRACION["rerank_1"])
         filas = VGroup(*[fila(f, t, s, k) for k, (f, t, s, _) in enumerate(FRAGMENTOS[:K_CANDIDATOS])])
         filas.shift(DOWN * 0.55 + LEFT * 2.0)
         self.play(FadeIn(filas, lag_ratio=0.1))
@@ -351,14 +353,17 @@ class RagEsqueleto(EscenaConProgreso):
                             fill_opacity=0.9, stroke_width=0).move_to(r[2], aligned_edge=LEFT)
             n = texto(f"{sc:.2f}", size=19, color=col).next_to(bar, RIGHT, buff=0.12)
             nuevas.append((bar, n))
+        self.decir("...y un segundo modelo, más lento y más preciso, lee cada pareja\n"
+                   "pregunta-fragmento entera y vuelve a puntuar.",
+                   voz=NARRACION["rerank_2"])
         self.play(*[Transform(filas[k][2], b) for k, (b, _) in enumerate(nuevas)],
                   *[Transform(filas[k][3], n) for k, (_, n) in enumerate(nuevas)], run_time=1.2)
-        self.pie("...y un segundo modelo, más lento y más preciso, lee cada pareja\n"
-                 "pregunta-fragmento entera y vuelve a puntuar.",
-                 voz=NARRACION["rerank_2"])
 
         orden = sorted(range(K_CANDIDATOS), key=lambda k: -RERANK[FRAGMENTOS[k][0]])
         y_base = filas[0].get_y()
+        self.decir("F4 sube al primer puesto: el cross-encoder entiende que «amortizar\n"
+                   "antes de plazo» es justo lo que se pregunta.",
+                   voz=NARRACION["rerank_3"])
         self.play(*[filas[k].animate.set_y(y_base - pos * DY) for pos, k in enumerate(orden)], run_time=1.2)
         corte = DashedLine(LEFT, RIGHT, color=OK, stroke_width=2.5)
         corte.put_start_and_end_on([filas.get_left()[0] - 0.3, 0, 0], [filas.get_right()[0] + 0.1, 0, 0])
@@ -366,15 +371,12 @@ class RagEsqueleto(EscenaConProgreso):
         self.play(Create(corte))
         m = SurroundingRectangle(filas[3], color=OK, buff=0.06)
         self.play(Create(m))
-        self.pie("F4 sube al primer puesto: el cross-encoder entiende que «amortizar\n"
-                 "antes de plazo» es justo lo que se pregunta.",
-                 voz=NARRACION["rerank_3"])
         resp = texto("«Amortizarla antes de plazo tiene una comisión del 0.5 % [F4]».",
                      size=22, color=OK).next_to(filas, DOWN, buff=0.4)
+        self.decir("Mismo LLM, mismo prompt, otro contexto: ahora la respuesta es\n"
+                   "correcta y la cita apunta al fragmento bueno.",
+                   voz=NARRACION["rerank_4"])
         self.play(Write(resp), run_time=1.2)
-        self.pie("Mismo LLM, mismo prompt, otro contexto: ahora la respuesta es\n"
-                 "correcta y la cita apunta al fragmento bueno.",
-                 voz=NARRACION["rerank_4"])
         self.limpiar(rot, filas, corte, m, resp)
 
     # ---- 6. El mapa de variantes --------------------------------------------
@@ -392,16 +394,16 @@ class RagEsqueleto(EscenaConProgreso):
             cols.add(g)
         lineas = VGroup(*[Line(c.get_bottom() + DOWN * 0.1, g.get_top() + UP * 0.12,
                                color=GRIS, stroke_width=2) for c, g in zip(self.chips, cols)])
+        self.decir("Cada variante de RAG cambia una pieza concreta del esqueleto.\n"
+                   "El re-ranking que acabamos de ver va en «Recuperar».",
+                   voz=NARRACION["mapa"])
         self.play(*[c.animate.set_color(TINTA) for c in self.chips], FadeOut(self.subrayado))
         self.play(LaggedStart(*[AnimationGroup(Create(l), FadeIn(g, shift=DOWN * 0.2))
                                 for l, g in zip(lineas, cols)], lag_ratio=0.3), run_time=2.0)
         self.play(Indicate(cols[1][2], color=OK))
-        self.pie("Cada variante de RAG cambia una pieza concreta del esqueleto.\n"
-                 "El re-ranking que acabamos de ver va en «Recuperar».",
-                 voz=NARRACION["mapa"])
-        self.pie("Para mejorar un RAG, primero localiza en qué pieza falla.\n"
-                 "Por eso se mide la recuperación por separado de la respuesta.", espera=4,
-                 voz=NARRACION["cierre"])
+        self.narrar("Para mejorar un RAG, primero localiza en qué pieza falla.\n"
+                    "Por eso se mide la recuperación por separado de la respuesta.",
+                    voz=NARRACION["cierre"])
 
 
 def ficha_texto(t):

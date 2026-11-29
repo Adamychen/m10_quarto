@@ -44,6 +44,8 @@ CREDITOS = ("Máster Data Science & Big Data · Universidad de Sevilla\n"
             "Adam Leiyi Chen Abolacio · Fernando Sancho Caparrini")
 
 config.background_color = FONDO
+# Sin caché de Manim: con segmentos cacheados, el vídeo combinado pierde el audio.
+config.disable_caching = True
 
 RAIZ = Path(__file__).resolve().parent.parent
 DIR_ESTILO = RAIZ / "media" / "estilo"
@@ -101,6 +103,7 @@ def _logo():
 VOZ = "es-ES-AlvaroNeural"
 VELOCIDAD = "+5%"
 PAUSA_VOZ = 0.6  # silencio tras cada frase antes de seguir
+PAUSA_DECIR = 0.2  # con decir(), la transición siguiente ya hace de pausa
 DIR_VOZ = Path(__file__).resolve().parent.parent / "media" / "voz"
 
 _HABLADO = [
@@ -211,12 +214,21 @@ class EscenaExplicada(Scene):
     def setup(self):
         self.titulo_actual = None
         self.pie_actual = None
+        self.fin_voz = 0.0
         fondo = ImageMobject(str(_papel())).scale_to_fit_height(config.frame_height)
         fondo.set_z_index(-100)
         self.add(fondo)
 
-    def portada(self, titulo, pregunta=None, serie=None, espera=1.6):
-        """Tarjeta de inicio: módulo, título, raya naranja, pregunta y lugar en el curso."""
+    def portada(self, titulo, pregunta=None, serie=None, espera=1.6, voz=None):
+        """Tarjeta de inicio: módulo, título, raya naranja, pregunta y lugar en el curso.
+
+        Con `voz`, la locución empieza con la tarjeta y esta se queda hasta que acaba.
+        """
+        if voz:
+            mp3, dur = locucion(voz)
+            if mp3 is not None:
+                self.add_sound(str(mp3))
+                espera = max(espera, dur - 2.6)  # el fundido de salida pisa la cola
         cab = texto(SERIE, size=19, color=SUAVE)
         tit = rotulo(titulo, size=60)
         raya = Line(LEFT * 0.9, RIGHT * 0.9, color=FOCO, stroke_width=4)
@@ -237,6 +249,7 @@ class EscenaExplicada(Scene):
 
         Limpia lo que quede en pantalla (salvo el papel) antes de mostrarse.
         """
+        self.esperar_voz()
         resto = [m for m in self.mobjects if not isinstance(m, ImageMobject)]
         if resto:
             self.play(*[FadeOut(m) for m in resto], run_time=0.6)
@@ -261,6 +274,7 @@ class EscenaExplicada(Scene):
         self.wait(max(espera, dur + PAUSA_VOZ - 1.9))
 
     def titulo(self, t):
+        self.esperar_voz()
         nuevo = rotulo(t).to_edge(UP, buff=0.4)
         if self.titulo_actual is None:
             self.play(FadeIn(nuevo, shift=DOWN * 0.2), run_time=0.6)
@@ -275,6 +289,7 @@ class EscenaExplicada(Scene):
         voz, la espera crece con la longitud. `voz` sustituye al texto leído
         cuando lo escrito no se pronuncia bien (fórmulas, símbolos).
         """
+        self.esperar_voz()
         nuevo = texto(t, size=T_PIE, line_spacing=0.9).to_edge(DOWN, buff=0.35)
         mp3, dur = locucion(voz if voz is not None else t)
         if mp3 is not None:
@@ -287,10 +302,43 @@ class EscenaExplicada(Scene):
         minimo = espera if espera is not None else 1.0 + 0.035 * len(t)
         self.wait(max(minimo, dur + PAUSA_VOZ - 0.5) if mp3 is not None else minimo)
 
+    def decir(self, t, voz=None):
+        """Muestra el pie y empieza a leerlo; lo que se anime después corre mientras habla.
+
+        Si aún suena la frase anterior, espera a que acabe para no solaparlas.
+        Cierra el tramo con `esperar_voz()` (o con el siguiente `decir`).
+        """
+        self.esperar_voz()
+        nuevo = texto(t, size=T_PIE, line_spacing=0.9).to_edge(DOWN, buff=0.35)
+        mp3, dur = locucion(voz if voz is not None else t)
+        inicio = self.renderer.time
+        if mp3 is not None:
+            self.add_sound(str(mp3))
+        if self.pie_actual is None:
+            self.play(FadeIn(nuevo), run_time=0.5)
+        else:
+            self.play(FadeOut(self.pie_actual), FadeIn(nuevo), run_time=0.5)
+        self.pie_actual = nuevo
+        minimo = 1.5 + 0.035 * len(t)
+        self.fin_voz = inicio + (dur + PAUSA_DECIR if mp3 is not None else minimo)
+
+    def esperar_voz(self):
+        """Espera lo que falte de la locución empezada con `decir`."""
+        resto = self.fin_voz - self.renderer.time
+        if resto > 0.05:
+            self.wait(resto)
+
+    def narrar(self, t, voz=None):
+        """Pie leído entero, sin animaciones debajo."""
+        self.decir(t, voz)
+        self.esperar_voz()
+
     def quitar_pie(self):
+        self.esperar_voz()
         if self.pie_actual is not None:
             self.play(FadeOut(self.pie_actual), run_time=0.4)
             self.pie_actual = None
 
     def limpiar(self, *objetos):
+        self.esperar_voz()
         self.play(*[FadeOut(o) for o in objetos], run_time=0.5)

@@ -138,7 +138,9 @@ class TokenizacionBPE(EscenaExplicada):
     def construct(self):
         self.portada("Tokenización BPE",
                      "¿En qué trozos lee un LLM?",
-                     "Bloque 1 · LLM e inferencia")
+                     "Bloque 1 · LLM e inferencia",
+                     voz="Tokenización BPE. Un modelo de lenguaje no lee letras ni palabras: "
+                         "lee trozos. ¿Cuáles, y quién los elige?")
         self.contenido()
         self.cierre("BPE aprende sus trozos del corpus: lo frecuente queda entero\ny lo raro se parte en piezas conocidas.",
                     "la generación autorregresiva")
@@ -173,16 +175,16 @@ class TokenizacionBPE(EscenaExplicada):
             cuenta = VGroup(texto(n, size=20, color=PROC), texto(voc, size=17, color=SUAVE))
             cuenta.arrange(DOWN, buff=0.06, aligned_edge=LEFT).move_to([4.3, y, 0], aligned_edge=LEFT)
             grupos.add(VGroup(lab, chips, cuenta))
+        self.decir("Por caracteres, la secuencia es muy larga. Por palabras, el vocabulario es\n"
+                   "enorme y cualquier palabra nueva queda fuera.",
+                   voz=NARRACION["extremos"])
         for g in grupos:
             self.play(FadeIn(g[0]), LaggedStart(*[FadeIn(c) for c in g[1]], lag_ratio=0.03),
                       FadeIn(g[2]), run_time=1.0)
-        self.pie("Por caracteres, la secuencia es muy larga. Por palabras, el vocabulario es\n"
-                 "enorme y cualquier palabra nueva queda fuera.",
-                 voz=NARRACION["extremos"])
+        self.decir("Los LLM usan un término medio: subwords. «tokenización» = «token» + «ización».\n"
+                   "El «·» es el espacio, que va pegado al token. ¿Cómo se eligen esos trozos?",
+                   voz=NARRACION["subwords"])
         self.play(Indicate(grupos[2][1], color=OK))
-        self.pie("Los LLM usan un término medio: subwords. «tokenización» = «token» + «ización».\n"
-                 "El «·» es el espacio, que va pegado al token. ¿Cómo se eligen esos trozos?",
-                 voz=NARRACION["subwords"])
         self.limpiar(f, grupos, self.titulo_actual)
         self.titulo_actual = None
 
@@ -202,6 +204,9 @@ class TokenizacionBPE(EscenaExplicada):
                         for p in palabras])
         filas = {p: fila(p, estado[p]) for p in palabras}
         cab_c = texto("corpus (palabra × veces)", size=19, color=SUAVE).move_to([-4.6, 2.4, 0])
+        self.decir("Un corpus de juguete con seis palabras. Al principio cada palabra son sus\n"
+                   "letras, y el vocabulario son las 12 letras distintas.",
+                   voz=NARRACION["corpus"])
         self.play(FadeIn(cab_c), FadeIn(frec), *[FadeIn(f) for f in filas.values()])
 
         # Panel derecho: pares más frecuentes y vocabulario
@@ -212,14 +217,24 @@ class TokenizacionBPE(EscenaExplicada):
         self.colocar_vocab(voc, x_pan)
         n_voc = texto(f"{len(voc)} símbolos", size=19, color=PROC).next_to(cab_v, RIGHT, buff=0.3)
         self.play(FadeIn(cab_p), FadeIn(cab_v), FadeIn(voc, lag_ratio=0.05), FadeIn(n_voc))
-        self.pie("Un corpus de juguete con seis palabras. Al principio cada palabra son sus\n"
-                 "letras, y el vocabulario son las 12 letras distintas.",
-                 voz=NARRACION["corpus"])
 
         top_g = VGroup()
         for k, v in enumerate(D["vueltas"]):
             lento = k < 3
             par = tuple(v["par"])
+            if k == 0:
+                self.decir(f"Se cuentan todos los pares de símbolos vecinos, multiplicados por la\n"
+                           f"frecuencia de cada palabra. Gana «q»+«u»: {v['frecuencia']} veces.",
+                           voz=NARRACION["contar"])
+            elif k == 1:
+                self.decir("Se repite: «qu» + «e» → «que», y luego «o» + «que» → «oque».\n"
+                           "Cada fusión es una regla nueva, y se guardan en orden.",
+                           voz=NARRACION["repetir"])
+            elif k == 3:
+                self.decir("Y así, vuelta tras vuelta: «b» + «l», «bl» + «oque», «p» + «a»…\n"
+                           "Siempre se fusiona el par más frecuente en ese momento.",
+                           voz="Y así, vuelta tras vuelta. Be con ele, después ble con oque, pe con a. "
+                               "Siempre se fusiona el par que más se repite en ese momento.")
             nuevo_top = VGroup()
             for j, (a, b, fr) in enumerate(v["top"]):
                 r = VGroup(fila_fichas([a, b], size=18, alto=0.38),
@@ -242,10 +257,6 @@ class TokenizacionBPE(EscenaExplicada):
                     else:
                         i += 1
             self.play(Create(marco_top), Create(marcos), run_time=0.7 if lento else 0.4)
-            if k == 0:
-                self.pie(f"Se cuentan todos los pares de símbolos vecinos, multiplicados por la\n"
-                         f"frecuencia de cada palabra. Gana «q»+«u»: {v['frecuencia']} veces.",
-                 voz=NARRACION["contar"])
             # Fusión
             nuevo = par[0] + par[1]
             nuevas = {p: fila(p, v["palabras"][p], nuevo) for p in palabras}
@@ -253,20 +264,16 @@ class TokenizacionBPE(EscenaExplicada):
             voc.add(simbolo)
             self.colocar_vocab(voc, x_pan)
             n_nuevo = texto(f"{len(voc)} símbolos", size=19, color=PROC).move_to(n_voc, aligned_edge=LEFT)
+            if k == 0:
+                self.decir("«q» y «u» se fusionan en un símbolo nuevo, «qu», en todo el corpus,\n"
+                           "y «qu» entra en el vocabulario. Esa es la regla número 1.",
+                           voz=NARRACION["fusion"])
             self.play(*[ReplacementTransform(filas[p], nuevas[p]) for p in palabras],
                       FadeOut(marcos), FadeOut(marco_top),
                       FadeIn(simbolo, scale=1.3), ReplacementTransform(n_voc, n_nuevo),
                       run_time=0.9 if lento else 0.5)
             filas, estado, n_voc = nuevas, {p: v["palabras"][p] for p in palabras}, n_nuevo
-            if k == 0:
-                self.pie("«q» y «u» se fusionan en un símbolo nuevo, «qu», en todo el corpus,\n"
-                         "y «qu» entra en el vocabulario. Esa es la regla número 1.",
-                 voz=NARRACION["fusion"])
-            elif k == 2:
-                self.pie("Se repite: «qu» + «e» → «que», y luego «o» + «que» → «oque».\n"
-                         "Cada fusión es una regla nueva, y se guardan en orden.",
-                 voz=NARRACION["repetir"])
-            elif k == len(D["vueltas"]) - 1:
+            if k == len(D["vueltas"]) - 1:
                 self.pie(f"Tras {len(D['vueltas'])} fusiones, «bloque» y «parque» ya son un solo símbolo.\n"
                          "Las palabras frecuentes acaban siendo un token entero.",
                  voz=NARRACION["final"])
@@ -302,27 +309,31 @@ class TokenizacionBPE(EscenaExplicada):
         for k, (palabra, pasos) in enumerate(D["nuevas"].items()):
             y = 1.2 - 2.0 * k
             lab = texto(f"«{palabra}»", size=26, color=FOCO).move_to([-5.2, y, 0])
+            if k == 1:
+                self.decir("«toques» se queda en tres trozos: «t» + «oque» + «s». Cuanto menos se parece\n"
+                           "una palabra a lo que había en el corpus, en más trozos se parte.",
+                           voz=NARRACION["toques"])
             actual = fila_fichas(pasos[0]).move_to([-3.6, y, 0], aligned_edge=LEFT)
-            self.play(FadeIn(lab), FadeIn(actual))
             if k == 0:
-                self.pie("Para trocear un texto nuevo se aplican las reglas aprendidas,\n"
-                         "en el mismo orden en que se aprendieron.",
-                 voz=NARRACION["aplicar"])
+                self.decir("Para trocear un texto nuevo se aplican las reglas aprendidas,\n"
+                           "en el mismo orden en que se aprendieron.",
+                           voz=NARRACION["aplicar"])
+            self.play(FadeIn(lab), FadeIn(actual))
             for paso in pasos[1:]:
                 sig = fila_fichas(paso).move_to([-3.6, y, 0], aligned_edge=LEFT)
                 self.play(ReplacementTransform(actual, sig), run_time=0.55)
                 actual = sig
             res = texto(" + ".join(f"«{p}»" for p in pasos[-1]), size=24, color=OK)
             res.next_to(actual, RIGHT, buff=0.8)
+            self.decir("Se paga por token y el contexto se mide en tokens: el mismo texto en\n"
+                   "español cuesta más y ocupa más ventana.",
+                   voz=NARRACION["coste"])
             self.play(FadeIn(res))
             grupos.add(VGroup(lab, actual, res))
             if k == 0:
                 self.pie("«bloqueo» nunca apareció, pero se escribe con piezas conocidas:\n"
                          "«bloque» + «o». Nunca hay palabras fuera del vocabulario.",
                  voz=NARRACION["bloqueo"])
-        self.pie("«toques» se queda en tres trozos: «t» + «oque» + «s». Cuanto menos se parece\n"
-                 "una palabra a lo que había en el corpus, en más trozos se parte.",
-                 voz=NARRACION["toques"])
         self.limpiar(grupos, self.titulo_actual)
         self.titulo_actual = None
 
@@ -332,10 +343,10 @@ class TokenizacionBPE(EscenaExplicada):
         lab = texto("«bloqueo» →", size=26, color=FOCO)
         chips = fila_fichas(R["bloqueo"])
         g = VGroup(lab, chips).arrange(RIGHT, buff=0.3).move_to([0, 2.1, 0])
+        self.decir(f"El tokenizador real de {R['modelo']} hace exactamente lo mismo con «bloqueo»:\n"
+                   "«·bloque» + «o». (El «·» es el espacio que va delante.)",
+                   voz=NARRACION["qwen"])
         self.play(FadeIn(g))
-        self.pie(f"El tokenizador real de {R['modelo']} hace exactamente lo mismo con «bloqueo»:\n"
-                 "«·bloque» + «o». (El «·» es el espacio que va delante.)",
-                 voz=NARRACION["qwen"])
         filas = VGroup()
         for k, (idioma, piezas) in enumerate([("inglés", R["en"]), ("español", R["es"])]):
             y = 0.6 - 1.25 * k
@@ -346,17 +357,14 @@ class TokenizacionBPE(EscenaExplicada):
             n = texto(f"{len(piezas)}", size=28, color=PROC if k == 0 else FOCO).move_to([6.3, y, 0])
             filas.add(VGroup(l, c, n))
         cab = texto("tokens", size=18, color=SUAVE).next_to(filas[0][2], UP, buff=0.25)
+        self.decir(f"La misma frase: {len(R['en'])} tokens en inglés y {len(R['es'])} en español. «gustaría» y «leche»\n"
+                   "se parten porque el vocabulario se aprendió con más inglés que español.",
+                   voz=NARRACION["idiomas"])
         self.play(FadeIn(filas[0]), FadeIn(cab))
         self.play(FadeIn(filas[1]))
-        self.pie(f"La misma frase: {len(R['en'])} tokens en inglés y {len(R['es'])} en español. «gustaría» y «leche»\n"
-                 "se parten porque el vocabulario se aprendió con más inglés que español.",
-                 voz=NARRACION["idiomas"])
         q = round(100 * R["recargo_qwen"])
         gp = round(100 * R["recargo_gpt2"])
         res = texto(f"Experimento 2 (5 frases): el español gasta un {q} % más con {R['modelo']}\n"
                     f"y un {gp} % más con GPT-2, entrenado casi solo en inglés.",
                     size=22, color=TINTA, line_spacing=0.9).move_to([0, -2.0, 0])
         self.play(FadeIn(res))
-        self.pie("Se paga por token y el contexto se mide en tokens: el mismo texto en\n"
-                 "español cuesta más y ocupa más ventana.", espera=4,
-                 voz=NARRACION["coste"])

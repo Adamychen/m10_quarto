@@ -193,7 +193,9 @@ class GeneracionAutorregresiva(EscenaExplicada):
     def construct(self):
         self.portada("Generación autorregresiva",
                      "¿Cómo escribe un LLM?",
-                     "Bloque 1 · LLM e inferencia")
+                     "Bloque 1 · LLM e inferencia",
+                     voz="Generación autorregresiva. ¿Cómo escribe un modelo de lenguaje "
+                         "una respuesta? Un token cada vez.")
         self.contenido()
         self.cierre("Un LLM escribe token a token, y lo que ya ha escrito no lo borra.")
 
@@ -217,14 +219,22 @@ class GeneracionAutorregresiva(EscenaExplicada):
                    color=SUAVE, stroke_width=3)
         cab = texto("siguiente token", size=20, color=SUAVE).move_to([X_BAR + 0.6, 1.5, 0])
 
+        self.decir("El prompt, ya troceado en tokens. El modelo no escribe la frase\n"
+                   "de golpe: solo calcula qué token debería venir a continuación.",
+                   voz=NARRACION["prompt"])
         self.play(FadeIn(seq, lag_ratio=0.15))
-        self.pie("El prompt, ya troceado en tokens. El modelo no escribe la frase\n"
-                 "de golpe: solo calcula qué token debería venir a continuación.",
-                 voz=NARRACION["prompt"])
         self.play(FadeIn(llm), GrowArrow(lee))
 
         contador = None
         for n, cands in enumerate(PASADAS):
+            if n == 0:
+                self.decir("El resultado es una probabilidad para cada token del vocabulario\n"
+                           "(aquí, solo las cuatro más altas). Se elige uno: el más probable.",
+                           voz=NARRACION["probs"])
+            elif n == len(PASADAS) - 1:
+                self.decir("Se para al elegir un token especial de fin, <eos>, o al llegar\n"
+                           "al límite que fija el parámetro max_tokens.",
+                           voz=NARRACION["eos"])
             nuevo_cont = texto(f"pasada {n + 1}", size=22, color=PROC).next_to(llm, DOWN, buff=0.25)
             self.play(Indicate(seq, color=PROC, scale_factor=1.04),
                       FadeIn(nuevo_cont) if contador is None
@@ -237,24 +247,16 @@ class GeneracionAutorregresiva(EscenaExplicada):
                       *[FadeIn(f[2]) for f in filas], run_time=0.9)
             marco = SurroundingRectangle(filas[0], color=OK, buff=0.1)
             self.play(Create(marco), run_time=0.5)
-            if n == 0:
-                self.pie("El resultado es una probabilidad para cada token del vocabulario\n"
-                         "(aquí, solo las cuatro más altas). Se elige uno: el más probable.",
-                 voz=NARRACION["probs"])
             fin = cands[0][0] == "<eos>"
             nueva = ficha(cands[0][0], RIESGO if fin else AMARILLO, tinta="#ffffff" if fin else "#000000")
             colocar_al_final(seq, nueva)
+            if n == 0:
+                self.decir("El token elegido se añade al final y la secuencia completa\n"
+                           "vuelve a entrar en el modelo. Otra pasada, otro token.",
+                           voz=NARRACION["anadir"])
             self.play(ReplacementTransform(filas[0][0].copy(), nueva), run_time=0.9)
             self.remove(nueva)  # pasa a formar parte de seq, no suelto en la escena
             seq.add(nueva)
-            if n == 0:
-                self.pie("El token elegido se añade al final y la secuencia completa\n"
-                         "vuelve a entrar en el modelo. Otra pasada, otro token.",
-                 voz=NARRACION["anadir"])
-            elif fin:
-                self.pie("Se para al elegir un token especial de fin, <eos>, o al llegar\n"
-                         "al límite que fija el parámetro max_tokens.",
-                 voz=NARRACION["eos"])
             self.play(FadeOut(filas), FadeOut(marco), run_time=0.4)
 
         self.pie("Una respuesta de 500 tokens son 500 pasadas por el modelo, una detrás\n"
@@ -286,23 +288,26 @@ class GeneracionAutorregresiva(EscenaExplicada):
         n_vistos = [len(PROMPT) + p for p in range(3)]
         sin = VGroup(*[VGroup(*[celda(p, i, "calcula") for i in range(n_vistos[p])]) for p in range(3)])
 
+        self.decir("Fila = una pasada; columna = un token. Para generar el token siguiente,\n"
+                   "cada token calcula su clave K y su valor V para la atención.",
+                   voz=NARRACION["tabla"])
         self.play(FadeIn(cols), FadeIn(filas_lab))
-        self.pie("Fila = una pasada; columna = un token. Para generar el token siguiente,\n"
-                 "cada token calcula su clave K y su valor V para la atención.",
-                 voz=NARRACION["tabla"])
         cuenta_sin = texto(f"sin caché: {sum(n_vistos)} cálculos", size=24, color=PROC)
         cuenta_sin.move_to([x0 + 3 * lado_x, y0 - 3 * lado_y - 0.15, 0])
+        self.decir("Sin caché, cada pasada recalcula desde el principio las K y V de\n"
+                   "todos los tokens anteriores, aunque no hayan cambiado.",
+                   voz=NARRACION["sin"])
         for p in range(3):
             self.play(LaggedStart(*[FadeIn(c) for c in sin[p]], lag_ratio=0.08), run_time=0.8)
         self.play(FadeIn(cuenta_sin))
-        self.pie("Sin caché, cada pasada recalcula desde el principio las K y V de\n"
-                 "todos los tokens anteriores, aunque no hayan cambiado.",
-                 voz=NARRACION["sin"])
 
         con = VGroup(*[VGroup(*[celda(p, i, "calcula" if (p == 0 or i == n_vistos[p] - 1) else "reutiliza")
                                 for i in range(n_vistos[p])]) for p in range(3)])
         cuenta_con = texto(f"con caché: {len(PROMPT) + 2} cálculos", size=24, color=OK)
         cuenta_con.move_to(cuenta_sin)
+        self.decir("Con caché, las K y V ya calculadas se guardan y se reutilizan.\n"
+                   "Cada pasada nueva solo calcula las del último token.",
+                   voz=NARRACION["con"])
         self.play(*[Transform(a, b) for a, b in zip(sin, con)],
                   ReplacementTransform(cuenta_sin, cuenta_con), run_time=1.2)
         ley = VGroup(
@@ -313,9 +318,6 @@ class GeneracionAutorregresiva(EscenaExplicada):
                    texto("se lee de la caché", size=18, color=TINTA)).arrange(RIGHT, buff=0.15),
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.15).move_to([5.6, y0 - lado_y, 0])
         self.play(FadeIn(ley))
-        self.pie("Con caché, las K y V ya calculadas se guardan y se reutilizan.\n"
-                 "Cada pasada nueva solo calcula las del último token.",
-                 voz=NARRACION["con"])
 
         def llave(p0, p1, rotulo, color):
             b = Brace(VGroup(*[filas_lab[p] for p in range(p0, p1 + 1)]), LEFT, color=color, buff=0.15)
@@ -324,17 +326,16 @@ class GeneracionAutorregresiva(EscenaExplicada):
 
         pre = llave(0, 0, "prefill", PROC)
         dec = llave(1, 2, "decode", FOCO)
+        self.decir("Prefill: el prompt entero se procesa en una sola pasada, en paralelo.\n"
+                   "Es rápido aunque sea largo.",
+                   voz=NARRACION["prefill"])
         self.play(FadeIn(pre))
-        self.pie("Prefill: el prompt entero se procesa en una sola pasada, en paralelo.\n"
-                 "Es rápido aunque sea largo.",
-                 voz=NARRACION["prefill"])
-        self.play(FadeIn(dec))
         sin_total = sum(range(N_PROMPT, N_PROMPT + N_RESP))
         con_total = N_PROMPT + N_RESP - 1
-        self.pie(f"Decode: un token por pasada. Con un prompt de {miles(N_PROMPT)} tokens y {N_RESP} de\n"
-                 f"respuesta, {miles(sin_total)} cálculos sin caché frente a {miles(con_total)} con ella.",
-                 espera=5,
-                 voz=NARRACION["decode"])
+        self.decir(f"Decode: un token por pasada. Con un prompt de {miles(N_PROMPT)} tokens y {N_RESP} de\n"
+                   f"respuesta, {miles(sin_total)} cálculos sin caché frente a {miles(con_total)} con ella.",
+                   voz=NARRACION["decode"])
+        self.play(FadeIn(dec))
         self.pie("A cambio, la caché ocupa memoria de la GPU y crece con cada token:\n"
                  "es lo que limita cuántas conversaciones caben a la vez.",
                  voz=NARRACION["memoria"])
@@ -345,20 +346,23 @@ class GeneracionAutorregresiva(EscenaExplicada):
     def desvio(self):
         self.titulo("Lo que ya está escrito no se borra")
         seq = fila_tokens(PROMPT)
+        self.decir("Con temperatura no se elige siempre el más probable: se sortea\n"
+                   "según las probabilidades. «Canberra» gana 55 de cada 100 veces.",
+                   voz=NARRACION["temperatura"])
         self.play(FadeIn(seq))
         nota = texto("muestreo con temperatura 1", size=20, color=SUAVE).move_to([X_BAR + 0.6, 1.5, 0])
         filas = barras(PASADAS[0])
         self.play(FadeIn(nota), *[FadeIn(f[0]) for f in filas],
                   *[GrowFromEdge(f[1], LEFT) for f in filas], *[FadeIn(f[2]) for f in filas])
-        self.pie("Con temperatura no se elige siempre el más probable: se sortea\n"
-                 "según las probabilidades. «Canberra» gana 55 de cada 100 veces.",
-                 voz=NARRACION["temperatura"])
         marco = SurroundingRectangle(filas[1], color=RIESGO, buff=0.1)
+        self.decir("Pero esta vez sale «Sídney», con un 30 %. No es raro:\n"
+                   "pasa casi una de cada tres veces.",
+                   voz=NARRACION["sidney"])
         self.play(Create(marco))
-        self.pie("Pero esta vez sale «Sídney», con un 30 %. No es raro:\n"
-                 "pasa casi una de cada tres veces.",
-                 voz=NARRACION["sidney"])
 
+        self.decir("A partir de ahí, el modelo continúa lo que tiene escrito. «Sídney»\n"
+                   "ya es parte del contexto y no hay forma de volver atrás.",
+                   voz=NARRACION["sigue"])
         probs = VGroup()
         for k, (t, p) in enumerate(DESVIO):
             color = RIESGO if k == 0 else AMARILLO
@@ -374,14 +378,12 @@ class GeneracionAutorregresiva(EscenaExplicada):
             self.remove(nueva)  # pasa a formar parte de seq, no suelto en la escena
             seq.add(nueva)
             probs.add(pr)
-        self.pie("A partir de ahí, el modelo continúa lo que tiene escrito. «Sídney»\n"
-                 "ya es parte del contexto y no hay forma de volver atrás.",
-                 voz=NARRACION["sigue"])
         alta = SurroundingRectangle(VGroup(*probs[3:]), color=OK, buff=0.08)
+        self.decir("Fíjate en las probabilidades: 92 %, 88 %, 81 %... El modelo está muy\n"
+                   "seguro, pero de que el texto sea coherente, no de que sea verdad.",
+                   voz=NARRACION["seguro"])
         self.play(Create(alta))
-        self.pie("Fíjate en las probabilidades: 92 %, 88 %, 81 %... El modelo está muy\n"
-                 "seguro, pero de que el texto sea coherente, no de que sea verdad.",
-                 voz=NARRACION["seguro"])
+        self.esperar_voz()
         self.play(FadeOut(alta))
 
         # Rama correcta, debajo, para comparar
@@ -391,10 +393,10 @@ class GeneracionAutorregresiva(EscenaExplicada):
         t_bien = texto("55 de cada 100", size=20, color=OK).next_to(bien, RIGHT, buff=0.3)
         t_otro = texto("30 de cada 100", size=20, color=RIESGO)
         t_otro.next_to(seq, DOWN, buff=0.55).align_to(seq, LEFT)
+        self.decir("La misma pregunta, dos respuestas posibles. Muchas alucinaciones\n"
+                   "empiezan así: una rama poco probable que el modelo continúa con fluidez.",
+                   voz=NARRACION["ramas"])
         self.play(FadeIn(bien), FadeIn(t_bien), FadeIn(t_otro))
-        self.pie("La misma pregunta, dos respuestas posibles. Muchas alucinaciones\n"
-                 "empiezan así: una rama poco probable que el modelo continúa con fluidez.",
-                 voz=NARRACION["ramas"])
-        self.pie("Por eso, para datos y hechos: temperatura baja, respuestas basadas\n"
-                 "en documentos (RAG) y comprobar las fuentes.", espera=4,
-                 voz=NARRACION["consejo"])
+        self.narrar("Por eso, para datos y hechos: temperatura baja, respuestas basadas\n"
+                    "en documentos (RAG) y comprobar las fuentes.",
+                    voz=NARRACION["consejo"])

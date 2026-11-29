@@ -153,7 +153,9 @@ class Chunking(EscenaExplicada):
     def construct(self):
         self.portada("Trocear documentos",
                      "¿De qué tamaño se cortan los chunks?",
-                     "Bloque 1 · Recuperación")
+                     "Bloque 1 · Recuperación",
+                     voz="Trocear documentos. Antes de buscar en un texto largo hay que "
+                         "partirlo. ¿De qué tamaño se cortan los trozos?")
         self.contenido()
         self.cierre("El tamaño y el solape deciden si la respuesta llega entera\nal chunk que se recupera.")
 
@@ -175,17 +177,18 @@ class Chunking(EscenaExplicada):
                           fill_opacity=0.9, stroke_width=0).move_to([-2.1, y, 0], aligned_edge=LEFT)
             filas.add(VGroup(t, b))
         cab = texto("Contrato del banco (01e)", size=20, color=SUAVE).next_to(filas, UP, buff=0.25)
+        self.decir("El contrato de 01e: siete apartados y 1 306 caracteres. Para buscar\n"
+                   "en él hay que partirlo en fragmentos (chunks) e indexar cada uno.",
+                   voz=NARRACION["contrato"])
         self.play(FadeIn(cab), LaggedStart(*[FadeIn(f) for f in filas], lag_ratio=0.1))
-        self.pie("El contrato de 01e: siete apartados y 1 306 caracteres. Para buscar\n"
-                 "en él hay que partirlo en fragmentos (chunks) e indexar cada uno.",
-                 voz=NARRACION["contrato"])
         preg = texto(D["pregunta"], size=24, color=FOCO).next_to(cab, UP, buff=0.35)
         com = filas[1]
         marca = texto("«mínimo de 5 euros»", size=20, color=OK).next_to(com[1], RIGHT, buff=0.3)
+        self.decir("La pregunta: ¿cobran un mínimo en las transferencias internacionales?\n"
+                   "La respuesta está en «Comisiones». ¿Qué chunk la devolverá?",
+                   voz=NARRACION["pregunta"])
         self.play(FadeIn(preg), Indicate(com, color=OK), FadeIn(marca))
-        self.pie("La pregunta: ¿cobran un mínimo en las transferencias internacionales?\n"
-                 "La respuesta está en «Comisiones». ¿Qué chunk la devolverá?",
-                 voz=NARRACION["pregunta"])
+        self.esperar_voz()
         self.play(FadeOut(VGroup(cab, filas, marca)), preg.animate.scale(0.9).move_to([0, 2.55, 0]))
         self.preg = preg
 
@@ -213,9 +216,10 @@ class Chunking(EscenaExplicada):
         resto = texto(f"(+ {len(c['chunks']) - len(idx)} chunks de otros apartados, con menos similitud)",
                       size=18, color=SUAVE).next_to(tarjetas, DOWN, buff=0.18).align_to(tarjetas, LEFT)
 
+        self.decir(pies[0], voz=voces[0])
         self.play(LaggedStart(*[FadeIn(t, shift=RIGHT * 0.2) for t in tarjetas], lag_ratio=0.15),
                   FadeIn(resto), run_time=1.2)
-        self.pie(pies[0], voz=voces[0])
+        self.decir(pies[1], voz=voces[1])
         self.play(*[GrowFromEdge(b[0], LEFT) for b in barras], *[FadeIn(b[1]) for b in barras])
         top = idx.index(c["top"])
         color = OK if c["acierto"] else RIESGO
@@ -225,7 +229,7 @@ class Chunking(EscenaExplicada):
                           else "top-1: NO contiene la respuesta", size=20, color=color)
         veredicto.move_to([3.9, resto.get_y(), 0])
         self.play(Create(marco), FadeIn(veredicto))
-        for p, v in zip(pies[1:], voces[1:]):
+        for p, v in zip(pies[2:], voces[2:]):
             self.pie(p, voz=v)
         self.limpiar(tarjetas, barras, resto, marco, veredicto)
 
@@ -253,21 +257,21 @@ class Chunking(EscenaExplicada):
         b.move_to([-1.2, -1.4, 0], aligned_edge=LEFT)
         n.next_to(b, RIGHT, buff=0.12)
         sim_lab = texto("similitud con la pregunta", size=20, color=TINTA).next_to(b, LEFT, buff=0.3)
+        self.decir("Un solo chunk: siempre contiene la respuesta (similitud 0.59). Pero es\n"
+                   "una ilusión de este ejemplo con un único documento pequeño.",
+                   voz=NARRACION["uno"])
         self.play(LaggedStart(*[FadeIn(r) for r in segs], lag_ratio=0.1), FadeIn(labs))
         self.play(FadeIn(ev), labs[1].animate.set_color(OK))
         self.play(FadeIn(sim_lab), GrowFromEdge(b, LEFT), FadeIn(n))
-        self.pie("Un solo chunk: siempre contiene la respuesta (similitud 0.59). Pero es\n"
-                 "una ilusión de este ejemplo con un único documento pequeño.",
-                 voz=NARRACION["uno"])
         x_lim = x0 + lim * u
         linea = DashedLine([x_lim, y0 + 0.75, 0], [x_lim, y0 - 0.75, 0], color=RIESGO, stroke_width=3)
         rot = texto(f"límite del modelo: {lim} tokens", size=18, color=RIESGO).next_to(linea, UP, buff=0.1)
         sombra = Rectangle(width=x0 + D["tokens_contrato"] * u - x_lim, height=0.62, fill_color="#ffffff",
                            fill_opacity=0.65, stroke_width=0).move_to([x_lim, y0, 0], aligned_edge=LEFT)
+        self.decir(f"El contrato tiene {D['tokens_contrato']} tokens y el modelo de embeddings solo lee {lim}:\n"
+                   "desde la mitad de «Tarjetas» en adelante, nada cuenta en la búsqueda.",
+                   voz=NARRACION["limite"])
         self.play(Create(linea), FadeIn(rot), FadeIn(sombra))
-        self.pie(f"El contrato tiene {D['tokens_contrato']} tokens y el modelo de embeddings solo lee {lim}:\n"
-                 "desde la mitad de «Tarjetas» en adelante, nada cuenta en la búsqueda.",
-                 voz=NARRACION["limite"])
         self.pie("Y si gana, el LLM recibe el contrato entero (1 306 caracteres) para\n"
                  "contestar una pregunta de una línea. Más coste y más distracción.",
                  voz=NARRACION["coste"])
@@ -291,13 +295,13 @@ class Chunking(EscenaExplicada):
                 .move_to([xs[3], y, 0]),
             )
             tabla.add(fila)
+        self.decir("Pequeño parte la respuesta; enorme la diluye y lo manda todo al LLM.\n"
+                   "En medio, un párrafo o chunks con solape funcionan.",
+                   voz=NARRACION["resumen"])
         self.play(FadeIn(self.preg.copy()), FadeIn(tabla, lag_ratio=0.1), run_time=1.2)
-        self.pie("Pequeño parte la respuesta; enorme la diluye y lo manda todo al LLM.\n"
-                 "En medio, un párrafo o chunks con solape funcionan.",
-                 voz=NARRACION["resumen"])
-        self.pie("No hay un tamaño universal: mídelo con tus propias preguntas.\n"
-                 "En la demo de chunking puedes probar otros tamaños.", espera=4,
-                 voz=NARRACION["cierre"])
+        self.narrar("No hay un tamaño universal: mídelo con tus propias preguntas.\n"
+                    "En la demo de chunking puedes probar otros tamaños.",
+                    voz=NARRACION["cierre"])
 
 
 PIES = [
