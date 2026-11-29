@@ -160,6 +160,18 @@ Los dos índices ANN más usados son:
 - **IVF** (*inverted file*): agrupa los vectores en `nlist` grupos (clusters) y, al consultar, solo explora los `nprobe` grupos más cercanos a la consulta.
 - **HNSW** (@sec-hnsw): construye un grafo de vecinos por capas y lo recorre de forma voraz. Su parámetro principal en consulta es `efSearch` (cuántos candidatos explora).
 
+::: {#fig-indice-vectorial-animacion}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01d-indice-vectorial.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Búsqueda exacta, IVF y HNSW con la consulta «¿Cuánto cobran por enviar dinero al extranjero?» sobre el FAQ del banco. Los cosenos de la consulta con el FAQ son reales (`paraphrase-multilingual-MiniLM-L12-v2`). La posición 2D de los puntos es una ilustración diseñada a mano: las tres frases más cercanas a la consulta en el dibujo son las tres de mayor coseno. Sobre ese dibujo, las celdas salen de k-means y el grafo une cada punto con sus tres vecinos más cercanos, y las búsquedas IVF y HNSW se ejecutan de verdad. La tabla final es el benchmark de esta página. Todo se calcula con `scripts/build_vectordb_anim_data.py`.
+
+:::
+
 #### El compromiso se mide, no se supone {#sec-benchmark-ann}
 
 Vamos a medirlo. Para no depender de una descarga grande, generamos 200.000 vectores sintéticos con estructura de clusters (con ruido suficiente para que los grupos se solapen). Es un banco de pruebas **didáctico**: con embeddings reales los números cambian, pero el razonamiento es el mismo.
