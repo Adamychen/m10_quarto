@@ -241,6 +241,26 @@ En RLHF con PPO, el *reward model* transforma la respuesta en una señal de reco
 
 DPO (*Direct Preference Optimization*) utiliza directamente los pares de preferencias y una política de referencia congelada. No necesita entrenar un *reward model* separado como paso intermedio [@rafailov2023direct]. Por tanto, no conviene presentar la *reward head* como una pieza necesaria de todo sistema de alineamiento.
 
+La figura @fig-cabezas-animacion recorre todo lo anterior con el modelo real del ejemplo de [03c](03c-fine-tuning.qmd) y su mismo prompt de clasificación de sentimiento.
+
+::: {#fig-cabezas-animacion}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/03c-cabezas.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Del tronco a las cabezas, y de SFT a PPO y DPO, con `Qwen/Qwen3-0.6B`. Son reales:
+
+- la arquitectura (28 capas, $d = 1024$, vocabulario de 151 936 tokens y LM head compartida con los embeddings);
+- el top-5 del siguiente token tras «### Respuesta:», donde el modelo base apuesta por «La» y no por el formato;
+- la máscara SFT y la pérdida de cada token de la respuesta;
+- unos pasos de DPO ($\beta = 0.1$, LoRA $r = 8$ en `q_proj` y `v_proj`) sobre el par «NEGATIVO» / «POSITIVO». Empiezan en $\ln 2$ y muestran que, si se sigue entrenando, también cae la respuesta preferida.
+
+La *value head* y la *reward head* son capas $d \to 1$ recién creadas y sin entrenar, aplicadas a los estados reales: solo importa la forma de su salida. El bucle de PPO es ilustración. Todo se genera con `scripts/build_cabezas_anim_data.py`.
+:::
+
 ## 7. Dónde encaja LoRA {#sec-cabezas-y-lora}
 
 El ajuste eficiente de parámetros introduce otra distinción. LoRA (*Low-Rank Adaptation*) no significa necesariamente entrenar solo la cabeza de salida. Lo habitual es añadir matrices de bajo rango en módulos seleccionados del *backbone*, por ejemplo en las proyecciones de consulta y valor de la atención [@hu2022lora].
