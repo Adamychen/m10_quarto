@@ -230,6 +230,24 @@ Con $\tau = 1$ el modelo reparte la probabilidad casi a partes iguales y la pér
 - **El modelo es tan bueno como sus pares de entrenamiento.** Si nunca vio pares de tu dominio (contratos, historiales clínicos, código), rendirá peor.
 - **Las puntuaciones no son comparables entre modelos.** Cada uno se entrena con su propia $\tau$ y su propia distribución; un coseno de 0,8 significa cosas distintas en cada modelo (lo comprobaremos más abajo).
 
+La figura @fig-perdida-contrastiva entra en detalle en esta pérdida y en sus dos hiperparámetros: la temperatura $\tau$ y el tamaño del lote.
+
+::: {#fig-perdida-contrastiva}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01c-perdida-contrastiva.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Funciones de pérdida (2 de 3): la pérdida contrastiva, la temperatura y el tamaño del lote. El lote tiene seis pares del FAQ, con similitudes reales de `paraphrase-multilingual-MiniLM-L12-v2`; el modelo confunde E-4012 con E-4021.
+
+- **Temperatura.** Con $\tau$ = 1, 0.2, 0.05 y 0.01, la pérdida del lote vale 1.44, 0.62, 0.42 y 1.57: no es monótona. Con $\tau$ pequeña, todo el gradiente se concentra en el negativo difícil.
+- **Tamaño del lote.** La pérdida media de todos los lotes posibles con 2 a 9 pares crece con $N$, igual que $\log N$.
+
+Todo se genera con `scripts/build_perdida_contrastiva_anim_data.py`. El vídeo 1 de la serie, sobre la entropía cruzada, está en [03c](../bloque3/03c-fine-tuning.qmd).
+:::
+
 La figura @fig-embeddings-animacion junta en un vídeo lo que has visto hasta aquí con el mismo modelo:
 
 - cómo una frase pasa a ser tokens con su ID;
