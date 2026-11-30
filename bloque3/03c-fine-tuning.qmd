@@ -457,6 +457,25 @@ print(tokenizer.decode(outputs[0], skip_special_tokens=True))
 - El formato `### Instrucción / ### Entrada / ### Respuesta` es el estándar para SFT (Supervised Fine-Tuning).
 :::
 
+¿Qué número baja durante `trainer.train()` y qué cambian `learning_rate` y `num_train_epochs`? La figura @fig-perdida-ce lo muestra entrenando de verdad este mismo ejemplo.
+
+::: {#fig-perdida-ce}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/03c-perdida-ce.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Funciones de pérdida (1 de 3): entropía cruzada, learning rate y épocas. Todo es real, con `Qwen/Qwen3-0.6B`, los tres ejemplos de arriba y LoRA r = 8 en `q_proj` y `v_proj`. A diferencia de `SFTTrainer` sobre el campo `text`, que entrena con el texto completo, aquí la pérdida solo cuenta los tokens de la respuesta, como en SFT con máscara.
+
+- **Una posición.** Tras «Sentimiento:», el modelo base da a « NEG» un 4.2 % (pérdida 3.17), y se ve el gradiente $p - y$ sobre los logits.
+- **Learning rate.** Cuatro entrenamientos de 20 pasos que solo cambian la tasa: 2e-5 apenas avanza, 2e-4 baja limpio, 2e-3 va rápido con un tropiezo y 2e-2 diverge.
+- **Épocas.** Con 2e-4 durante 30 épocas, la validación sobre cuatro reseñas nuevas toca mínimo en la época 14 y luego sube: sobreajuste.
+
+El cuenco de un solo parámetro es ilustración. Todo se genera con `scripts/build_perdida_ce_anim_data.py`.
+:::
+
 ::: {.callout-warning}
 ## La calidad del dataset es lo más importante
 
