@@ -667,7 +667,7 @@ SENTENCES = [
             3: {1: 4, 2: 3, 6: 2},
         },
         "why": {
-            8: "«era» es un pronombre sin significado propio: para saber a qué se refiere busca en la frase. Si algo es «demasiado grande» y no cabe, es el trofeo.",
+            8: "«era» es un verbo cuyo sujeto no está escrito: para saber qué era grande busca ese sujeto en la frase. Si algo es «demasiado grande» y no cabe, es el trofeo.",
         },
     },
     {
@@ -680,7 +680,7 @@ SENTENCES = [
             3: {1: 4, 2: 3, 6: 2},
         },
         "why": {
-            8: "Cambia una sola palabra («pequeña») y «era» pasa a referirse a la maleta: la atención sigue el sentido de toda la frase, no la posición.",
+            8: "Cambia una sola palabra («pequeña») y el sujeto de «era» pasa a ser la maleta: la atención sigue el sentido de toda la frase, no la posición.",
         },
     },
 ]
@@ -689,10 +689,10 @@ SENTENCES = [
 TOUR = [
     (0, 4, False, "«banco» en el parque: mira en qué palabras se apoya para saber qué tipo de banco es."),
     (1, 1, False, "La misma palabra en otra frase. Ahora las pistas son otras: «cerró» y «quiebra»."),
-    (2, 8, False, "«era» es un pronombre: no significa nada solo y busca a quién se refiere. Aquí, al trofeo."),
+    (2, 8, False, "«era» es un verbo sin sujeto escrito: busca en la frase qué era grande. Aquí, el trofeo."),
     (3, 8, False, "Cambia «grande» por «pequeña» y «era» pasa a mirar a la maleta."),
     (0, 4, True, "Modo LLM generativo: solo puede mirar hacia atrás. «parque» aún no existe y se pierde la pista clave."),
-    (2, 8, True, "Con el pronombre casi no cambia nada: las pistas ya estaban antes."),
+    (2, 8, True, "Con «era» casi no cambia nada: las pistas ya estaban antes."),
 ]
 
 BLUE, DARK, YELLOW, ORANGE, GRAY = "#4B8BBE", "#306998", "#FFD43B", "#e65100", "#9ca3af"
@@ -944,7 +944,7 @@ def matrix():
 <h2 class="anchored" data-anchor-id="qué-observar">Qué observar</h2>
 <ol type="1">
 <li>Con la primera frase, <strong>pulsa «banco»</strong>: se apoya sobre todo en «parque» y «senté». Pasa a la segunda frase y vuelve a pulsar «banco»: ahora son «cerró» y «quiebra». Es la misma palabra, pero se interpreta de forma distinta porque el contexto es distinto.</li>
-<li>En las dos frases del trofeo, <strong>pulsa «era»</strong>. Es un pronombre: no significa nada por sí mismo y necesita buscar a quién se refiere. Con «grande» mira al trofeo; con «pequeña», a la maleta. Cambia una palabra y cambia a quién mira.</li>
+<li>En las dos frases del trofeo, <strong>pulsa «era»</strong>. Es el verbo <em>ser</em> con el sujeto omitido: por sí solo no dice qué era grande y necesita buscar ese sujeto en la frase. Con «grande» mira al trofeo; con «pequeña», a la maleta. Cambia una palabra y cambia a quién mira.</li>
 <li><strong>Activa el interruptor «Ver como un LLM generativo»</strong> y vuelve a pulsar «banco» en la frase del parque. «parque» queda tachada: un LLM que genera texto palabra a palabra todavía no la ha visto, así que no puede usarla para interpretar «banco».</li>
 <li>Con el interruptor activo, pulsa «era» en la frase del trofeo. Aquí no cambia casi nada, porque las pistas ya están antes.</li>
 <li>Marca <strong>«Ver los números»</strong> con el interruptor activo: la tabla completa muestra un triángulo rayado. Es la <strong>máscara causal</strong>: cada palabra (fila) solo puede atender a las columnas anteriores.</li>
@@ -954,7 +954,7 @@ def matrix():
 <h2 class="anchored" data-anchor-id="qué-has-visto">Qué has visto</h2>
 <ul>
 <li>La atención permite que <strong>cada palabra se interprete según las demás</strong>, no de forma aislada.</li>
-<li>Los modelos tipo BERT (codificadores) miran a ambos lados. Los <strong>LLM generativos</strong> (ChatGPT, Qwen, Llama…) son decodificadores y solo miran hacia atrás, porque generan palabra a palabra. Por eso funcionan bien con pronombres, cuyas pistas suelen estar antes, pero no pueden usar lo que todavía no han escrito.</li>
+<li>Los modelos tipo BERT (codificadores) miran a ambos lados. Los <strong>LLM generativos</strong> (ChatGPT, Qwen, Llama…) son decodificadores y solo miran hacia atrás, porque generan palabra a palabra. Por eso funcionan bien con casos como el sujeto de «era», cuyas pistas suelen estar antes, pero no pueden usar lo que todavía no han escrito.</li>
 <li>Esto es una simplificación: en un modelo real hay muchas cabezas de atención a la vez, y cada una se fija en cosas distintas.</li>
 </ul>
 <div class="callout callout-style-default callout-warning callout-titled">
@@ -1500,7 +1500,7 @@ def matrix():
 <span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>            <span class="ex">3:</span> {1: 4, 2: 3, 6: 2},</span>
 <span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>        <span class="ex">},</span></span>
 <span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>        <span class="st">"why"</span><span class="ex">:</span> {</span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>            <span class="ex">8:</span> <span class="st">"«era» es un pronombre sin significado propio: para saber a qué se refiere busca en la frase. Si algo es «demasiado grande» y no cabe, es el trofeo."</span>,</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>            <span class="ex">8:</span> <span class="st">"«era» es un verbo cuyo sujeto no está escrito: para saber qué era grande busca ese sujeto en la frase. Si algo es «demasiado grande» y no cabe, es el trofeo."</span>,</span>
 <span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>        <span class="ex">},</span></span>
 <span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>    <span class="ex">},</span></span>
 <span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>    <span class="kw">{</span></span>
@@ -1513,7 +1513,7 @@ def matrix():
 <span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>            <span class="ex">3:</span> {1: 4, 2: 3, 6: 2},</span>
 <span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>        <span class="ex">},</span></span>
 <span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>        <span class="st">"why"</span><span class="ex">:</span> {</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>            <span class="ex">8:</span> <span class="st">"Cambia una sola palabra («pequeña») y «era» pasa a referirse a la maleta: la atención sigue el sentido de toda la frase, no la posición."</span>,</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>            <span class="ex">8:</span> <span class="st">"Cambia una sola palabra («pequeña») y el sujeto de «era» pasa a ser la maleta: la atención sigue el sentido de toda la frase, no la posición."</span>,</span>
 <span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>        <span class="ex">},</span></span>
 <span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>    <span class="ex">},</span></span>
 <span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="ex">]</span></span>
@@ -1522,10 +1522,10 @@ def matrix():
 <span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="ex">TOUR</span> = [</span>
 <span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">0,</span> 4, False, <span class="st">"«banco» en el parque: mira en qué palabras se apoya para saber qué tipo de banco es."</span><span class="kw">)</span><span class="ex">,</span></span>
 <span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">1,</span> 1, False, <span class="st">"La misma palabra en otra frase. Ahora las pistas son otras: «cerró» y «quiebra»."</span><span class="kw">)</span><span class="ex">,</span></span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">2,</span> 8, False, <span class="st">"«era» es un pronombre: no significa nada solo y busca a quién se refiere. Aquí, al trofeo."</span><span class="kw">)</span><span class="ex">,</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">2,</span> 8, False, <span class="st">"«era» es un verbo sin sujeto escrito: busca en la frase qué era grande. Aquí, el trofeo."</span><span class="kw">)</span><span class="ex">,</span></span>
 <span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">3,</span> 8, False, <span class="st">"Cambia «grande» por «pequeña» y «era» pasa a mirar a la maleta."</span><span class="kw">)</span><span class="ex">,</span></span>
 <span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">0,</span> 4, True, <span class="st">"Modo LLM generativo: solo puede mirar hacia atrás. «parque» aún no existe y se pierde la pista clave."</span><span class="kw">)</span><span class="ex">,</span></span>
-<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">2,</span> 8, True, <span class="st">"Con el pronombre casi no cambia nada: las pistas ya estaban antes."</span><span class="kw">)</span><span class="ex">,</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>    <span class="kw">(</span><span class="ex">2,</span> 8, True, <span class="st">"Con «era» casi no cambia nada: las pistas ya estaban antes."</span><span class="kw">)</span><span class="ex">,</span></span>
 <span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a><span class="ex">]</span></span>
 <span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a><span class="ex">BLUE,</span> DARK, YELLOW, ORANGE, GRAY = <span class="st">"#4B8BBE"</span>, <span class="st">"#306998"</span>, <span class="st">"#FFD43B"</span>, <span class="st">"#e65100"</span>, <span class="st">"#9ca3af"</span></span>
@@ -1778,7 +1778,7 @@ def matrix():
 <span id="cb2-340"><a href="#cb2-340" aria-hidden="true" tabindex="-1"></a><span class="co">## Qué observar</span></span>
 <span id="cb2-341"><a href="#cb2-341" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-342"><a href="#cb2-342" aria-hidden="true" tabindex="-1"></a><span class="ex">1.</span> Con la primera frase, <span class="pp">**</span>pulsa «banco»<span class="pp">**</span>: se apoya sobre todo en «parque» y «senté». Pasa a la segunda frase y vuelve a pulsar «banco»: ahora son «cerró» y «quiebra». Es la misma palabra, pero se interpreta de forma distinta porque el contexto es distinto.</span>
-<span id="cb2-343"><a href="#cb2-343" aria-hidden="true" tabindex="-1"></a><span class="ex">2.</span> En las dos frases del trofeo, <span class="pp">**</span>pulsa «era»<span class="pp">**</span>. Es un pronombre: no significa nada por sí mismo y necesita buscar a quién se refiere. Con «grande» mira al trofeo<span class="kw">;</span> <span class="ex">con</span> «pequeña», a la maleta. Cambia una palabra y cambia a quién mira.</span>
+<span id="cb2-343"><a href="#cb2-343" aria-hidden="true" tabindex="-1"></a><span class="ex">2.</span> En las dos frases del trofeo, <span class="pp">**</span>pulsa «era»<span class="pp">**</span>. Es el verbo <span class="pp">*</span>ser<span class="pp">*</span> con el sujeto omitido: por sí solo no dice qué era grande y necesita buscar ese sujeto en la frase. Con «grande» mira al trofeo<span class="kw">;</span> <span class="ex">con</span> «pequeña», a la maleta. Cambia una palabra y cambia a quién mira.</span>
 <span id="cb2-344"><a href="#cb2-344" aria-hidden="true" tabindex="-1"></a><span class="ex">3.</span> <span class="pp">**</span>Activa el interruptor «Ver como un LLM generativo»<span class="pp">**</span> y vuelve a pulsar «banco» en la frase del parque. «parque» queda tachada: un LLM que genera texto palabra a palabra todavía no la ha visto, así que no puede usarla para interpretar «banco».</span>
 <span id="cb2-345"><a href="#cb2-345" aria-hidden="true" tabindex="-1"></a><span class="ex">4.</span> Con el interruptor activo, pulsa «era» en la frase del trofeo. Aquí no cambia casi nada, porque las pistas ya están antes.</span>
 <span id="cb2-346"><a href="#cb2-346" aria-hidden="true" tabindex="-1"></a><span class="ex">5.</span> Marca <span class="pp">**</span>«Ver los números»<span class="pp">**</span> con el interruptor activo: la tabla completa muestra un triángulo rayado. Es la <span class="pp">**</span>máscara causal<span class="pp">**</span>: cada palabra <span class="er">(</span><span class="ex">fila</span><span class="kw">)</span> <span class="ex">solo</span> puede atender a las columnas anteriores.</span>
@@ -1786,7 +1786,7 @@ def matrix():
 <span id="cb2-348"><a href="#cb2-348" aria-hidden="true" tabindex="-1"></a><span class="co">## Qué has visto</span></span>
 <span id="cb2-349"><a href="#cb2-349" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-350"><a href="#cb2-350" aria-hidden="true" tabindex="-1"></a><span class="ex">-</span> La atención permite que <span class="pp">**</span>cada palabra se interprete según las demás<span class="pp">**</span>, no de forma aislada.</span>
-<span id="cb2-351"><a href="#cb2-351" aria-hidden="true" tabindex="-1"></a><span class="ex">-</span> Los modelos tipo BERT <span class="er">(</span><span class="ex">codificadores</span><span class="kw">)</span> <span class="ex">miran</span> a ambos lados. Los <span class="pp">**</span>LLM generativos<span class="pp">**</span> <span class="er">(</span><span class="ex">ChatGPT,</span> Qwen, Llama…<span class="kw">)</span> <span class="ex">son</span> decodificadores y solo miran hacia atrás, porque generan palabra a palabra. Por eso funcionan bien con pronombres, cuyas pistas suelen estar antes, pero no pueden usar lo que todavía no han escrito.</span>
+<span id="cb2-351"><a href="#cb2-351" aria-hidden="true" tabindex="-1"></a><span class="ex">-</span> Los modelos tipo BERT <span class="er">(</span><span class="ex">codificadores</span><span class="kw">)</span> <span class="ex">miran</span> a ambos lados. Los <span class="pp">**</span>LLM generativos<span class="pp">**</span> <span class="er">(</span><span class="ex">ChatGPT,</span> Qwen, Llama…<span class="kw">)</span> <span class="ex">son</span> decodificadores y solo miran hacia atrás, porque generan palabra a palabra. Por eso funcionan bien con casos como el sujeto de «era», cuyas pistas suelen estar antes, pero no pueden usar lo que todavía no han escrito.</span>
 <span id="cb2-352"><a href="#cb2-352" aria-hidden="true" tabindex="-1"></a><span class="ex">-</span> Esto es una simplificación: en un modelo real hay muchas cabezas de atención a la vez, y cada una se fija en cosas distintas.</span>
 <span id="cb2-353"><a href="#cb2-353" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-354"><a href="#cb2-354" aria-hidden="true" tabindex="-1"></a><span class="ex">:::</span> {.callout-warning}</span>

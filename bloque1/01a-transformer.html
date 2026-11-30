@@ -666,10 +666,10 @@ window.Quarto = {
 <blockquote class="blockquote">
 <p>Para situar esta arquitectura en la evolución de las representaciones, consulta antes el <a href="../bloque1/00-panorama.html">panorama histórico: del texto a los embeddings</a>. La sección explica por qué los embeddings de palabras son anteriores al Transformer y por qué BERT y SBERT aprovechan después esta arquitectura.</p>
 </blockquote>
-<div id="b491652b" class="cell" data-execution_count="1">
+<div id="7c82c80f" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install <span class="op">-</span>q matplotlib</span></code></pre></div><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="41c96056" class="cell" data-execution_count="2">
+<div id="2ad90fe0" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>os.environ[<span class="st">"TOKENIZERS_PARALLELISM"</span>] <span class="op">=</span> <span class="st">"false"</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
@@ -860,6 +860,61 @@ Figura&nbsp;3: Bloque Transformer decoder-only moderno con RMSNorm, atención ca
 <blockquote class="blockquote">
 <p><strong>Demo interactiva:</strong> <a href="../demos/atencion.html">¿en qué se fija cada palabra?</a> Pulsa una palabra, mira de cuáles del resto de la frase depende y comprueba qué pierde un LLM que solo puede mirar hacia atrás.</p>
 </blockquote>
+<p>En la figura <a href="#fig-atencion-era" class="quarto-xref">Figura&nbsp;4</a>, la palabra «era» reparte su atención entre el resto de la frase. Después se cambia «grande» por «pequeña» y la atención pasa de «trofeo» a «maleta». Los porcentajes son pesos ilustrativos, los mismos que usa la demo: la idea es que cada palabra consulta a las demás y las pondera según el sentido de la frase, no según su posición.</p>
+<div id="fig-atencion-era" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-atencion-era-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-era.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-atencion-era-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;4: Animación de la atención de «era» en «El trofeo no cabía en la maleta porque era demasiado grande» y en la misma frase con «pequeña». Pesos ilustrativos, no salidos de un modelo real.
+</figcaption>
+</figure>
+</div>
+<section id="sec-origen-qkv" class="level4">
+<h4 class="anchored" data-anchor-id="sec-origen-qkv">De dónde salen Q, K y V</h4>
+<p>La figura anterior deja una pregunta abierta: ¿cómo decide «era» cuánto mirar a cada palabra? La respuesta tiene historia. La atención nació en la traducción automática: al generar cada palabra de la traducción, el decoder consultaba todos los estados del encoder y los ponderaba según su relevancia, en lugar de resumir la frase de origen en un único vector <span class="citation" data-cites="bahdanau2014attention">(<a href="#ref-bahdanau2014attention" role="doc-biblioref">Bahdanau et&nbsp;al., 2015</a>)</span>. Vaswani et al.&nbsp;generalizaron esa idea con un vocabulario tomado de la recuperación de información y de las redes de memoria clave–valor <span class="citation" data-cites="miller2016kvmemory">(<a href="#ref-miller2016kvmemory" role="doc-biblioref">Miller et&nbsp;al., 2016</a>)</span>: una función de atención recibe una <strong>consulta</strong> (<em>query</em>) y un conjunto de pares <strong>clave–valor</strong> (<em>key–value</em>) y devuelve una salida <span class="citation" data-cites="vaswani2017attention">(<a href="#ref-vaswani2017attention" role="doc-biblioref">Vaswani et&nbsp;al., 2017</a>)</span>.</p>
+<p>La analogía más directa para quien programa en Python es un diccionario. <code>d["trofeo"]</code> es una búsqueda dura: la consulta debe coincidir exactamente con una clave y se devuelve un solo valor. La atención es una búsqueda blanda: la consulta se compara con todas las claves mediante un producto escalar, los parecidos se convierten en pesos y la salida es una mezcla de todos los valores. Es la misma operación que hace una base de datos vectorial en un sistema RAG (<a href="../bloque1/01d-vectordb.html">01d</a>), con una diferencia: allí se recuperan los <span class="math inline">\(k\)</span> documentos más parecidos y aquí se mezclan todos, cada uno con su peso.</p>
+<p>Queda una cuestión: ¿por qué tres matrices y no usar directamente los vectores <span class="math inline">\(X\)</span>? Si la consulta y las claves fueran <span class="math inline">\(X\)</span> tal cual, cada palabra se parecería sobre todo a sí misma, y una palabra como «era», que no comparte rasgos con las demás, no encontraría nada. Además, lo que una palabra busca no tiene por qué coincidir con lo que la hace encontrable ni con lo que aporta. Por eso el modelo aprende tres proyecciones, <span class="math inline">\(W_Q\)</span>, <span class="math inline">\(W_K\)</span> y <span class="math inline">\(W_V\)</span>. Nadie las programa: el entrenamiento las ajusta, y los nombres consulta, clave y valor son una interpretación útil, no una etiqueta garantizada.</p>
+<p>La figura <a href="#fig-atencion-busqueda" class="quarto-xref">Figura&nbsp;5</a> muestra las tres ideas con el ejemplo de juguete que se usa a partir de aquí: cuatro palabras de la misma frase («trofeo», «maleta», «era», «grande»), con <span class="math inline">\(d = 3\)</span> y <span class="math inline">\(d_k = 2\)</span>, y tres rasgos inventados (objeto, tamaño y verbo). Las cuentas se han hecho con código, así que los números de los vídeos son coherentes entre sí, pero no salen de un modelo real. Por eso «trofeo» recibe aquí un 71.8 % y no el 46.2 % ilustrativo de <a href="#fig-atencion-era" class="quarto-xref">Figura&nbsp;4</a>.</p>
+<div id="fig-atencion-busqueda" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-atencion-busqueda-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-busqueda.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-atencion-busqueda-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5: La atención como búsqueda blanda: de un diccionario (clave exacta, un valor) a la comparación de una consulta con todas las claves y la mezcla ponderada de todos los valores. Al final, por qué hacen falta las proyecciones <span class="math inline">\(W_Q\)</span> y <span class="math inline">\(W_K\)</span>. Ejemplo de juguete, no de un modelo real.
+</figcaption>
+</figure>
+</div>
+<p>La figura <a href="#fig-atencion-matrices" class="quarto-xref">Figura&nbsp;6</a> hace la cuenta completa con el mismo ejemplo. Recorre con matrices la fórmula <span class="math inline">\(\operatorname{softmax}(QK^\top/\sqrt{d_k})V\)</span>, paso a paso, desde <span class="math inline">\(X\)</span> hasta la salida.</p>
+<p>Antes de verla, conviene tener claros cinco pasos (son los que marca la barra superior del vídeo):</p>
+<ul>
+<li><strong>Q, K y V</strong> son tres proyecciones de la misma entrada <span class="math inline">\(X\)</span>, con pesos distintos. <span class="math inline">\(Q\)</span> es lo que busca cada palabra, <span class="math inline">\(K\)</span> lo que ofrece para que la encuentren y <span class="math inline">\(V\)</span> el contenido que aporta.</li>
+<li><strong><span class="math inline">\(QK^\top\)</span></strong> calcula, para cada par de palabras, un producto escalar entre la pregunta de una y la etiqueta de la otra. Cuanto más parecidas son, más alta es la puntuación.</li>
+<li><strong>Dividir entre <span class="math inline">\(\sqrt{d_k}\)</span></strong> evita que las puntuaciones crezcan con la dimensión. Si crecieran demasiado, el softmax quedaría casi todo en una sola palabra.</li>
+<li><strong>Softmax por filas</strong> convierte cada fila en pesos positivos que suman 1. Una fila es una palabra que pregunta; una columna es una palabra a la que mira.</li>
+<li><strong>La salida</strong> de cada palabra es una suma ponderada de los <span class="math inline">\(V\)</span>, con los pesos de su fila de <span class="math inline">\(A\)</span>. En el ejemplo, «era» empieza sin información sobre objeto ni tamaño y sale con la de «trofeo».</li>
+</ul>
+<div id="fig-atencion-matrices" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-atencion-matrices-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-matrices.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-atencion-matrices-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;6: Cálculo de la atención con matrices: proyecciones <span class="math inline">\(Q\)</span>, <span class="math inline">\(K\)</span> y <span class="math inline">\(V\)</span>, puntuaciones <span class="math inline">\(QK^\top\)</span>, escalado por <span class="math inline">\(\sqrt{d_k}\)</span>, softmax por filas y salida <span class="math inline">\(AV\)</span>. Ejemplo de juguete, no de un modelo real.
+</figcaption>
+</figure>
+</div>
 <p>El núcleo del Transformer se encuentra en el mecanismo de <em>scaled dot-product attention</em> (atención basada en el producto escalar). Dada una matriz de estados <span class="math inline">\(X \in \mathbb{R}^{B \times T \times d}\)</span>, el modelo aprende tres proyecciones:</p>
 <p><span class="math display">\[
 Q = XW_Q, \qquad K = XW_K, \qquad V = XW_V
@@ -877,6 +932,20 @@ Q = XW_Q, \qquad K = XW_K, \qquad V = XW_V
 \]</span></p>
 <p>El producto <span class="math inline">\(QK^\mathsf{T}\)</span> produce una puntuación para cada par de posiciones. El factor <span class="math inline">\(\sqrt{d_k}\)</span> evita que los productos escalares crezcan demasiado cuando aumenta la dimensión de las claves. La matriz <span class="math inline">\(M\)</span> representa la máscara: contiene ceros en las posiciones permitidas y <span class="math inline">\(-\infty\)</span> en las posiciones bloqueadas, de modo que el <em>softmax</em> les asigna probabilidad cero.</p>
 <p>En un encoder bidireccional, normalmente no se bloquean posiciones por causalidad. En un decoder-only, la posición <span class="math inline">\(t\)</span> no puede consultar posiciones futuras. Esta diferencia determina si el modelo puede utilizar toda la secuencia para construir cada representación o si debe mantener el orden de generación.</p>
+<p>La figura <a href="#fig-atencion-mascara" class="quarto-xref">Figura&nbsp;7</a> aplica la máscara al mismo ejemplo de juguete de la figura <a href="#fig-atencion-matrices" class="quarto-xref">Figura&nbsp;6</a>. Muestra por qué sumar <span class="math inline">\(-\infty\)</span> deja un peso exactamente 0 (<span class="math inline">\(e^{-\infty} = 0\)</span>), cómo se reparte de nuevo el resto de cada fila y qué pierde «era» al no poder mirar a «grande». Es la versión con números del interruptor «Ver como un LLM generativo» de la <a href="../demos/atencion.html">demo</a>.</p>
+<div id="fig-atencion-mascara" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-atencion-mascara-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01a-atencion-mascara.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-atencion-mascara-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;7: Atención causal sobre el ejemplo de juguete: máscara <span class="math inline">\(M\)</span> con <span class="math inline">\(-\infty\)</span> por encima de la diagonal, softmax con pesos cero en el futuro y salida de «era» con y sin máscara. Ejemplo de juguete, no de un modelo real.
+</figcaption>
+</figure>
+</div>
 <p>La atención multi-cabeza divide la dimensión en <span class="math inline">\(H\)</span> subespacios. Cada cabeza calcula su propia atención y después sus resultados se concatenan y se proyectan:</p>
 <p><span class="math display">\[
 \operatorname{MHA}(X)
@@ -889,26 +958,27 @@ Q = XW_Q, \qquad K = XW_K, \qquad V = XW_V
 <img src="../images/01a-mascaras-atencion.svg" class="img-fluid figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mascaras-atencion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;4: Comparación entre una máscara bidireccional y una máscara causal.
+Figura&nbsp;8: Comparación entre una máscara bidireccional y una máscara causal.
 </figcaption>
 </figure>
 </div>
-<p>La figura <a href="#fig-mascaras-atencion" class="quarto-xref">Figura&nbsp;4</a> muestra por qué la máscara es una restricción de información y no una operación adicional del bloque. El cálculo matricial puede ejecutarse en paralelo, pero cada posición solo recibe información de las celdas permitidas.</p>
+<p>La figura <a href="#fig-mascaras-atencion" class="quarto-xref">Figura&nbsp;8</a> muestra por qué la máscara es una restricción de información y no una operación adicional del bloque. El cálculo matricial puede ejecutarse en paralelo, pero cada posición solo recibe información de las celdas permitidas.</p>
 <div id="fig-sdpa-vs-mha" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sdpa-vs-mha-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../images/multi-head-attention.webp" class="img-fluid figure-img">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sdpa-vs-mha-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;5: Scaled Dot-Product Attention (izquierda) y Atención multi-cabeza (derecha) (<span class="citation" data-cites="vaswani2017attention">Vaswani et&nbsp;al. (<a href="#ref-vaswani2017attention" role="doc-biblioref">2017</a>)</span>, Figure 2)
+Figura&nbsp;9: Scaled Dot-Product Attention (izquierda) y Atención multi-cabeza (derecha) (<span class="citation" data-cites="vaswani2017attention">Vaswani et&nbsp;al. (<a href="#ref-vaswani2017attention" role="doc-biblioref">2017</a>)</span>, Figure 2)
 </figcaption>
 </figure>
 </div>
 <p>Las fórmulas dicen qué calcula la atención, pero no por qué está diseñada así. Los tres experimentos siguientes responden a tres preguntas de diseño. Son cortos y puedes ejecutarlos en Colab.</p>
+</section>
 <section id="experimento-1-por-qué-dividir-entre-sqrtd_k" class="level4">
 <h4 class="anchored" data-anchor-id="experimento-1-por-qué-dividir-entre-sqrtd_k">Experimento 1: ¿por qué dividir entre <span class="math inline">\(\sqrt{d_k}\)</span>?</h4>
 <p>Los vectores de un modelo real tienen cientos o miles de dimensiones. Si no se corrige, cuanto más largos son, más grandes son las puntuaciones <span class="math inline">\(QK^\mathsf{T}\)</span>. <strong>Antes de ejecutar, predice:</strong> si no dividimos, ¿qué le pasará al reparto de la atención cuando <code>d_k</code> pasa de 4 a 512? Lo comprobamos con vectores aleatorios de distintos tamaños:</p>
-<div id="b8e0ff78" class="cell" data-execution_count="3">
+<div id="1a274ce5" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> softmax(x):</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> x <span class="op">-</span> x.<span class="bu">max</span>(axis<span class="op">=-</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    e <span class="op">=</span> np.exp(x)</span>
@@ -941,7 +1011,7 @@ d_k=512 | desv. scores: 23.80 sin escalar, 1.05 escalados | peso máximo medio: 
 <section id="experimento-2-la-atención-sabe-en-qué-orden-van-las-palabras" class="level4">
 <h4 class="anchored" data-anchor-id="experimento-2-la-atención-sabe-en-qué-orden-van-las-palabras">Experimento 2: ¿la atención sabe en qué orden van las palabras?</h4>
 <p><strong>Antes de ejecutar, predice:</strong> si barajamos las palabras de la frase, ¿cambian las representaciones que produce la atención (más allá de cambiar de sitio)?</p>
-<div id="e974415c" class="cell" data-execution_count="4">
+<div id="66e7a15f" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> <span class="dv">8</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>Wq, Wk, Wv <span class="op">=</span> (torch.randn(d, d) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>))</span>
@@ -965,7 +1035,7 @@ d_k=512 | desv. scores: 23.80 sin escalar, 1.05 escalados | peso máximo medio: 
 </section>
 <section id="experimento-3-qué-puede-ver-cada-palabra" class="level4">
 <h4 class="anchored" data-anchor-id="experimento-3-qué-puede-ver-cada-palabra">Experimento 3: ¿qué puede ver cada palabra?</h4>
-<div id="4591a3f4" class="cell" data-execution_count="5">
+<div id="d7d3e8d0" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>d, T <span class="op">=</span> <span class="dv">8</span>, <span class="dv">5</span></span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>mascara <span class="op">=</span> torch.triu(torch.ones(T, T, dtype<span class="op">=</span>torch.<span class="bu">bool</span>), diagonal<span class="op">=</span><span class="dv">1</span>)  <span class="co"># True = bloqueado</span></span>
@@ -1005,7 +1075,7 @@ d_k=512 | desv. scores: 23.80 sin escalar, 1.05 escalados | peso máximo medio: 
 <section id="varias-cabezas-la-misma-operación" class="level4">
 <h4 class="anchored" data-anchor-id="varias-cabezas-la-misma-operación">Varias cabezas, la misma operación</h4>
 <p>En lugar de una sola atención, el modelo calcula varias en paralelo, cada una con sus propias proyecciones <span class="math inline">\(W_Q\)</span>, <span class="math inline">\(W_K\)</span> y <span class="math inline">\(W_V\)</span>. Cada cabeza puede especializarse en un tipo de relación distinto, y la salida final combina todas. PyTorch hace todo esto en una sola llamada. El siguiente código aplica la máscara causal a una capa completa con dos cabezas:</p>
-<div id="f9eec0fe" class="cell" data-execution_count="6">
+<div id="2dbabe37" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>d, T <span class="op">=</span> <span class="dv">8</span>, <span class="dv">5</span></span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>mascara <span class="op">=</span> torch.triu(torch.ones(T, T, dtype<span class="op">=</span>torch.<span class="bu">bool</span>), diagonal<span class="op">=</span><span class="dv">1</span>)</span>
@@ -1212,7 +1282,7 @@ Posiciones por encima de la diagonal a cero: True</code></pre>
 <p><span class="math display">\[PE_{(pos, 2i)} = \sin(pos / 10000^{2i/d_{model}})\]</span> <span class="math display">\[PE_{(pos, 2i+1)} = \cos(pos / 10000^{2i/d_{model}})\]</span></p>
 <section id="sec-pe-numpy" class="level4">
 <h4 class="anchored" data-anchor-id="sec-pe-numpy">Codificación posicional — Low Level (numpy)</h4>
-<div id="90b12241" class="cell" data-execution_count="7">
+<div id="2c630548" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> positional_encoding_numpy(seq_len, d_model):</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Codificación posicional sinusoidal desde cero."""</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    pos <span class="op">=</span> np.arange(seq_len)[:, np.newaxis]</span>
@@ -1244,7 +1314,7 @@ Posiciones por encima de la diagonal a cero: True</code></pre>
 </section>
 <section id="sec-pe-torch" class="level4">
 <h4 class="anchored" data-anchor-id="sec-pe-torch">Codificación posicional — High Level (PyTorch)</h4>
-<div id="130e9932" class="cell" data-execution_count="8">
+<div id="c7e38a61" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>max_posiciones <span class="op">=</span> <span class="dv">50</span>      <span class="co"># nº máximo de posiciones que la tabla sabe representar</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>d_model <span class="op">=</span> <span class="dv">32</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>pos_embedding <span class="op">=</span> nn.Embedding(max_posiciones, d_model)   <span class="co"># tabla SIN entrenar: valores al azar</span></span>
@@ -1428,7 +1498,7 @@ Tabla&nbsp;1: Comparativa de las tres variantes principales de la arquitectura T
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig quarto-uncaptioned" id="fig-variantes-transformer-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figura&nbsp;6
+Figura&nbsp;10
 </figcaption>
 </figure>
 </div>
@@ -1576,6 +1646,9 @@ Objetivo:  [modelo, aprende, con, datos, nuevos]</code></pre>
 <div id="ref-ba2016layernorm" class="csl-entry" role="listitem">
 Ba, J. L., Kiros, J. R., &amp; Hinton, G. E. (2016). Layer Normalization. <em>arXiv preprint arXiv:1607.06450</em>. <a href="https://arxiv.org/abs/1607.06450">https://arxiv.org/abs/1607.06450</a>
 </div>
+<div id="ref-bahdanau2014attention" class="csl-entry" role="listitem">
+Bahdanau, D., Cho, K., &amp; Bengio, Y. (2015). Neural Machine Translation by Jointly Learning to Align and Translate. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1409.0473">https://arxiv.org/abs/1409.0473</a>
+</div>
 <div id="ref-dao2022flashattention" class="csl-entry" role="listitem">
 Dao, T., Fu, D. Y., Ermon, S., Rudra, A., &amp; Ré, C. (2022). <span>FlashAttention</span>: Fast and Memory-Efficient Exact Attention with <span>IO</span>-Awareness. <em>Advances in Neural Information Processing Systems</em>. <a href="https://arxiv.org/abs/2205.14135">https://arxiv.org/abs/2205.14135</a>
 </div>
@@ -1587,6 +1660,9 @@ Geva, M., Schuster, R., Berant, J., &amp; Levy, O. (2021). Transformer Feed-Forw
 </div>
 <div id="ref-grattafiori2024llama3" class="csl-entry" role="listitem">
 <span class="nocase">Grattafiori, A., Dubey, A., Jauhri, A., et&nbsp;al.</span> (2024). The Llama 3 Herd of Models. <em>arXiv preprint arXiv:2407.21783</em>. <a href="https://arxiv.org/abs/2407.21783">https://arxiv.org/abs/2407.21783</a>
+</div>
+<div id="ref-miller2016kvmemory" class="csl-entry" role="listitem">
+Miller, A., Fisch, A., Dodge, J., Karimi, A.-H., Bordes, A., &amp; Weston, J. (2016). Key-Value Memory Networks for Directly Reading Documents. <em>Proceedings of the 2016 Conference on Empirical Methods in Natural Language Processing</em>, 1400-1409. <a href="https://arxiv.org/abs/1606.03126">https://arxiv.org/abs/1606.03126</a>
 </div>
 <div id="ref-press2022train" class="csl-entry" role="listitem">
 Press, O., Smith, N. A., &amp; Lewis, M. (2022). Train Short, Test Long: Attention with Linear Biases Enables Input Length Generalization. <em>International Conference on Learning Representations</em>. <a href="https://arxiv.org/abs/2108.12409">https://arxiv.org/abs/2108.12409</a>
@@ -2204,462 +2280,534 @@ Zhang, B., &amp; Sennrich, R. (2019). Root Mean Square Layer Normalization. <em>
 <span id="cb16-140"><a href="#cb16-140" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-141"><a href="#cb16-141" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **Demo interactiva:** </span><span class="co">[</span><span class="ot">¿en qué se fija cada palabra?</span><span class="co">](../demos/atencion.qmd)</span><span class="at"> Pulsa una palabra, mira de cuáles del resto de la frase depende y comprueba qué pierde un LLM que solo puede mirar hacia atrás.</span></span>
 <span id="cb16-142"><a href="#cb16-142" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-143"><a href="#cb16-143" aria-hidden="true" tabindex="-1"></a>El núcleo del Transformer se encuentra en el mecanismo de *scaled dot-product attention* (atención basada en el producto escalar). Dada una matriz de estados $X \in \mathbb{R}^{B \times T \times d}$, el modelo aprende tres proyecciones:</span>
+<span id="cb16-143"><a href="#cb16-143" aria-hidden="true" tabindex="-1"></a>En la figura @fig-atencion-era, la palabra «era» reparte su atención entre el resto de la frase. Después se cambia «grande» por «pequeña» y la atención pasa de «trofeo» a «maleta». Los porcentajes son pesos ilustrativos, los mismos que usa la demo: la idea es que cada palabra consulta a las demás y las pondera según el sentido de la frase, no según su posición.</span>
 <span id="cb16-144"><a href="#cb16-144" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-145"><a href="#cb16-145" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-146"><a href="#cb16-146" aria-hidden="true" tabindex="-1"></a>Q = XW_Q, \qquad K = XW_K, \qquad V = XW_V</span>
-<span id="cb16-147"><a href="#cb16-147" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-148"><a href="#cb16-148" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-149"><a href="#cb16-149" aria-hidden="true" tabindex="-1"></a>Las matrices $Q$, $K$ y $V$ no son tres copias del texto. Son tres lecturas distintas de los mismos estados:</span>
-<span id="cb16-150"><a href="#cb16-150" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-151"><a href="#cb16-151" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Q (Query):** qué información busca este token.</span>
-<span id="cb16-152"><a href="#cb16-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**K (Key):** qué información ofrece cada token.</span>
-<span id="cb16-153"><a href="#cb16-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**V (Value):** el contenido real de cada token.</span>
+<span id="cb16-145"><a href="#cb16-145" aria-hidden="true" tabindex="-1"></a>::: {#fig-atencion-era}</span>
+<span id="cb16-146"><a href="#cb16-146" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb16-147"><a href="#cb16-147" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb16-148"><a href="#cb16-148" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/01a-atencion-era.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb16-149"><a href="#cb16-149" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb16-150"><a href="#cb16-150" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb16-151"><a href="#cb16-151" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-152"><a href="#cb16-152" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-153"><a href="#cb16-153" aria-hidden="true" tabindex="-1"></a>Animación de la atención de «era» en «El trofeo no cabía en la maleta porque era demasiado grande» y en la misma frase con «pequeña». Pesos ilustrativos, no salidos de un modelo real.</span>
 <span id="cb16-154"><a href="#cb16-154" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-155"><a href="#cb16-155" aria-hidden="true" tabindex="-1"></a>A partir de estas proyecciones, la atención se calcula como:</span>
+<span id="cb16-155"><a href="#cb16-155" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb16-156"><a href="#cb16-156" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-157"><a href="#cb16-157" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-158"><a href="#cb16-158" aria-hidden="true" tabindex="-1"></a>\operatorname{Attention}(Q,K,V)</span>
-<span id="cb16-159"><a href="#cb16-159" aria-hidden="true" tabindex="-1"></a>= \operatorname{softmax}\left(\frac{QK^\mathsf{T}}{\sqrt{d_k}} + M\right)V</span>
-<span id="cb16-160"><a href="#cb16-160" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-161"><a href="#cb16-161" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-162"><a href="#cb16-162" aria-hidden="true" tabindex="-1"></a>El producto $QK^\mathsf{T}$ produce una puntuación para cada par de posiciones. El factor $\sqrt{d_k}$ evita que los productos escalares crezcan demasiado cuando aumenta la dimensión de las claves. La matriz $M$ representa la máscara: contiene ceros en las posiciones permitidas y $-\infty$ en las posiciones bloqueadas, de modo que el *softmax* les asigna probabilidad cero.</span>
-<span id="cb16-163"><a href="#cb16-163" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-164"><a href="#cb16-164" aria-hidden="true" tabindex="-1"></a>En un encoder bidireccional, normalmente no se bloquean posiciones por causalidad. En un decoder-only, la posición $t$ no puede consultar posiciones futuras. Esta diferencia determina si el modelo puede utilizar toda la secuencia para construir cada representación o si debe mantener el orden de generación.</span>
-<span id="cb16-165"><a href="#cb16-165" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-166"><a href="#cb16-166" aria-hidden="true" tabindex="-1"></a>La atención multi-cabeza divide la dimensión en $H$ subespacios. Cada cabeza calcula su propia atención y después sus resultados se concatenan y se proyectan:</span>
-<span id="cb16-167"><a href="#cb16-167" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-168"><a href="#cb16-168" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-169"><a href="#cb16-169" aria-hidden="true" tabindex="-1"></a>\operatorname{MHA}(X)</span>
-<span id="cb16-170"><a href="#cb16-170" aria-hidden="true" tabindex="-1"></a>= \operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_H)W_O</span>
-<span id="cb16-171"><a href="#cb16-171" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-172"><a href="#cb16-172" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-173"><a href="#cb16-173" aria-hidden="true" tabindex="-1"></a>Las cabezas no vienen etiquetadas de antemano como "sintaxis" o "semántica". Pueden aprender patrones diferentes, pero su interpretación debe hacerse con cautela.</span>
+<span id="cb16-157"><a href="#cb16-157" aria-hidden="true" tabindex="-1"></a><span class="fu">#### De dónde salen Q, K y V {#sec-origen-qkv}</span></span>
+<span id="cb16-158"><a href="#cb16-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-159"><a href="#cb16-159" aria-hidden="true" tabindex="-1"></a>La figura anterior deja una pregunta abierta: ¿cómo decide «era» cuánto mirar a cada palabra? La respuesta tiene historia. La atención nació en la traducción automática: al generar cada palabra de la traducción, el decoder consultaba todos los estados del encoder y los ponderaba según su relevancia, en lugar de resumir la frase de origen en un único vector <span class="co">[</span><span class="ot">@bahdanau2014attention</span><span class="co">]</span>. Vaswani et al. generalizaron esa idea con un vocabulario tomado de la recuperación de información y de las redes de memoria clave–valor <span class="co">[</span><span class="ot">@miller2016kvmemory</span><span class="co">]</span>: una función de atención recibe una **consulta** (*query*) y un conjunto de pares **clave–valor** (*key–value*) y devuelve una salida <span class="co">[</span><span class="ot">@vaswani2017attention</span><span class="co">]</span>.</span>
+<span id="cb16-160"><a href="#cb16-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-161"><a href="#cb16-161" aria-hidden="true" tabindex="-1"></a>La analogía más directa para quien programa en Python es un diccionario. <span class="in">`d["trofeo"]`</span> es una búsqueda dura: la consulta debe coincidir exactamente con una clave y se devuelve un solo valor. La atención es una búsqueda blanda: la consulta se compara con todas las claves mediante un producto escalar, los parecidos se convierten en pesos y la salida es una mezcla de todos los valores. Es la misma operación que hace una base de datos vectorial en un sistema RAG (<span class="co">[</span><span class="ot">01d</span><span class="co">](01d-vectordb.qmd)</span>), con una diferencia: allí se recuperan los $k$ documentos más parecidos y aquí se mezclan todos, cada uno con su peso.</span>
+<span id="cb16-162"><a href="#cb16-162" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-163"><a href="#cb16-163" aria-hidden="true" tabindex="-1"></a>Queda una cuestión: ¿por qué tres matrices y no usar directamente los vectores $X$? Si la consulta y las claves fueran $X$ tal cual, cada palabra se parecería sobre todo a sí misma, y una palabra como «era», que no comparte rasgos con las demás, no encontraría nada. Además, lo que una palabra busca no tiene por qué coincidir con lo que la hace encontrable ni con lo que aporta. Por eso el modelo aprende tres proyecciones, $W_Q$, $W_K$ y $W_V$. Nadie las programa: el entrenamiento las ajusta, y los nombres consulta, clave y valor son una interpretación útil, no una etiqueta garantizada.</span>
+<span id="cb16-164"><a href="#cb16-164" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-165"><a href="#cb16-165" aria-hidden="true" tabindex="-1"></a>La figura @fig-atencion-busqueda muestra las tres ideas con el ejemplo de juguete que se usa a partir de aquí: cuatro palabras de la misma frase («trofeo», «maleta», «era», «grande»), con $d = 3$ y $d_k = 2$, y tres rasgos inventados (objeto, tamaño y verbo). Las cuentas se han hecho con código, así que los números de los vídeos son coherentes entre sí, pero no salen de un modelo real. Por eso «trofeo» recibe aquí un 71.8 % y no el 46.2 % ilustrativo de @fig-atencion-era.</span>
+<span id="cb16-166"><a href="#cb16-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-167"><a href="#cb16-167" aria-hidden="true" tabindex="-1"></a>::: {#fig-atencion-busqueda}</span>
+<span id="cb16-168"><a href="#cb16-168" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb16-169"><a href="#cb16-169" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb16-170"><a href="#cb16-170" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/01a-atencion-busqueda.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb16-171"><a href="#cb16-171" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb16-172"><a href="#cb16-172" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb16-173"><a href="#cb16-173" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb16-174"><a href="#cb16-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-175"><a href="#cb16-175" aria-hidden="true" tabindex="-1"></a><span class="al">![Comparación entre una máscara bidireccional y una máscara causal.](../images/01a-mascaras-atencion.svg)</span>{#fig-mascaras-atencion}</span>
+<span id="cb16-175"><a href="#cb16-175" aria-hidden="true" tabindex="-1"></a>La atención como búsqueda blanda: de un diccionario (clave exacta, un valor) a la comparación de una consulta con todas las claves y la mezcla ponderada de todos los valores. Al final, por qué hacen falta las proyecciones $W_Q$ y $W_K$. Ejemplo de juguete, no de un modelo real.</span>
 <span id="cb16-176"><a href="#cb16-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-177"><a href="#cb16-177" aria-hidden="true" tabindex="-1"></a>La figura @fig-mascaras-atencion muestra por qué la máscara es una restricción de información y no una operación adicional del bloque. El cálculo matricial puede ejecutarse en paralelo, pero cada posición solo recibe información de las celdas permitidas.</span>
+<span id="cb16-177"><a href="#cb16-177" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb16-178"><a href="#cb16-178" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-179"><a href="#cb16-179" aria-hidden="true" tabindex="-1"></a><span class="al">![Scaled Dot-Product Attention (izquierda) y Atención multi-cabeza (derecha) (@vaswani2017attention, Figure 2)](../images/multi-head-attention.webp)</span>{#fig-sdpa-vs-mha}</span>
+<span id="cb16-179"><a href="#cb16-179" aria-hidden="true" tabindex="-1"></a>La figura @fig-atencion-matrices hace la cuenta completa con el mismo ejemplo. Recorre con matrices la fórmula $\operatorname{softmax}(QK^\top/\sqrt{d_k})V$, paso a paso, desde $X$ hasta la salida.</span>
 <span id="cb16-180"><a href="#cb16-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-181"><a href="#cb16-181" aria-hidden="true" tabindex="-1"></a>Las fórmulas dicen qué calcula la atención, pero no por qué está diseñada así. Los tres experimentos siguientes responden a tres preguntas de diseño. Son cortos y puedes ejecutarlos en Colab.</span>
+<span id="cb16-181"><a href="#cb16-181" aria-hidden="true" tabindex="-1"></a>Antes de verla, conviene tener claros cinco pasos (son los que marca la barra superior del vídeo):</span>
 <span id="cb16-182"><a href="#cb16-182" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-183"><a href="#cb16-183" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Experimento 1: ¿por qué dividir entre $\sqrt{d_k}$?</span></span>
-<span id="cb16-184"><a href="#cb16-184" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-185"><a href="#cb16-185" aria-hidden="true" tabindex="-1"></a>Los vectores de un modelo real tienen cientos o miles de dimensiones. Si no se corrige, cuanto más largos son, más grandes son las puntuaciones $QK^\mathsf{T}$. **Antes de ejecutar, predice:** si no dividimos, ¿qué le pasará al reparto de la atención cuando <span class="in">`d_k`</span> pasa de 4 a 512? Lo comprobamos con vectores aleatorios de distintos tamaños:</span>
-<span id="cb16-186"><a href="#cb16-186" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-189"><a href="#cb16-189" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb16-190"><a href="#cb16-190" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb16-191"><a href="#cb16-191" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb16-192"><a href="#cb16-192" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-193"><a href="#cb16-193" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> softmax(x):</span>
-<span id="cb16-194"><a href="#cb16-194" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> x <span class="op">-</span> x.<span class="bu">max</span>(axis<span class="op">=-</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb16-195"><a href="#cb16-195" aria-hidden="true" tabindex="-1"></a>    e <span class="op">=</span> np.exp(x)</span>
-<span id="cb16-196"><a href="#cb16-196" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> e <span class="op">/</span> e.<span class="bu">sum</span>(axis<span class="op">=-</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb16-197"><a href="#cb16-197" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-198"><a href="#cb16-198" aria-hidden="true" tabindex="-1"></a>np.random.seed(<span class="dv">0</span>)</span>
-<span id="cb16-199"><a href="#cb16-199" aria-hidden="true" tabindex="-1"></a>T <span class="op">=</span> <span class="dv">6</span>  <span class="co"># palabras en la frase</span></span>
-<span id="cb16-200"><a href="#cb16-200" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d_k <span class="kw">in</span> [<span class="dv">4</span>, <span class="dv">64</span>, <span class="dv">512</span>]:</span>
-<span id="cb16-201"><a href="#cb16-201" aria-hidden="true" tabindex="-1"></a>    Q <span class="op">=</span> np.random.randn(T, d_k)</span>
-<span id="cb16-202"><a href="#cb16-202" aria-hidden="true" tabindex="-1"></a>    K <span class="op">=</span> np.random.randn(T, d_k)</span>
-<span id="cb16-203"><a href="#cb16-203" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> Q <span class="op">@</span> K.T</span>
-<span id="cb16-204"><a href="#cb16-204" aria-hidden="true" tabindex="-1"></a>    sin_escalar <span class="op">=</span> softmax(scores)</span>
-<span id="cb16-205"><a href="#cb16-205" aria-hidden="true" tabindex="-1"></a>    escalado <span class="op">=</span> softmax(scores <span class="op">/</span> np.sqrt(d_k))</span>
-<span id="cb16-206"><a href="#cb16-206" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"d_k=</span><span class="sc">{</span>d_k<span class="sc">:3d}</span><span class="ss"> | desv. scores: </span><span class="sc">{</span>scores<span class="sc">.</span>std()<span class="sc">:5.2f}</span><span class="ss"> sin escalar, "</span></span>
-<span id="cb16-207"><a href="#cb16-207" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"</span><span class="sc">{</span>(scores <span class="op">/</span> np.sqrt(d_k))<span class="sc">.</span>std()<span class="sc">:4.2f}</span><span class="ss"> escalados | "</span></span>
-<span id="cb16-208"><a href="#cb16-208" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"peso máximo medio: </span><span class="sc">{</span>sin_escalar<span class="sc">.</span><span class="bu">max</span>(<span class="op">-</span><span class="dv">1</span>)<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss"> sin escalar, "</span></span>
-<span id="cb16-209"><a href="#cb16-209" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"</span><span class="sc">{</span>escalado<span class="sc">.</span><span class="bu">max</span>(<span class="op">-</span><span class="dv">1</span>)<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss"> escalado"</span>)</span>
-<span id="cb16-210"><a href="#cb16-210" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-211"><a href="#cb16-211" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-212"><a href="#cb16-212" aria-hidden="true" tabindex="-1"></a>Qué observar:</span>
-<span id="cb16-213"><a href="#cb16-213" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-214"><a href="#cb16-214" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Sin escalar, con <span class="in">`d_k = 512`</span> el peso máximo medio es 1.00: cada palabra mira a una sola. Un *softmax* tan concentrado deja casi sin señal de aprendizaje.</span>
-<span id="cb16-215"><a href="#cb16-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Escalando, el peso máximo se mantiene en torno a 0.4–0.5 con cualquier tamaño. El escalado hace que el reparto de la atención no dependa de la dimensión.</span>
-<span id="cb16-216"><a href="#cb16-216" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-217"><a href="#cb16-217" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Experimento 2: ¿la atención sabe en qué orden van las palabras?</span></span>
-<span id="cb16-218"><a href="#cb16-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-219"><a href="#cb16-219" aria-hidden="true" tabindex="-1"></a>**Antes de ejecutar, predice:** si barajamos las palabras de la frase, ¿cambian las representaciones que produce la atención (más allá de cambiar de sitio)?</span>
-<span id="cb16-220"><a href="#cb16-220" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-223"><a href="#cb16-223" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb16-224"><a href="#cb16-224" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb16-225"><a href="#cb16-225" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb16-226"><a href="#cb16-226" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-227"><a href="#cb16-227" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
-<span id="cb16-228"><a href="#cb16-228" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> <span class="dv">8</span></span>
-<span id="cb16-229"><a href="#cb16-229" aria-hidden="true" tabindex="-1"></a>Wq, Wk, Wv <span class="op">=</span> (torch.randn(d, d) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>))</span>
-<span id="cb16-230"><a href="#cb16-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-231"><a href="#cb16-231" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> atencion(x):</span>
-<span id="cb16-232"><a href="#cb16-232" aria-hidden="true" tabindex="-1"></a>    q, k, v <span class="op">=</span> x <span class="op">@</span> Wq, x <span class="op">@</span> Wk, x <span class="op">@</span> Wv</span>
-<span id="cb16-233"><a href="#cb16-233" aria-hidden="true" tabindex="-1"></a>    pesos <span class="op">=</span> torch.softmax(q <span class="op">@</span> k.T <span class="op">/</span> d<span class="op">**</span><span class="fl">0.5</span>, dim<span class="op">=-</span><span class="dv">1</span>)</span>
-<span id="cb16-234"><a href="#cb16-234" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pesos <span class="op">@</span> v</span>
+<span id="cb16-183"><a href="#cb16-183" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Q, K y V** son tres proyecciones de la misma entrada $X$, con pesos distintos. $Q$ es lo que busca cada palabra, $K$ lo que ofrece para que la encuentren y $V$ el contenido que aporta.</span>
+<span id="cb16-184"><a href="#cb16-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**$QK^\top$** calcula, para cada par de palabras, un producto escalar entre la pregunta de una y la etiqueta de la otra. Cuanto más parecidas son, más alta es la puntuación.</span>
+<span id="cb16-185"><a href="#cb16-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Dividir entre $\sqrt{d_k}$** evita que las puntuaciones crezcan con la dimensión. Si crecieran demasiado, el softmax quedaría casi todo en una sola palabra.</span>
+<span id="cb16-186"><a href="#cb16-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Softmax por filas** convierte cada fila en pesos positivos que suman 1. Una fila es una palabra que pregunta; una columna es una palabra a la que mira.</span>
+<span id="cb16-187"><a href="#cb16-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**La salida** de cada palabra es una suma ponderada de los $V$, con los pesos de su fila de $A$. En el ejemplo, «era» empieza sin información sobre objeto ni tamaño y sale con la de «trofeo».</span>
+<span id="cb16-188"><a href="#cb16-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-189"><a href="#cb16-189" aria-hidden="true" tabindex="-1"></a>::: {#fig-atencion-matrices}</span>
+<span id="cb16-190"><a href="#cb16-190" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb16-191"><a href="#cb16-191" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb16-192"><a href="#cb16-192" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/01a-atencion-matrices.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb16-193"><a href="#cb16-193" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb16-194"><a href="#cb16-194" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb16-195"><a href="#cb16-195" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-196"><a href="#cb16-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-197"><a href="#cb16-197" aria-hidden="true" tabindex="-1"></a>Cálculo de la atención con matrices: proyecciones $Q$, $K$ y $V$, puntuaciones $QK^\top$, escalado por $\sqrt{d_k}$, softmax por filas y salida $AV$. Ejemplo de juguete, no de un modelo real.</span>
+<span id="cb16-198"><a href="#cb16-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-199"><a href="#cb16-199" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-200"><a href="#cb16-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-201"><a href="#cb16-201" aria-hidden="true" tabindex="-1"></a>El núcleo del Transformer se encuentra en el mecanismo de *scaled dot-product attention* (atención basada en el producto escalar). Dada una matriz de estados $X \in \mathbb{R}^{B \times T \times d}$, el modelo aprende tres proyecciones:</span>
+<span id="cb16-202"><a href="#cb16-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-203"><a href="#cb16-203" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-204"><a href="#cb16-204" aria-hidden="true" tabindex="-1"></a>Q = XW_Q, \qquad K = XW_K, \qquad V = XW_V</span>
+<span id="cb16-205"><a href="#cb16-205" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-206"><a href="#cb16-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-207"><a href="#cb16-207" aria-hidden="true" tabindex="-1"></a>Las matrices $Q$, $K$ y $V$ no son tres copias del texto. Son tres lecturas distintas de los mismos estados:</span>
+<span id="cb16-208"><a href="#cb16-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-209"><a href="#cb16-209" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Q (Query):** qué información busca este token.</span>
+<span id="cb16-210"><a href="#cb16-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**K (Key):** qué información ofrece cada token.</span>
+<span id="cb16-211"><a href="#cb16-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**V (Value):** el contenido real de cada token.</span>
+<span id="cb16-212"><a href="#cb16-212" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-213"><a href="#cb16-213" aria-hidden="true" tabindex="-1"></a>A partir de estas proyecciones, la atención se calcula como:</span>
+<span id="cb16-214"><a href="#cb16-214" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-215"><a href="#cb16-215" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-216"><a href="#cb16-216" aria-hidden="true" tabindex="-1"></a>\operatorname{Attention}(Q,K,V)</span>
+<span id="cb16-217"><a href="#cb16-217" aria-hidden="true" tabindex="-1"></a>= \operatorname{softmax}\left(\frac{QK^\mathsf{T}}{\sqrt{d_k}} + M\right)V</span>
+<span id="cb16-218"><a href="#cb16-218" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-219"><a href="#cb16-219" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-220"><a href="#cb16-220" aria-hidden="true" tabindex="-1"></a>El producto $QK^\mathsf{T}$ produce una puntuación para cada par de posiciones. El factor $\sqrt{d_k}$ evita que los productos escalares crezcan demasiado cuando aumenta la dimensión de las claves. La matriz $M$ representa la máscara: contiene ceros en las posiciones permitidas y $-\infty$ en las posiciones bloqueadas, de modo que el *softmax* les asigna probabilidad cero.</span>
+<span id="cb16-221"><a href="#cb16-221" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-222"><a href="#cb16-222" aria-hidden="true" tabindex="-1"></a>En un encoder bidireccional, normalmente no se bloquean posiciones por causalidad. En un decoder-only, la posición $t$ no puede consultar posiciones futuras. Esta diferencia determina si el modelo puede utilizar toda la secuencia para construir cada representación o si debe mantener el orden de generación.</span>
+<span id="cb16-223"><a href="#cb16-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-224"><a href="#cb16-224" aria-hidden="true" tabindex="-1"></a>La figura @fig-atencion-mascara aplica la máscara al mismo ejemplo de juguete de la figura @fig-atencion-matrices. Muestra por qué sumar $-\infty$ deja un peso exactamente 0 ($e^{-\infty} = 0$), cómo se reparte de nuevo el resto de cada fila y qué pierde «era» al no poder mirar a «grande». Es la versión con números del interruptor «Ver como un LLM generativo» de la <span class="co">[</span><span class="ot">demo</span><span class="co">](../demos/atencion.qmd)</span>.</span>
+<span id="cb16-225"><a href="#cb16-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-226"><a href="#cb16-226" aria-hidden="true" tabindex="-1"></a>::: {#fig-atencion-mascara}</span>
+<span id="cb16-227"><a href="#cb16-227" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb16-228"><a href="#cb16-228" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb16-229"><a href="#cb16-229" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/01a-atencion-mascara.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb16-230"><a href="#cb16-230" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb16-231"><a href="#cb16-231" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb16-232"><a href="#cb16-232" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-233"><a href="#cb16-233" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-234"><a href="#cb16-234" aria-hidden="true" tabindex="-1"></a>Atención causal sobre el ejemplo de juguete: máscara $M$ con $-\infty$ por encima de la diagonal, softmax con pesos cero en el futuro y salida de «era» con y sin máscara. Ejemplo de juguete, no de un modelo real.</span>
 <span id="cb16-235"><a href="#cb16-235" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-236"><a href="#cb16-236" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> torch.randn(<span class="dv">5</span>, d)                    <span class="co"># 5 palabras, cada una un vector de 8 números</span></span>
-<span id="cb16-237"><a href="#cb16-237" aria-hidden="true" tabindex="-1"></a>orden <span class="op">=</span> torch.tensor([<span class="dv">3</span>, <span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">2</span>])    <span class="co"># nuevo orden de las palabras</span></span>
-<span id="cb16-238"><a href="#cb16-238" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-239"><a href="#cb16-239" aria-hidden="true" tabindex="-1"></a>salida_reordenada <span class="op">=</span> atencion(x[orden])   <span class="co"># primero reordenamos, luego atendemos</span></span>
-<span id="cb16-240"><a href="#cb16-240" aria-hidden="true" tabindex="-1"></a>reordenada_salida <span class="op">=</span> atencion(x)[orden]   <span class="co"># primero atendemos, luego reordenamos</span></span>
-<span id="cb16-241"><a href="#cb16-241" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"¿Son iguales?"</span>, torch.allclose(salida_reordenada, reordenada_salida, atol<span class="op">=</span><span class="fl">1e-5</span>))</span>
-<span id="cb16-242"><a href="#cb16-242" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-243"><a href="#cb16-243" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-244"><a href="#cb16-244" aria-hidden="true" tabindex="-1"></a>Reordenamos las palabras y luego aplicamos la atención, o aplicamos la atención y luego reordenamos. Salen las mismas representaciones. Es decir, **la atención por sí sola no distingue el orden**: trata la frase como un conjunto de palabras. Por eso el modelo necesita añadir información de posición, algo que veremos en la sección de codificación posicional.</span>
-<span id="cb16-245"><a href="#cb16-245" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-246"><a href="#cb16-246" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Experimento 3: ¿qué puede ver cada palabra?</span></span>
-<span id="cb16-247"><a href="#cb16-247" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-250"><a href="#cb16-250" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb16-251"><a href="#cb16-251" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb16-252"><a href="#cb16-252" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb16-253"><a href="#cb16-253" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-254"><a href="#cb16-254" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
-<span id="cb16-255"><a href="#cb16-255" aria-hidden="true" tabindex="-1"></a>d, T <span class="op">=</span> <span class="dv">8</span>, <span class="dv">5</span></span>
-<span id="cb16-256"><a href="#cb16-256" aria-hidden="true" tabindex="-1"></a>mascara <span class="op">=</span> torch.triu(torch.ones(T, T, dtype<span class="op">=</span>torch.<span class="bu">bool</span>), diagonal<span class="op">=</span><span class="dv">1</span>)  <span class="co"># True = bloqueado</span></span>
-<span id="cb16-257"><a href="#cb16-257" aria-hidden="true" tabindex="-1"></a>q <span class="op">=</span> torch.randn(T, d)</span>
-<span id="cb16-258"><a href="#cb16-258" aria-hidden="true" tabindex="-1"></a>puntuaciones <span class="op">=</span> q <span class="op">@</span> q.T <span class="op">/</span> d<span class="op">**</span><span class="fl">0.5</span></span>
-<span id="cb16-259"><a href="#cb16-259" aria-hidden="true" tabindex="-1"></a>pesos <span class="op">=</span> torch.softmax(puntuaciones.masked_fill(mascara, <span class="bu">float</span>(<span class="st">"-inf"</span>)), dim<span class="op">=-</span><span class="dv">1</span>)</span>
-<span id="cb16-260"><a href="#cb16-260" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-261"><a href="#cb16-261" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.<span class="bu">round</span>(pesos.numpy(), <span class="dv">2</span>))</span>
-<span id="cb16-262"><a href="#cb16-262" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">4.5</span>, <span class="dv">4</span>))</span>
-<span id="cb16-263"><a href="#cb16-263" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(pesos.numpy(), cmap<span class="op">=</span><span class="st">"Blues"</span>, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb16-264"><a href="#cb16-264" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Palabra a la que se atiende"</span>)</span>
-<span id="cb16-265"><a href="#cb16-265" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Palabra que atiende"</span>)</span>
-<span id="cb16-266"><a href="#cb16-266" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(T))<span class="op">;</span> ax.set_yticks(<span class="bu">range</span>(T))</span>
-<span id="cb16-267"><a href="#cb16-267" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Máscara causal"</span>)</span>
-<span id="cb16-268"><a href="#cb16-268" aria-hidden="true" tabindex="-1"></a>plt.colorbar(im, ax<span class="op">=</span>ax)</span>
-<span id="cb16-269"><a href="#cb16-269" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb16-270"><a href="#cb16-270" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb16-271"><a href="#cb16-271" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-272"><a href="#cb16-272" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-273"><a href="#cb16-273" aria-hidden="true" tabindex="-1"></a>Cada fila es una palabra que mira y cada columna, la palabra a la que mira. La máscara causal deja en cero todo lo que queda a la derecha de la diagonal: la primera palabra solo se mira a sí misma y la última ve a todas. Los números son aleatorios; lo que importa es el patrón triangular.</span>
-<span id="cb16-274"><a href="#cb16-274" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-275"><a href="#cb16-275" aria-hidden="true" tabindex="-1"></a>Esto es lo que permite entrenar un LLM generativo: al predecir una palabra, la máscara impide ver las siguientes, que son justamente la respuesta. Un *encoder* como BERT no usa esta máscara, y por eso cada palabra puede mirar en las dos direcciones.</span>
-<span id="cb16-276"><a href="#cb16-276" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-277"><a href="#cb16-277" aria-hidden="true" tabindex="-1"></a>Los experimentos anteriores usan vectores aleatorios. Para ver atención real en un modelo, la demo <span class="co">[</span><span class="ot">Atención en un modelo real</span><span class="co">](../demos/atencion-modelo-real.qmd)</span> muestra seis cabezas de BETO, un BERT entrenado en español.</span>
-<span id="cb16-278"><a href="#cb16-278" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-279"><a href="#cb16-279" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Varias cabezas, la misma operación</span></span>
-<span id="cb16-280"><a href="#cb16-280" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-281"><a href="#cb16-281" aria-hidden="true" tabindex="-1"></a>En lugar de una sola atención, el modelo calcula varias en paralelo, cada una con sus propias proyecciones $W_Q$, $W_K$ y $W_V$. Cada cabeza puede especializarse en un tipo de relación distinto, y la salida final combina todas. PyTorch hace todo esto en una sola llamada. El siguiente código aplica la máscara causal a una capa completa con dos cabezas:</span>
-<span id="cb16-282"><a href="#cb16-282" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-285"><a href="#cb16-285" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb16-286"><a href="#cb16-286" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb16-287"><a href="#cb16-287" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-236"><a href="#cb16-236" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-237"><a href="#cb16-237" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-238"><a href="#cb16-238" aria-hidden="true" tabindex="-1"></a>La atención multi-cabeza divide la dimensión en $H$ subespacios. Cada cabeza calcula su propia atención y después sus resultados se concatenan y se proyectan:</span>
+<span id="cb16-239"><a href="#cb16-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-240"><a href="#cb16-240" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-241"><a href="#cb16-241" aria-hidden="true" tabindex="-1"></a>\operatorname{MHA}(X)</span>
+<span id="cb16-242"><a href="#cb16-242" aria-hidden="true" tabindex="-1"></a>= \operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_H)W_O</span>
+<span id="cb16-243"><a href="#cb16-243" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-244"><a href="#cb16-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-245"><a href="#cb16-245" aria-hidden="true" tabindex="-1"></a>Las cabezas no vienen etiquetadas de antemano como "sintaxis" o "semántica". Pueden aprender patrones diferentes, pero su interpretación debe hacerse con cautela.</span>
+<span id="cb16-246"><a href="#cb16-246" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-247"><a href="#cb16-247" aria-hidden="true" tabindex="-1"></a><span class="al">![Comparación entre una máscara bidireccional y una máscara causal.](../images/01a-mascaras-atencion.svg)</span>{#fig-mascaras-atencion}</span>
+<span id="cb16-248"><a href="#cb16-248" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-249"><a href="#cb16-249" aria-hidden="true" tabindex="-1"></a>La figura @fig-mascaras-atencion muestra por qué la máscara es una restricción de información y no una operación adicional del bloque. El cálculo matricial puede ejecutarse en paralelo, pero cada posición solo recibe información de las celdas permitidas.</span>
+<span id="cb16-250"><a href="#cb16-250" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-251"><a href="#cb16-251" aria-hidden="true" tabindex="-1"></a><span class="al">![Scaled Dot-Product Attention (izquierda) y Atención multi-cabeza (derecha) (@vaswani2017attention, Figure 2)](../images/multi-head-attention.webp)</span>{#fig-sdpa-vs-mha}</span>
+<span id="cb16-252"><a href="#cb16-252" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-253"><a href="#cb16-253" aria-hidden="true" tabindex="-1"></a>Las fórmulas dicen qué calcula la atención, pero no por qué está diseñada así. Los tres experimentos siguientes responden a tres preguntas de diseño. Son cortos y puedes ejecutarlos en Colab.</span>
+<span id="cb16-254"><a href="#cb16-254" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-255"><a href="#cb16-255" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Experimento 1: ¿por qué dividir entre $\sqrt{d_k}$?</span></span>
+<span id="cb16-256"><a href="#cb16-256" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-257"><a href="#cb16-257" aria-hidden="true" tabindex="-1"></a>Los vectores de un modelo real tienen cientos o miles de dimensiones. Si no se corrige, cuanto más largos son, más grandes son las puntuaciones $QK^\mathsf{T}$. **Antes de ejecutar, predice:** si no dividimos, ¿qué le pasará al reparto de la atención cuando <span class="in">`d_k`</span> pasa de 4 a 512? Lo comprobamos con vectores aleatorios de distintos tamaños:</span>
+<span id="cb16-258"><a href="#cb16-258" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-261"><a href="#cb16-261" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb16-262"><a href="#cb16-262" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb16-263"><a href="#cb16-263" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-264"><a href="#cb16-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-265"><a href="#cb16-265" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> softmax(x):</span>
+<span id="cb16-266"><a href="#cb16-266" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> x <span class="op">-</span> x.<span class="bu">max</span>(axis<span class="op">=-</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb16-267"><a href="#cb16-267" aria-hidden="true" tabindex="-1"></a>    e <span class="op">=</span> np.exp(x)</span>
+<span id="cb16-268"><a href="#cb16-268" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> e <span class="op">/</span> e.<span class="bu">sum</span>(axis<span class="op">=-</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb16-269"><a href="#cb16-269" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-270"><a href="#cb16-270" aria-hidden="true" tabindex="-1"></a>np.random.seed(<span class="dv">0</span>)</span>
+<span id="cb16-271"><a href="#cb16-271" aria-hidden="true" tabindex="-1"></a>T <span class="op">=</span> <span class="dv">6</span>  <span class="co"># palabras en la frase</span></span>
+<span id="cb16-272"><a href="#cb16-272" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> d_k <span class="kw">in</span> [<span class="dv">4</span>, <span class="dv">64</span>, <span class="dv">512</span>]:</span>
+<span id="cb16-273"><a href="#cb16-273" aria-hidden="true" tabindex="-1"></a>    Q <span class="op">=</span> np.random.randn(T, d_k)</span>
+<span id="cb16-274"><a href="#cb16-274" aria-hidden="true" tabindex="-1"></a>    K <span class="op">=</span> np.random.randn(T, d_k)</span>
+<span id="cb16-275"><a href="#cb16-275" aria-hidden="true" tabindex="-1"></a>    scores <span class="op">=</span> Q <span class="op">@</span> K.T</span>
+<span id="cb16-276"><a href="#cb16-276" aria-hidden="true" tabindex="-1"></a>    sin_escalar <span class="op">=</span> softmax(scores)</span>
+<span id="cb16-277"><a href="#cb16-277" aria-hidden="true" tabindex="-1"></a>    escalado <span class="op">=</span> softmax(scores <span class="op">/</span> np.sqrt(d_k))</span>
+<span id="cb16-278"><a href="#cb16-278" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"d_k=</span><span class="sc">{</span>d_k<span class="sc">:3d}</span><span class="ss"> | desv. scores: </span><span class="sc">{</span>scores<span class="sc">.</span>std()<span class="sc">:5.2f}</span><span class="ss"> sin escalar, "</span></span>
+<span id="cb16-279"><a href="#cb16-279" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"</span><span class="sc">{</span>(scores <span class="op">/</span> np.sqrt(d_k))<span class="sc">.</span>std()<span class="sc">:4.2f}</span><span class="ss"> escalados | "</span></span>
+<span id="cb16-280"><a href="#cb16-280" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"peso máximo medio: </span><span class="sc">{</span>sin_escalar<span class="sc">.</span><span class="bu">max</span>(<span class="op">-</span><span class="dv">1</span>)<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss"> sin escalar, "</span></span>
+<span id="cb16-281"><a href="#cb16-281" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"</span><span class="sc">{</span>escalado<span class="sc">.</span><span class="bu">max</span>(<span class="op">-</span><span class="dv">1</span>)<span class="sc">.</span>mean()<span class="sc">:.2f}</span><span class="ss"> escalado"</span>)</span>
+<span id="cb16-282"><a href="#cb16-282" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-283"><a href="#cb16-283" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-284"><a href="#cb16-284" aria-hidden="true" tabindex="-1"></a>Qué observar:</span>
+<span id="cb16-285"><a href="#cb16-285" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-286"><a href="#cb16-286" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Sin escalar, con <span class="in">`d_k = 512`</span> el peso máximo medio es 1.00: cada palabra mira a una sola. Un *softmax* tan concentrado deja casi sin señal de aprendizaje.</span>
+<span id="cb16-287"><a href="#cb16-287" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Escalando, el peso máximo se mantiene en torno a 0.4–0.5 con cualquier tamaño. El escalado hace que el reparto de la atención no dependa de la dimensión.</span>
 <span id="cb16-288"><a href="#cb16-288" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-289"><a href="#cb16-289" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
-<span id="cb16-290"><a href="#cb16-290" aria-hidden="true" tabindex="-1"></a>d, T <span class="op">=</span> <span class="dv">8</span>, <span class="dv">5</span></span>
-<span id="cb16-291"><a href="#cb16-291" aria-hidden="true" tabindex="-1"></a>mascara <span class="op">=</span> torch.triu(torch.ones(T, T, dtype<span class="op">=</span>torch.<span class="bu">bool</span>), diagonal<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb16-292"><a href="#cb16-292" aria-hidden="true" tabindex="-1"></a>mha <span class="op">=</span> nn.MultiheadAttention(embed_dim<span class="op">=</span>d, num_heads<span class="op">=</span><span class="dv">2</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb16-293"><a href="#cb16-293" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> torch.randn(<span class="dv">1</span>, T, d)</span>
-<span id="cb16-294"><a href="#cb16-294" aria-hidden="true" tabindex="-1"></a>_, pesos <span class="op">=</span> mha(x, x, x, attn_mask<span class="op">=</span>mascara, need_weights<span class="op">=</span><span class="va">True</span>, average_attn_weights<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb16-295"><a href="#cb16-295" aria-hidden="true" tabindex="-1"></a>pesos <span class="op">=</span> pesos[<span class="dv">0</span>].detach()</span>
-<span id="cb16-296"><a href="#cb16-296" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Forma de los pesos:"</span>, <span class="bu">tuple</span>(pesos.shape))</span>
-<span id="cb16-297"><a href="#cb16-297" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Primera fila (solo se mira a sí misma):"</span>, pesos[<span class="dv">0</span>].numpy().<span class="bu">round</span>(<span class="dv">2</span>))</span>
-<span id="cb16-298"><a href="#cb16-298" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Posiciones por encima de la diagonal a cero:"</span>, <span class="bu">bool</span>((pesos.triu(<span class="dv">1</span>) <span class="op">==</span> <span class="dv">0</span>).<span class="bu">all</span>()))</span>
-<span id="cb16-299"><a href="#cb16-299" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-300"><a href="#cb16-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-301"><a href="#cb16-301" aria-hidden="true" tabindex="-1"></a>Los pesos están promediados sobre las dos cabezas. La primera fila solo tiene peso en sí misma, y todo lo que queda por encima de la diagonal es cero.</span>
+<span id="cb16-289"><a href="#cb16-289" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Experimento 2: ¿la atención sabe en qué orden van las palabras?</span></span>
+<span id="cb16-290"><a href="#cb16-290" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-291"><a href="#cb16-291" aria-hidden="true" tabindex="-1"></a>**Antes de ejecutar, predice:** si barajamos las palabras de la frase, ¿cambian las representaciones que produce la atención (más allá de cambiar de sitio)?</span>
+<span id="cb16-292"><a href="#cb16-292" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-295"><a href="#cb16-295" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb16-296"><a href="#cb16-296" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb16-297"><a href="#cb16-297" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-298"><a href="#cb16-298" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-299"><a href="#cb16-299" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
+<span id="cb16-300"><a href="#cb16-300" aria-hidden="true" tabindex="-1"></a>d <span class="op">=</span> <span class="dv">8</span></span>
+<span id="cb16-301"><a href="#cb16-301" aria-hidden="true" tabindex="-1"></a>Wq, Wk, Wv <span class="op">=</span> (torch.randn(d, d) <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">3</span>))</span>
 <span id="cb16-302"><a href="#cb16-302" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-303"><a href="#cb16-303" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb16-304"><a href="#cb16-304" aria-hidden="true" tabindex="-1"></a><span class="fu">## Atención no equivale a explicación</span></span>
-<span id="cb16-305"><a href="#cb16-305" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-306"><a href="#cb16-306" aria-hidden="true" tabindex="-1"></a>Un mapa de atención muestra cómo se distribuyen determinados pesos dentro de una capa y una cabeza. No demuestra por sí solo que esos tokens sean la causa de la respuesta del modelo. Para atribuir influencia hay que combinarlo con gradientes o con experimentos de intervención.</span>
-<span id="cb16-307"><a href="#cb16-307" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-308"><a href="#cb16-308" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-309"><a href="#cb16-309" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
-<span id="cb16-310"><a href="#cb16-310" aria-hidden="true" tabindex="-1"></a><span class="fu">## Qué te llevas de esta sección</span></span>
-<span id="cb16-311"><a href="#cb16-311" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-312"><a href="#cb16-312" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La atención mezcla información entre posiciones; la máscara decide quién puede ver a quién.</span>
-<span id="cb16-313"><a href="#cb16-313" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Sin información de posición, la atención no distingue el orden de las palabras.</span>
-<span id="cb16-314"><a href="#cb16-314" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Escalar por $\sqrt{d_k}$ mantiene estable el reparto de pesos cuando los vectores son grandes.</span>
-<span id="cb16-315"><a href="#cb16-315" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-316"><a href="#cb16-316" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-317"><a href="#cb16-317" aria-hidden="true" tabindex="-1"></a><span class="fu">### La red feed-forward: transformar cada posición {#sec-feed-forward}</span></span>
-<span id="cb16-318"><a href="#cb16-318" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-319"><a href="#cb16-319" aria-hidden="true" tabindex="-1"></a>**En una frase:** cuando la atención ya ha mezclado la información entre palabras, una pequeña red neuronal transforma cada palabra *por separado*, sin mezclarlas.</span>
-<span id="cb16-320"><a href="#cb16-320" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-321"><a href="#cb16-321" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: fórmulas de la FFN y SwiGLU"}</span>
-<span id="cb16-322"><a href="#cb16-322" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-323"><a href="#cb16-323" aria-hidden="true" tabindex="-1"></a>La atención mezcla información entre posiciones, pero no sustituye a la transformación que se aplica dentro de cada posición. Esa segunda función es la red feed-forward, también llamada MLP o FFN:</span>
-<span id="cb16-324"><a href="#cb16-324" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-325"><a href="#cb16-325" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-326"><a href="#cb16-326" aria-hidden="true" tabindex="-1"></a>\operatorname{FFN}(\mathbf{x})</span>
-<span id="cb16-327"><a href="#cb16-327" aria-hidden="true" tabindex="-1"></a>= W_2\,\sigma(W_1\mathbf{x}+\mathbf{b}_1)+\mathbf{b}_2</span>
-<span id="cb16-328"><a href="#cb16-328" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-329"><a href="#cb16-329" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-330"><a href="#cb16-330" aria-hidden="true" tabindex="-1"></a>La misma MLP se aplica de forma independiente a cada token. Por eso la atención tiene una función relacional, mientras que la MLP transforma el contenido de cada estado sin mezclar directamente posiciones distintas. En los LLM modernos es frecuente utilizar SwiGLU:</span>
-<span id="cb16-331"><a href="#cb16-331" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-332"><a href="#cb16-332" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-333"><a href="#cb16-333" aria-hidden="true" tabindex="-1"></a>\operatorname{SwiGLU}(\mathbf{x})</span>
-<span id="cb16-334"><a href="#cb16-334" aria-hidden="true" tabindex="-1"></a>= W_2\left(\operatorname{SiLU}(W_1\mathbf{x})\odot W_3\mathbf{x}\right)</span>
-<span id="cb16-335"><a href="#cb16-335" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-336"><a href="#cb16-336" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-337"><a href="#cb16-337" aria-hidden="true" tabindex="-1"></a>Esta formulación utiliza una rama que modula a la otra mediante un producto elemento a elemento. Las FFN también se han interpretado como una forma de memoria asociativa: determinadas direcciones de entrada activan transformaciones que recuperan patrones aprendidos <span class="co">[</span><span class="ot">@geva2021transformer</span><span class="co">]</span>. Esta interpretación es útil como intuición, pero no significa que cada neurona almacene un hecho aislado.</span>
-<span id="cb16-338"><a href="#cb16-338" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-339"><a href="#cb16-339" aria-hidden="true" tabindex="-1"></a>:::::</span>
-<span id="cb16-340"><a href="#cb16-340" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-341"><a href="#cb16-341" aria-hidden="true" tabindex="-1"></a><span class="fu">### Normalización y conexiones residuales {#sec-normalizacion-residuales}</span></span>
-<span id="cb16-342"><a href="#cb16-342" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-343"><a href="#cb16-343" aria-hidden="true" tabindex="-1"></a>**En una frase:** dos trucos de ingeniería (mantener las escalas controladas y sumar la entrada a la salida de cada subcapa) que hacen posible entrenar redes con decenas de capas.</span>
+<span id="cb16-303"><a href="#cb16-303" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> atencion(x):</span>
+<span id="cb16-304"><a href="#cb16-304" aria-hidden="true" tabindex="-1"></a>    q, k, v <span class="op">=</span> x <span class="op">@</span> Wq, x <span class="op">@</span> Wk, x <span class="op">@</span> Wv</span>
+<span id="cb16-305"><a href="#cb16-305" aria-hidden="true" tabindex="-1"></a>    pesos <span class="op">=</span> torch.softmax(q <span class="op">@</span> k.T <span class="op">/</span> d<span class="op">**</span><span class="fl">0.5</span>, dim<span class="op">=-</span><span class="dv">1</span>)</span>
+<span id="cb16-306"><a href="#cb16-306" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pesos <span class="op">@</span> v</span>
+<span id="cb16-307"><a href="#cb16-307" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-308"><a href="#cb16-308" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> torch.randn(<span class="dv">5</span>, d)                    <span class="co"># 5 palabras, cada una un vector de 8 números</span></span>
+<span id="cb16-309"><a href="#cb16-309" aria-hidden="true" tabindex="-1"></a>orden <span class="op">=</span> torch.tensor([<span class="dv">3</span>, <span class="dv">0</span>, <span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">2</span>])    <span class="co"># nuevo orden de las palabras</span></span>
+<span id="cb16-310"><a href="#cb16-310" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-311"><a href="#cb16-311" aria-hidden="true" tabindex="-1"></a>salida_reordenada <span class="op">=</span> atencion(x[orden])   <span class="co"># primero reordenamos, luego atendemos</span></span>
+<span id="cb16-312"><a href="#cb16-312" aria-hidden="true" tabindex="-1"></a>reordenada_salida <span class="op">=</span> atencion(x)[orden]   <span class="co"># primero atendemos, luego reordenamos</span></span>
+<span id="cb16-313"><a href="#cb16-313" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"¿Son iguales?"</span>, torch.allclose(salida_reordenada, reordenada_salida, atol<span class="op">=</span><span class="fl">1e-5</span>))</span>
+<span id="cb16-314"><a href="#cb16-314" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-315"><a href="#cb16-315" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-316"><a href="#cb16-316" aria-hidden="true" tabindex="-1"></a>Reordenamos las palabras y luego aplicamos la atención, o aplicamos la atención y luego reordenamos. Salen las mismas representaciones. Es decir, **la atención por sí sola no distingue el orden**: trata la frase como un conjunto de palabras. Por eso el modelo necesita añadir información de posición, algo que veremos en la sección de codificación posicional.</span>
+<span id="cb16-317"><a href="#cb16-317" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-318"><a href="#cb16-318" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Experimento 3: ¿qué puede ver cada palabra?</span></span>
+<span id="cb16-319"><a href="#cb16-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-322"><a href="#cb16-322" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb16-323"><a href="#cb16-323" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb16-324"><a href="#cb16-324" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-325"><a href="#cb16-325" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-326"><a href="#cb16-326" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
+<span id="cb16-327"><a href="#cb16-327" aria-hidden="true" tabindex="-1"></a>d, T <span class="op">=</span> <span class="dv">8</span>, <span class="dv">5</span></span>
+<span id="cb16-328"><a href="#cb16-328" aria-hidden="true" tabindex="-1"></a>mascara <span class="op">=</span> torch.triu(torch.ones(T, T, dtype<span class="op">=</span>torch.<span class="bu">bool</span>), diagonal<span class="op">=</span><span class="dv">1</span>)  <span class="co"># True = bloqueado</span></span>
+<span id="cb16-329"><a href="#cb16-329" aria-hidden="true" tabindex="-1"></a>q <span class="op">=</span> torch.randn(T, d)</span>
+<span id="cb16-330"><a href="#cb16-330" aria-hidden="true" tabindex="-1"></a>puntuaciones <span class="op">=</span> q <span class="op">@</span> q.T <span class="op">/</span> d<span class="op">**</span><span class="fl">0.5</span></span>
+<span id="cb16-331"><a href="#cb16-331" aria-hidden="true" tabindex="-1"></a>pesos <span class="op">=</span> torch.softmax(puntuaciones.masked_fill(mascara, <span class="bu">float</span>(<span class="st">"-inf"</span>)), dim<span class="op">=-</span><span class="dv">1</span>)</span>
+<span id="cb16-332"><a href="#cb16-332" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-333"><a href="#cb16-333" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.<span class="bu">round</span>(pesos.numpy(), <span class="dv">2</span>))</span>
+<span id="cb16-334"><a href="#cb16-334" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">4.5</span>, <span class="dv">4</span>))</span>
+<span id="cb16-335"><a href="#cb16-335" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(pesos.numpy(), cmap<span class="op">=</span><span class="st">"Blues"</span>, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb16-336"><a href="#cb16-336" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Palabra a la que se atiende"</span>)</span>
+<span id="cb16-337"><a href="#cb16-337" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Palabra que atiende"</span>)</span>
+<span id="cb16-338"><a href="#cb16-338" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(T))<span class="op">;</span> ax.set_yticks(<span class="bu">range</span>(T))</span>
+<span id="cb16-339"><a href="#cb16-339" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Máscara causal"</span>)</span>
+<span id="cb16-340"><a href="#cb16-340" aria-hidden="true" tabindex="-1"></a>plt.colorbar(im, ax<span class="op">=</span>ax)</span>
+<span id="cb16-341"><a href="#cb16-341" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb16-342"><a href="#cb16-342" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb16-343"><a href="#cb16-343" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb16-344"><a href="#cb16-344" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-345"><a href="#cb16-345" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: LayerNorm, RMSNorm, Pre-Norm y Post-Norm"}</span>
+<span id="cb16-345"><a href="#cb16-345" aria-hidden="true" tabindex="-1"></a>Cada fila es una palabra que mira y cada columna, la palabra a la que mira. La máscara causal deja en cero todo lo que queda a la derecha de la diagonal: la primera palabra solo se mira a sí misma y la última ve a todas. Los números son aleatorios; lo que importa es el patrón triangular.</span>
 <span id="cb16-346"><a href="#cb16-346" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-347"><a href="#cb16-347" aria-hidden="true" tabindex="-1"></a>LayerNorm normaliza las características de un estado individual, no las observaciones de un lote:</span>
+<span id="cb16-347"><a href="#cb16-347" aria-hidden="true" tabindex="-1"></a>Esto es lo que permite entrenar un LLM generativo: al predecir una palabra, la máscara impide ver las siguientes, que son justamente la respuesta. Un *encoder* como BERT no usa esta máscara, y por eso cada palabra puede mirar en las dos direcciones.</span>
 <span id="cb16-348"><a href="#cb16-348" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-349"><a href="#cb16-349" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-350"><a href="#cb16-350" aria-hidden="true" tabindex="-1"></a>\operatorname{LayerNorm}(\mathbf{x})</span>
-<span id="cb16-351"><a href="#cb16-351" aria-hidden="true" tabindex="-1"></a>= \boldsymbol{\gamma}\odot</span>
-<span id="cb16-352"><a href="#cb16-352" aria-hidden="true" tabindex="-1"></a>\frac{\mathbf{x}-\mu}{\sqrt{\sigma^2+\epsilon}}</span>
-<span id="cb16-353"><a href="#cb16-353" aria-hidden="true" tabindex="-1"></a><span class="ss"> + </span>\boldsymbol{\beta}</span>
-<span id="cb16-354"><a href="#cb16-354" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-355"><a href="#cb16-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-356"><a href="#cb16-356" aria-hidden="true" tabindex="-1"></a>En muchos LLM actuales se utiliza RMSNorm, que elimina el centrado por la media:</span>
-<span id="cb16-357"><a href="#cb16-357" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-358"><a href="#cb16-358" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-359"><a href="#cb16-359" aria-hidden="true" tabindex="-1"></a>\operatorname{RMSNorm}(\mathbf{x})</span>
-<span id="cb16-360"><a href="#cb16-360" aria-hidden="true" tabindex="-1"></a>= \boldsymbol{\gamma}\odot</span>
-<span id="cb16-361"><a href="#cb16-361" aria-hidden="true" tabindex="-1"></a>\frac{\mathbf{x}}{\sqrt{\frac{1}{d}\sum_{i=1}^{d}x_i^2+\epsilon}}</span>
-<span id="cb16-362"><a href="#cb16-362" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-363"><a href="#cb16-363" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-364"><a href="#cb16-364" aria-hidden="true" tabindex="-1"></a>Las conexiones residuales añaden la entrada de una subcapa a su salida. Esta ruta directa facilita el flujo de gradientes a través de muchas capas. La diferencia entre las dos disposiciones más habituales es:</span>
-<span id="cb16-365"><a href="#cb16-365" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-366"><a href="#cb16-366" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Orden <span class="pp">|</span> Forma simplificada <span class="pp">|</span> Comentario <span class="pp">|</span></span>
-<span id="cb16-367"><a href="#cb16-367" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb16-368"><a href="#cb16-368" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Post-Norm <span class="pp">|</span> <span class="in">`LayerNorm(x + SubLayer(x))`</span> <span class="pp">|</span> Usado en el Transformer original; puede ser más difícil de estabilizar en redes profundas <span class="pp">|</span></span>
-<span id="cb16-369"><a href="#cb16-369" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pre-Norm <span class="pp">|</span> <span class="in">`x + SubLayer(LayerNorm(x))`</span> <span class="pp">|</span> Habitual en LLM modernos; ofrece una ruta residual directa <span class="pp">|</span></span>
-<span id="cb16-370"><a href="#cb16-370" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-371"><a href="#cb16-371" aria-hidden="true" tabindex="-1"></a>En la práctica, los detalles exactos dependen del modelo. No todos los LLM emplean la misma normalización ni la misma variante de MLP <span class="co">[</span><span class="ot">@ba2016layernorm; @zhang2019rmsnorm</span><span class="co">]</span>.</span>
+<span id="cb16-349"><a href="#cb16-349" aria-hidden="true" tabindex="-1"></a>Los experimentos anteriores usan vectores aleatorios. Para ver atención real en un modelo, la demo <span class="co">[</span><span class="ot">Atención en un modelo real</span><span class="co">](../demos/atencion-modelo-real.qmd)</span> muestra seis cabezas de BETO, un BERT entrenado en español.</span>
+<span id="cb16-350"><a href="#cb16-350" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-351"><a href="#cb16-351" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Varias cabezas, la misma operación</span></span>
+<span id="cb16-352"><a href="#cb16-352" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-353"><a href="#cb16-353" aria-hidden="true" tabindex="-1"></a>En lugar de una sola atención, el modelo calcula varias en paralelo, cada una con sus propias proyecciones $W_Q$, $W_K$ y $W_V$. Cada cabeza puede especializarse en un tipo de relación distinto, y la salida final combina todas. PyTorch hace todo esto en una sola llamada. El siguiente código aplica la máscara causal a una capa completa con dos cabezas:</span>
+<span id="cb16-354"><a href="#cb16-354" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-357"><a href="#cb16-357" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb16-358"><a href="#cb16-358" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb16-359"><a href="#cb16-359" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-360"><a href="#cb16-360" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-361"><a href="#cb16-361" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(<span class="dv">0</span>)</span>
+<span id="cb16-362"><a href="#cb16-362" aria-hidden="true" tabindex="-1"></a>d, T <span class="op">=</span> <span class="dv">8</span>, <span class="dv">5</span></span>
+<span id="cb16-363"><a href="#cb16-363" aria-hidden="true" tabindex="-1"></a>mascara <span class="op">=</span> torch.triu(torch.ones(T, T, dtype<span class="op">=</span>torch.<span class="bu">bool</span>), diagonal<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb16-364"><a href="#cb16-364" aria-hidden="true" tabindex="-1"></a>mha <span class="op">=</span> nn.MultiheadAttention(embed_dim<span class="op">=</span>d, num_heads<span class="op">=</span><span class="dv">2</span>, batch_first<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb16-365"><a href="#cb16-365" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> torch.randn(<span class="dv">1</span>, T, d)</span>
+<span id="cb16-366"><a href="#cb16-366" aria-hidden="true" tabindex="-1"></a>_, pesos <span class="op">=</span> mha(x, x, x, attn_mask<span class="op">=</span>mascara, need_weights<span class="op">=</span><span class="va">True</span>, average_attn_weights<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb16-367"><a href="#cb16-367" aria-hidden="true" tabindex="-1"></a>pesos <span class="op">=</span> pesos[<span class="dv">0</span>].detach()</span>
+<span id="cb16-368"><a href="#cb16-368" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Forma de los pesos:"</span>, <span class="bu">tuple</span>(pesos.shape))</span>
+<span id="cb16-369"><a href="#cb16-369" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Primera fila (solo se mira a sí misma):"</span>, pesos[<span class="dv">0</span>].numpy().<span class="bu">round</span>(<span class="dv">2</span>))</span>
+<span id="cb16-370"><a href="#cb16-370" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Posiciones por encima de la diagonal a cero:"</span>, <span class="bu">bool</span>((pesos.triu(<span class="dv">1</span>) <span class="op">==</span> <span class="dv">0</span>).<span class="bu">all</span>()))</span>
+<span id="cb16-371"><a href="#cb16-371" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb16-372"><a href="#cb16-372" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-373"><a href="#cb16-373" aria-hidden="true" tabindex="-1"></a>:::::</span>
+<span id="cb16-373"><a href="#cb16-373" aria-hidden="true" tabindex="-1"></a>Los pesos están promediados sobre las dos cabezas. La primera fila solo tiene peso en sí misma, y todo lo que queda por encima de la diagonal es cero.</span>
 <span id="cb16-374"><a href="#cb16-374" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-375"><a href="#cb16-375" aria-hidden="true" tabindex="-1"></a><span class="fu">### Coste de la atención {#sec-coste-atencion}</span></span>
-<span id="cb16-376"><a href="#cb16-376" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-377"><a href="#cb16-377" aria-hidden="true" tabindex="-1"></a>**En una frase:** comparar cada palabra con todas las demás cuesta el *cuadrado* de la longitud del texto: duplicar el contexto cuadruplica la matriz de atención.</span>
-<span id="cb16-378"><a href="#cb16-378" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-379"><a href="#cb16-379" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: coste O(T²) y FlashAttention"}</span>
+<span id="cb16-375"><a href="#cb16-375" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
+<span id="cb16-376"><a href="#cb16-376" aria-hidden="true" tabindex="-1"></a><span class="fu">## Atención no equivale a explicación</span></span>
+<span id="cb16-377"><a href="#cb16-377" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-378"><a href="#cb16-378" aria-hidden="true" tabindex="-1"></a>Un mapa de atención muestra cómo se distribuyen determinados pesos dentro de una capa y una cabeza. No demuestra por sí solo que esos tokens sean la causa de la respuesta del modelo. Para atribuir influencia hay que combinarlo con gradientes o con experimentos de intervención.</span>
+<span id="cb16-379"><a href="#cb16-379" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb16-380"><a href="#cb16-380" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-381"><a href="#cb16-381" aria-hidden="true" tabindex="-1"></a>La atención densa compara cada posición con todas las demás. Para una secuencia de longitud $T$, la matriz de puntuaciones tiene forma $T \times T$ y el coste aproximado de calcularla es:</span>
-<span id="cb16-382"><a href="#cb16-382" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-383"><a href="#cb16-383" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-384"><a href="#cb16-384" aria-hidden="true" tabindex="-1"></a>\text{tiempo} = O(T^2 d), \qquad</span>
-<span id="cb16-385"><a href="#cb16-385" aria-hidden="true" tabindex="-1"></a>\text{memoria de la matriz} = O(T^2)</span>
-<span id="cb16-386"><a href="#cb16-386" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-387"><a href="#cb16-387" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-388"><a href="#cb16-388" aria-hidden="true" tabindex="-1"></a>El crecimiento cuadrático explica por qué duplicar la ventana de contexto no duplica, sino que cuadruplica aproximadamente el tamaño de la matriz de atención. En la práctica, el coste total también depende del número de capas, cabezas, dimensión oculta, precisión numérica y tamaño del lote.</span>
-<span id="cb16-389"><a href="#cb16-389" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-390"><a href="#cb16-390" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
-<span id="cb16-391"><a href="#cb16-391" aria-hidden="true" tabindex="-1"></a><span class="fu">## FlashAttention no cambia la arquitectura</span></span>
+<span id="cb16-381"><a href="#cb16-381" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
+<span id="cb16-382"><a href="#cb16-382" aria-hidden="true" tabindex="-1"></a><span class="fu">## Qué te llevas de esta sección</span></span>
+<span id="cb16-383"><a href="#cb16-383" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-384"><a href="#cb16-384" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La atención mezcla información entre posiciones; la máscara decide quién puede ver a quién.</span>
+<span id="cb16-385"><a href="#cb16-385" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Sin información de posición, la atención no distingue el orden de las palabras.</span>
+<span id="cb16-386"><a href="#cb16-386" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Escalar por $\sqrt{d_k}$ mantiene estable el reparto de pesos cuando los vectores son grandes.</span>
+<span id="cb16-387"><a href="#cb16-387" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-388"><a href="#cb16-388" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-389"><a href="#cb16-389" aria-hidden="true" tabindex="-1"></a><span class="fu">### La red feed-forward: transformar cada posición {#sec-feed-forward}</span></span>
+<span id="cb16-390"><a href="#cb16-390" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-391"><a href="#cb16-391" aria-hidden="true" tabindex="-1"></a>**En una frase:** cuando la atención ya ha mezclado la información entre palabras, una pequeña red neuronal transforma cada palabra *por separado*, sin mezclarlas.</span>
 <span id="cb16-392"><a href="#cb16-392" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-393"><a href="#cb16-393" aria-hidden="true" tabindex="-1"></a>FlashAttention reorganiza el cálculo en bloques para reducir movimientos de memoria y evitar materializar toda la matriz de atención en la memoria de la GPU <span class="co">[</span><span class="ot">@dao2022flashattention</span><span class="co">]</span>. Mejora la ejecución de la atención exacta, pero no convierte automáticamente el coste cuadrático en lineal. Las ventanas locales y las máscaras dispersas son decisiones diferentes.</span>
-<span id="cb16-394"><a href="#cb16-394" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-395"><a href="#cb16-395" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-396"><a href="#cb16-396" aria-hidden="true" tabindex="-1"></a>:::::</span>
-<span id="cb16-397"><a href="#cb16-397" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-398"><a href="#cb16-398" aria-hidden="true" tabindex="-1"></a><span class="fu">### MHA, MQA y GQA {#sec-mha-mqa-gqa}</span></span>
-<span id="cb16-399"><a href="#cb16-399" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-400"><a href="#cb16-400" aria-hidden="true" tabindex="-1"></a>**En una frase:** si varias cabezas comparten sus claves y valores, la caché de generación ocupa mucho menos, a cambio (en general) de una pérdida de calidad pequeña. Lo verás en cifras en <span class="co">[</span><span class="ot">Tokens, dinero y memoria</span><span class="co">](01b-llms.qmd#sec-tokens-coste-memoria)</span>.</span>
+<span id="cb16-393"><a href="#cb16-393" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: fórmulas de la FFN y SwiGLU"}</span>
+<span id="cb16-394"><a href="#cb16-394" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-395"><a href="#cb16-395" aria-hidden="true" tabindex="-1"></a>La atención mezcla información entre posiciones, pero no sustituye a la transformación que se aplica dentro de cada posición. Esa segunda función es la red feed-forward, también llamada MLP o FFN:</span>
+<span id="cb16-396"><a href="#cb16-396" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-397"><a href="#cb16-397" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-398"><a href="#cb16-398" aria-hidden="true" tabindex="-1"></a>\operatorname{FFN}(\mathbf{x})</span>
+<span id="cb16-399"><a href="#cb16-399" aria-hidden="true" tabindex="-1"></a>= W_2\,\sigma(W_1\mathbf{x}+\mathbf{b}_1)+\mathbf{b}_2</span>
+<span id="cb16-400"><a href="#cb16-400" aria-hidden="true" tabindex="-1"></a>$$</span>
 <span id="cb16-401"><a href="#cb16-401" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-402"><a href="#cb16-402" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: MHA, MQA y GQA"}</span>
+<span id="cb16-402"><a href="#cb16-402" aria-hidden="true" tabindex="-1"></a>La misma MLP se aplica de forma independiente a cada token. Por eso la atención tiene una función relacional, mientras que la MLP transforma el contenido de cada estado sin mezclar directamente posiciones distintas. En los LLM modernos es frecuente utilizar SwiGLU:</span>
 <span id="cb16-403"><a href="#cb16-403" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-404"><a href="#cb16-404" aria-hidden="true" tabindex="-1"></a>En la atención multi-cabeza estándar, cada cabeza tiene sus propias proyecciones de consultas, claves y valores. En *Multi-Query Attention* (MQA), varias cabezas de consulta comparten las mismas claves y valores. *Grouped-Query Attention* (GQA) ocupa una posición intermedia: agrupa varias cabezas de consulta para compartir un conjunto más pequeño de cabezas K/V.</span>
-<span id="cb16-405"><a href="#cb16-405" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-406"><a href="#cb16-406" aria-hidden="true" tabindex="-1"></a>La ventaja aparece sobre todo durante la inferencia. El modelo debe conservar las claves y valores de los tokens anteriores en la caché KV; si hay menos cabezas K/V, esa caché ocupa menos memoria. Muchos LLM modernos utilizan GQA como compromiso entre calidad y coste <span class="co">[</span><span class="ot">@grattafiori2024llama3</span><span class="co">]</span>.</span>
-<span id="cb16-407"><a href="#cb16-407" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-408"><a href="#cb16-408" aria-hidden="true" tabindex="-1"></a>La atención local, GQA y FlashAttention resuelven problemas distintos. La primera limita qué posiciones se consultan; la segunda reduce el número de representaciones K/V almacenadas; la tercera optimiza cómo se ejecuta el cálculo.</span>
-<span id="cb16-409"><a href="#cb16-409" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-410"><a href="#cb16-410" aria-hidden="true" tabindex="-1"></a>:::::</span>
-<span id="cb16-411"><a href="#cb16-411" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-412"><a href="#cb16-412" aria-hidden="true" tabindex="-1"></a><span class="fu">### Codificación posicional</span></span>
-<span id="cb16-413"><a href="#cb16-413" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-414"><a href="#cb16-414" aria-hidden="true" tabindex="-1"></a>Sin información posicional, la self-attention no distingue el orden de los tokens. Más precisamente, el mecanismo es equivariante a permutaciones: si permutamos la entrada y aplicamos la misma permutación a la salida, el resultado se transforma de forma coherente, pero no aparece ninguna noción de "antes" y "después". Para inyectar esa información, el Transformer añade o incorpora una señal posicional.</span>
-<span id="cb16-415"><a href="#cb16-415" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-416"><a href="#cb16-416" aria-hidden="true" tabindex="-1"></a>La codificación posicional sinusoidal usa frecuencias diferentes para cada dimensión:</span>
-<span id="cb16-417"><a href="#cb16-417" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-418"><a href="#cb16-418" aria-hidden="true" tabindex="-1"></a>$$PE_{(pos, 2i)} = \sin(pos / 10000^{2i/d_{model}})$$</span>
-<span id="cb16-419"><a href="#cb16-419" aria-hidden="true" tabindex="-1"></a>$$PE_{(pos, 2i+1)} = \cos(pos / 10000^{2i/d_{model}})$$</span>
+<span id="cb16-404"><a href="#cb16-404" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-405"><a href="#cb16-405" aria-hidden="true" tabindex="-1"></a>\operatorname{SwiGLU}(\mathbf{x})</span>
+<span id="cb16-406"><a href="#cb16-406" aria-hidden="true" tabindex="-1"></a>= W_2\left(\operatorname{SiLU}(W_1\mathbf{x})\odot W_3\mathbf{x}\right)</span>
+<span id="cb16-407"><a href="#cb16-407" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-408"><a href="#cb16-408" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-409"><a href="#cb16-409" aria-hidden="true" tabindex="-1"></a>Esta formulación utiliza una rama que modula a la otra mediante un producto elemento a elemento. Las FFN también se han interpretado como una forma de memoria asociativa: determinadas direcciones de entrada activan transformaciones que recuperan patrones aprendidos <span class="co">[</span><span class="ot">@geva2021transformer</span><span class="co">]</span>. Esta interpretación es útil como intuición, pero no significa que cada neurona almacene un hecho aislado.</span>
+<span id="cb16-410"><a href="#cb16-410" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-411"><a href="#cb16-411" aria-hidden="true" tabindex="-1"></a>:::::</span>
+<span id="cb16-412"><a href="#cb16-412" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-413"><a href="#cb16-413" aria-hidden="true" tabindex="-1"></a><span class="fu">### Normalización y conexiones residuales {#sec-normalizacion-residuales}</span></span>
+<span id="cb16-414"><a href="#cb16-414" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-415"><a href="#cb16-415" aria-hidden="true" tabindex="-1"></a>**En una frase:** dos trucos de ingeniería (mantener las escalas controladas y sumar la entrada a la salida de cada subcapa) que hacen posible entrenar redes con decenas de capas.</span>
+<span id="cb16-416"><a href="#cb16-416" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-417"><a href="#cb16-417" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: LayerNorm, RMSNorm, Pre-Norm y Post-Norm"}</span>
+<span id="cb16-418"><a href="#cb16-418" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-419"><a href="#cb16-419" aria-hidden="true" tabindex="-1"></a>LayerNorm normaliza las características de un estado individual, no las observaciones de un lote:</span>
 <span id="cb16-420"><a href="#cb16-420" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-421"><a href="#cb16-421" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Codificación posicional — Low Level (numpy) {#sec-pe-numpy}</span></span>
-<span id="cb16-422"><a href="#cb16-422" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-425"><a href="#cb16-425" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb16-426"><a href="#cb16-426" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb16-427"><a href="#cb16-427" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb16-428"><a href="#cb16-428" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-429"><a href="#cb16-429" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> positional_encoding_numpy(seq_len, d_model):</span>
-<span id="cb16-430"><a href="#cb16-430" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Codificación posicional sinusoidal desde cero."""</span></span>
-<span id="cb16-431"><a href="#cb16-431" aria-hidden="true" tabindex="-1"></a>    pos <span class="op">=</span> np.arange(seq_len)[:, np.newaxis]</span>
-<span id="cb16-432"><a href="#cb16-432" aria-hidden="true" tabindex="-1"></a>    i <span class="op">=</span> np.arange(d_model)[np.newaxis, :]</span>
-<span id="cb16-433"><a href="#cb16-433" aria-hidden="true" tabindex="-1"></a>    angle_rates <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> np.power(<span class="dv">10000</span>, (<span class="dv">2</span> <span class="op">*</span> (i <span class="op">//</span> <span class="dv">2</span>)) <span class="op">/</span> d_model)</span>
-<span id="cb16-434"><a href="#cb16-434" aria-hidden="true" tabindex="-1"></a>    pe <span class="op">=</span> np.zeros((seq_len, d_model))</span>
-<span id="cb16-435"><a href="#cb16-435" aria-hidden="true" tabindex="-1"></a>    pe[:, <span class="dv">0</span>::<span class="dv">2</span>] <span class="op">=</span> np.sin(pos <span class="op">*</span> angle_rates[:, <span class="dv">0</span>::<span class="dv">2</span>])</span>
-<span id="cb16-436"><a href="#cb16-436" aria-hidden="true" tabindex="-1"></a>    pe[:, <span class="dv">1</span>::<span class="dv">2</span>] <span class="op">=</span> np.cos(pos <span class="op">*</span> angle_rates[:, <span class="dv">1</span>::<span class="dv">2</span>])</span>
-<span id="cb16-437"><a href="#cb16-437" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pe</span>
-<span id="cb16-438"><a href="#cb16-438" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-439"><a href="#cb16-439" aria-hidden="true" tabindex="-1"></a>pe_np <span class="op">=</span> positional_encoding_numpy(<span class="dv">50</span>, <span class="dv">32</span>)</span>
-<span id="cb16-440"><a href="#cb16-440" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
-<span id="cb16-441"><a href="#cb16-441" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(pe_np.T, cmap<span class="op">=</span><span class="st">"RdBu"</span>, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
-<span id="cb16-442"><a href="#cb16-442" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Posición del token"</span>)</span>
-<span id="cb16-443"><a href="#cb16-443" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Dimensión del embedding"</span>)</span>
-<span id="cb16-444"><a href="#cb16-444" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Codificación posicional sinusoidal (numpy)"</span>)</span>
-<span id="cb16-445"><a href="#cb16-445" aria-hidden="true" tabindex="-1"></a>plt.colorbar(im, ax<span class="op">=</span>ax)</span>
-<span id="cb16-446"><a href="#cb16-446" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb16-447"><a href="#cb16-447" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb16-448"><a href="#cb16-448" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span>
-<span id="cb16-449"><a href="#cb16-449" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-421"><a href="#cb16-421" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-422"><a href="#cb16-422" aria-hidden="true" tabindex="-1"></a>\operatorname{LayerNorm}(\mathbf{x})</span>
+<span id="cb16-423"><a href="#cb16-423" aria-hidden="true" tabindex="-1"></a>= \boldsymbol{\gamma}\odot</span>
+<span id="cb16-424"><a href="#cb16-424" aria-hidden="true" tabindex="-1"></a>\frac{\mathbf{x}-\mu}{\sqrt{\sigma^2+\epsilon}}</span>
+<span id="cb16-425"><a href="#cb16-425" aria-hidden="true" tabindex="-1"></a><span class="ss"> + </span>\boldsymbol{\beta}</span>
+<span id="cb16-426"><a href="#cb16-426" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-427"><a href="#cb16-427" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-428"><a href="#cb16-428" aria-hidden="true" tabindex="-1"></a>En muchos LLM actuales se utiliza RMSNorm, que elimina el centrado por la media:</span>
+<span id="cb16-429"><a href="#cb16-429" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-430"><a href="#cb16-430" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-431"><a href="#cb16-431" aria-hidden="true" tabindex="-1"></a>\operatorname{RMSNorm}(\mathbf{x})</span>
+<span id="cb16-432"><a href="#cb16-432" aria-hidden="true" tabindex="-1"></a>= \boldsymbol{\gamma}\odot</span>
+<span id="cb16-433"><a href="#cb16-433" aria-hidden="true" tabindex="-1"></a>\frac{\mathbf{x}}{\sqrt{\frac{1}{d}\sum_{i=1}^{d}x_i^2+\epsilon}}</span>
+<span id="cb16-434"><a href="#cb16-434" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-435"><a href="#cb16-435" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-436"><a href="#cb16-436" aria-hidden="true" tabindex="-1"></a>Las conexiones residuales añaden la entrada de una subcapa a su salida. Esta ruta directa facilita el flujo de gradientes a través de muchas capas. La diferencia entre las dos disposiciones más habituales es:</span>
+<span id="cb16-437"><a href="#cb16-437" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-438"><a href="#cb16-438" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Orden <span class="pp">|</span> Forma simplificada <span class="pp">|</span> Comentario <span class="pp">|</span></span>
+<span id="cb16-439"><a href="#cb16-439" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb16-440"><a href="#cb16-440" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Post-Norm <span class="pp">|</span> <span class="in">`LayerNorm(x + SubLayer(x))`</span> <span class="pp">|</span> Usado en el Transformer original; puede ser más difícil de estabilizar en redes profundas <span class="pp">|</span></span>
+<span id="cb16-441"><a href="#cb16-441" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pre-Norm <span class="pp">|</span> <span class="in">`x + SubLayer(LayerNorm(x))`</span> <span class="pp">|</span> Habitual en LLM modernos; ofrece una ruta residual directa <span class="pp">|</span></span>
+<span id="cb16-442"><a href="#cb16-442" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-443"><a href="#cb16-443" aria-hidden="true" tabindex="-1"></a>En la práctica, los detalles exactos dependen del modelo. No todos los LLM emplean la misma normalización ni la misma variante de MLP <span class="co">[</span><span class="ot">@ba2016layernorm; @zhang2019rmsnorm</span><span class="co">]</span>.</span>
+<span id="cb16-444"><a href="#cb16-444" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-445"><a href="#cb16-445" aria-hidden="true" tabindex="-1"></a>:::::</span>
+<span id="cb16-446"><a href="#cb16-446" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-447"><a href="#cb16-447" aria-hidden="true" tabindex="-1"></a><span class="fu">### Coste de la atención {#sec-coste-atencion}</span></span>
+<span id="cb16-448"><a href="#cb16-448" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-449"><a href="#cb16-449" aria-hidden="true" tabindex="-1"></a>**En una frase:** comparar cada palabra con todas las demás cuesta el *cuadrado* de la longitud del texto: duplicar el contexto cuadruplica la matriz de atención.</span>
 <span id="cb16-450"><a href="#cb16-450" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-451"><a href="#cb16-451" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-452"><a href="#cb16-452" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-453"><a href="#cb16-453" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-454"><a href="#cb16-454" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Codificación posicional — High Level (PyTorch) {#sec-pe-torch}</span></span>
-<span id="cb16-455"><a href="#cb16-455" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-458"><a href="#cb16-458" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb16-459"><a href="#cb16-459" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb16-460"><a href="#cb16-460" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-451"><a href="#cb16-451" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: coste O(T²) y FlashAttention"}</span>
+<span id="cb16-452"><a href="#cb16-452" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-453"><a href="#cb16-453" aria-hidden="true" tabindex="-1"></a>La atención densa compara cada posición con todas las demás. Para una secuencia de longitud $T$, la matriz de puntuaciones tiene forma $T \times T$ y el coste aproximado de calcularla es:</span>
+<span id="cb16-454"><a href="#cb16-454" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-455"><a href="#cb16-455" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-456"><a href="#cb16-456" aria-hidden="true" tabindex="-1"></a>\text{tiempo} = O(T^2 d), \qquad</span>
+<span id="cb16-457"><a href="#cb16-457" aria-hidden="true" tabindex="-1"></a>\text{memoria de la matriz} = O(T^2)</span>
+<span id="cb16-458"><a href="#cb16-458" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-459"><a href="#cb16-459" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-460"><a href="#cb16-460" aria-hidden="true" tabindex="-1"></a>El crecimiento cuadrático explica por qué duplicar la ventana de contexto no duplica, sino que cuadruplica aproximadamente el tamaño de la matriz de atención. En la práctica, el coste total también depende del número de capas, cabezas, dimensión oculta, precisión numérica y tamaño del lote.</span>
 <span id="cb16-461"><a href="#cb16-461" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-462"><a href="#cb16-462" aria-hidden="true" tabindex="-1"></a>max_posiciones <span class="op">=</span> <span class="dv">50</span>      <span class="co"># nº máximo de posiciones que la tabla sabe representar</span></span>
-<span id="cb16-463"><a href="#cb16-463" aria-hidden="true" tabindex="-1"></a>d_model <span class="op">=</span> <span class="dv">32</span></span>
-<span id="cb16-464"><a href="#cb16-464" aria-hidden="true" tabindex="-1"></a>pos_embedding <span class="op">=</span> nn.Embedding(max_posiciones, d_model)   <span class="co"># tabla SIN entrenar: valores al azar</span></span>
-<span id="cb16-465"><a href="#cb16-465" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-466"><a href="#cb16-466" aria-hidden="true" tabindex="-1"></a>posiciones <span class="op">=</span> torch.arange(max_posiciones)</span>
-<span id="cb16-467"><a href="#cb16-467" aria-hidden="true" tabindex="-1"></a>pe_aprendida <span class="op">=</span> pos_embedding(posiciones).detach().numpy()</span>
-<span id="cb16-468"><a href="#cb16-468" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-469"><a href="#cb16-469" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="dv">4</span>))</span>
-<span id="cb16-470"><a href="#cb16-470" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-471"><a href="#cb16-471" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].imshow(pe_np.T, cmap<span class="op">=</span><span class="st">"RdBu"</span>, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
-<span id="cb16-472"><a href="#cb16-472" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_title(<span class="st">"Sinusoidal (fija)"</span>)</span>
-<span id="cb16-473"><a href="#cb16-473" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_xlabel(<span class="st">"Posición"</span>)<span class="op">;</span> axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Dimensión"</span>)</span>
-<span id="cb16-474"><a href="#cb16-474" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-475"><a href="#cb16-475" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].imshow(pe_aprendida.T, cmap<span class="op">=</span><span class="st">"RdBu"</span>, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
-<span id="cb16-476"><a href="#cb16-476" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_title(<span class="st">"nn.Embedding (sin entrenar: al azar)"</span>)</span>
-<span id="cb16-477"><a href="#cb16-477" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_xlabel(<span class="st">"Posición"</span>)</span>
-<span id="cb16-478"><a href="#cb16-478" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-479"><a href="#cb16-479" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb16-480"><a href="#cb16-480" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb16-481"><a href="#cb16-481" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span>
-<span id="cb16-482"><a href="#cb16-482" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Izquierda: una fórmula fija, con patrón. Derecha: una tabla que arranca al azar; durante el entrenamiento"</span>)</span>
-<span id="cb16-483"><a href="#cb16-483" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"del modelo sus valores se ajustarían. Tiene una fila por posición, así que no sabe nada de posiciones &gt; 49."</span>)</span>
-<span id="cb16-484"><a href="#cb16-484" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-462"><a href="#cb16-462" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
+<span id="cb16-463"><a href="#cb16-463" aria-hidden="true" tabindex="-1"></a><span class="fu">## FlashAttention no cambia la arquitectura</span></span>
+<span id="cb16-464"><a href="#cb16-464" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-465"><a href="#cb16-465" aria-hidden="true" tabindex="-1"></a>FlashAttention reorganiza el cálculo en bloques para reducir movimientos de memoria y evitar materializar toda la matriz de atención en la memoria de la GPU <span class="co">[</span><span class="ot">@dao2022flashattention</span><span class="co">]</span>. Mejora la ejecución de la atención exacta, pero no convierte automáticamente el coste cuadrático en lineal. Las ventanas locales y las máscaras dispersas son decisiones diferentes.</span>
+<span id="cb16-466"><a href="#cb16-466" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-467"><a href="#cb16-467" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-468"><a href="#cb16-468" aria-hidden="true" tabindex="-1"></a>:::::</span>
+<span id="cb16-469"><a href="#cb16-469" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-470"><a href="#cb16-470" aria-hidden="true" tabindex="-1"></a><span class="fu">### MHA, MQA y GQA {#sec-mha-mqa-gqa}</span></span>
+<span id="cb16-471"><a href="#cb16-471" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-472"><a href="#cb16-472" aria-hidden="true" tabindex="-1"></a>**En una frase:** si varias cabezas comparten sus claves y valores, la caché de generación ocupa mucho menos, a cambio (en general) de una pérdida de calidad pequeña. Lo verás en cifras en <span class="co">[</span><span class="ot">Tokens, dinero y memoria</span><span class="co">](01b-llms.qmd#sec-tokens-coste-memoria)</span>.</span>
+<span id="cb16-473"><a href="#cb16-473" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-474"><a href="#cb16-474" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: MHA, MQA y GQA"}</span>
+<span id="cb16-475"><a href="#cb16-475" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-476"><a href="#cb16-476" aria-hidden="true" tabindex="-1"></a>En la atención multi-cabeza estándar, cada cabeza tiene sus propias proyecciones de consultas, claves y valores. En *Multi-Query Attention* (MQA), varias cabezas de consulta comparten las mismas claves y valores. *Grouped-Query Attention* (GQA) ocupa una posición intermedia: agrupa varias cabezas de consulta para compartir un conjunto más pequeño de cabezas K/V.</span>
+<span id="cb16-477"><a href="#cb16-477" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-478"><a href="#cb16-478" aria-hidden="true" tabindex="-1"></a>La ventaja aparece sobre todo durante la inferencia. El modelo debe conservar las claves y valores de los tokens anteriores en la caché KV; si hay menos cabezas K/V, esa caché ocupa menos memoria. Muchos LLM modernos utilizan GQA como compromiso entre calidad y coste <span class="co">[</span><span class="ot">@grattafiori2024llama3</span><span class="co">]</span>.</span>
+<span id="cb16-479"><a href="#cb16-479" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-480"><a href="#cb16-480" aria-hidden="true" tabindex="-1"></a>La atención local, GQA y FlashAttention resuelven problemas distintos. La primera limita qué posiciones se consultan; la segunda reduce el número de representaciones K/V almacenadas; la tercera optimiza cómo se ejecuta el cálculo.</span>
+<span id="cb16-481"><a href="#cb16-481" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-482"><a href="#cb16-482" aria-hidden="true" tabindex="-1"></a>:::::</span>
+<span id="cb16-483"><a href="#cb16-483" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-484"><a href="#cb16-484" aria-hidden="true" tabindex="-1"></a><span class="fu">### Codificación posicional</span></span>
 <span id="cb16-485"><a href="#cb16-485" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-486"><a href="#cb16-486" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-487"><a href="#cb16-487" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-488"><a href="#cb16-488" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-489"><a href="#cb16-489" aria-hidden="true" tabindex="-1"></a><span class="fu">### Posiciones relativas: RoPE y ALiBi {#sec-posiciones-relativas}</span></span>
-<span id="cb16-490"><a href="#cb16-490" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-491"><a href="#cb16-491" aria-hidden="true" tabindex="-1"></a>**En una frase:** los modelos actuales no suman un vector de posición a la entrada; incorporan la *distancia* entre palabras directamente dentro de la atención.</span>
+<span id="cb16-486"><a href="#cb16-486" aria-hidden="true" tabindex="-1"></a>Sin información posicional, la self-attention no distingue el orden de los tokens. Más precisamente, el mecanismo es equivariante a permutaciones: si permutamos la entrada y aplicamos la misma permutación a la salida, el resultado se transforma de forma coherente, pero no aparece ninguna noción de "antes" y "después". Para inyectar esa información, el Transformer añade o incorpora una señal posicional.</span>
+<span id="cb16-487"><a href="#cb16-487" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-488"><a href="#cb16-488" aria-hidden="true" tabindex="-1"></a>La codificación posicional sinusoidal usa frecuencias diferentes para cada dimensión:</span>
+<span id="cb16-489"><a href="#cb16-489" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-490"><a href="#cb16-490" aria-hidden="true" tabindex="-1"></a>$$PE_{(pos, 2i)} = \sin(pos / 10000^{2i/d_{model}})$$</span>
+<span id="cb16-491"><a href="#cb16-491" aria-hidden="true" tabindex="-1"></a>$$PE_{(pos, 2i+1)} = \cos(pos / 10000^{2i/d_{model}})$$</span>
 <span id="cb16-492"><a href="#cb16-492" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-493"><a href="#cb16-493" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: RoPE, ALiBi y comparativa de métodos"}</span>
+<span id="cb16-493"><a href="#cb16-493" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Codificación posicional — Low Level (numpy) {#sec-pe-numpy}</span></span>
 <span id="cb16-494"><a href="#cb16-494" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-495"><a href="#cb16-495" aria-hidden="true" tabindex="-1"></a>La codificación sinusoidal y la aprendida absoluta se incorporan normalmente a los embeddings. Los LLM modernos suelen utilizar alternativas que introducen la posición directamente en la atención. La más extendida es RoPE (*Rotary Position Embedding*), que rota las componentes de las consultas y las claves según su posición.</span>
-<span id="cb16-496"><a href="#cb16-496" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-497"><a href="#cb16-497" aria-hidden="true" tabindex="-1"></a>Si $R_m$ representa la rotación asociada a la posición $m$, RoPE calcula:</span>
-<span id="cb16-498"><a href="#cb16-498" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-499"><a href="#cb16-499" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-500"><a href="#cb16-500" aria-hidden="true" tabindex="-1"></a>Q'_m = R_m Q_m, \qquad K'_n = R_n K_n</span>
-<span id="cb16-501"><a href="#cb16-501" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb16-502"><a href="#cb16-502" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-503"><a href="#cb16-503" aria-hidden="true" tabindex="-1"></a>La propiedad importante es que el producto $Q_m'K_n'^{\mathsf{T}}$ incorpora información sobre la posición relativa $m-n$. No hace falta memorizar la derivación completa para entender su utilidad: la atención puede distinguir dos tokens por su contenido y por la distancia que los separa <span class="co">[</span><span class="ot">@su2021roformer</span><span class="co">]</span>.</span>
-<span id="cb16-504"><a href="#cb16-504" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-505"><a href="#cb16-505" aria-hidden="true" tabindex="-1"></a>Otra alternativa es ALiBi, que no añade vectores posicionales, sino que incorpora un sesgo dependiente de la distancia directamente en los logits de atención. Favorece, de forma gradual, la atención a posiciones cercanas <span class="co">[</span><span class="ot">@press2022train</span><span class="co">]</span>.</span>
-<span id="cb16-506"><a href="#cb16-506" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-507"><a href="#cb16-507" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Método <span class="pp">|</span> Cómo introduce la posición <span class="pp">|</span> Ventaja principal <span class="pp">|</span> Limitación principal <span class="pp">|</span></span>
-<span id="cb16-508"><a href="#cb16-508" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb16-509"><a href="#cb16-509" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Sinusoidal <span class="pp">|</span> Suma funciones seno y coseno a los embeddings <span class="pp">|</span> No añade parámetros aprendibles <span class="pp">|</span> La extrapolación práctica es limitada <span class="pp">|</span></span>
-<span id="cb16-510"><a href="#cb16-510" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Absoluta aprendida <span class="pp">|</span> Aprende un vector para cada posición <span class="pp">|</span> Flexible en la longitud entrenada <span class="pp">|</span> Depende de una longitud máxima <span class="pp">|</span></span>
-<span id="cb16-511"><a href="#cb16-511" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> RoPE <span class="pp">|</span> Rota Q y K según la posición <span class="pp">|</span> Relación relativa y buena compatibilidad con KV cache <span class="pp">|</span> Requiere estrategias de extensión para contextos mucho mayores <span class="pp">|</span></span>
-<span id="cb16-512"><a href="#cb16-512" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ALiBi <span class="pp">|</span> Añade un sesgo lineal a los scores <span class="pp">|</span> Sencillo y con buena extrapolación <span class="pp">|</span> Introduce una preferencia fuerte por la cercanía <span class="pp">|</span></span>
-<span id="cb16-513"><a href="#cb16-513" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-514"><a href="#cb16-514" aria-hidden="true" tabindex="-1"></a>La codificación posicional no es un detalle cosmético. Cambia la geometría de las puntuaciones de atención y, por tanto, la forma en que el modelo utiliza el contexto.</span>
-<span id="cb16-515"><a href="#cb16-515" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-516"><a href="#cb16-516" aria-hidden="true" tabindex="-1"></a>:::::</span>
-<span id="cb16-517"><a href="#cb16-517" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-518"><a href="#cb16-518" aria-hidden="true" tabindex="-1"></a><span class="fu">### Variantes de la arquitectura {#sec-variantes}</span></span>
-<span id="cb16-519"><a href="#cb16-519" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-520"><a href="#cb16-520" aria-hidden="true" tabindex="-1"></a>: Comparativa de las tres variantes principales de la arquitectura Transformer {#tbl-variantes-transformer}</span>
+<span id="cb16-497"><a href="#cb16-497" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb16-498"><a href="#cb16-498" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb16-499"><a href="#cb16-499" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-500"><a href="#cb16-500" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-501"><a href="#cb16-501" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> positional_encoding_numpy(seq_len, d_model):</span>
+<span id="cb16-502"><a href="#cb16-502" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Codificación posicional sinusoidal desde cero."""</span></span>
+<span id="cb16-503"><a href="#cb16-503" aria-hidden="true" tabindex="-1"></a>    pos <span class="op">=</span> np.arange(seq_len)[:, np.newaxis]</span>
+<span id="cb16-504"><a href="#cb16-504" aria-hidden="true" tabindex="-1"></a>    i <span class="op">=</span> np.arange(d_model)[np.newaxis, :]</span>
+<span id="cb16-505"><a href="#cb16-505" aria-hidden="true" tabindex="-1"></a>    angle_rates <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> np.power(<span class="dv">10000</span>, (<span class="dv">2</span> <span class="op">*</span> (i <span class="op">//</span> <span class="dv">2</span>)) <span class="op">/</span> d_model)</span>
+<span id="cb16-506"><a href="#cb16-506" aria-hidden="true" tabindex="-1"></a>    pe <span class="op">=</span> np.zeros((seq_len, d_model))</span>
+<span id="cb16-507"><a href="#cb16-507" aria-hidden="true" tabindex="-1"></a>    pe[:, <span class="dv">0</span>::<span class="dv">2</span>] <span class="op">=</span> np.sin(pos <span class="op">*</span> angle_rates[:, <span class="dv">0</span>::<span class="dv">2</span>])</span>
+<span id="cb16-508"><a href="#cb16-508" aria-hidden="true" tabindex="-1"></a>    pe[:, <span class="dv">1</span>::<span class="dv">2</span>] <span class="op">=</span> np.cos(pos <span class="op">*</span> angle_rates[:, <span class="dv">1</span>::<span class="dv">2</span>])</span>
+<span id="cb16-509"><a href="#cb16-509" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pe</span>
+<span id="cb16-510"><a href="#cb16-510" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-511"><a href="#cb16-511" aria-hidden="true" tabindex="-1"></a>pe_np <span class="op">=</span> positional_encoding_numpy(<span class="dv">50</span>, <span class="dv">32</span>)</span>
+<span id="cb16-512"><a href="#cb16-512" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">4</span>))</span>
+<span id="cb16-513"><a href="#cb16-513" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(pe_np.T, cmap<span class="op">=</span><span class="st">"RdBu"</span>, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
+<span id="cb16-514"><a href="#cb16-514" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Posición del token"</span>)</span>
+<span id="cb16-515"><a href="#cb16-515" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Dimensión del embedding"</span>)</span>
+<span id="cb16-516"><a href="#cb16-516" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Codificación posicional sinusoidal (numpy)"</span>)</span>
+<span id="cb16-517"><a href="#cb16-517" aria-hidden="true" tabindex="-1"></a>plt.colorbar(im, ax<span class="op">=</span>ax)</span>
+<span id="cb16-518"><a href="#cb16-518" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb16-519"><a href="#cb16-519" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb16-520"><a href="#cb16-520" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span>
 <span id="cb16-521"><a href="#cb16-521" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-522"><a href="#cb16-522" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Variante <span class="pp">|</span> Objetivo habitual <span class="pp">|</span> Ejemplos <span class="pp">|</span> Uso principal <span class="pp">|</span></span>
-<span id="cb16-523"><a href="#cb16-523" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb16-524"><a href="#cb16-524" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Encoder-only <span class="pp">|</span> Modelado enmascarado o clasificación <span class="pp">|</span> BERT, RoBERTa <span class="pp">|</span> Clasificación, NER, embeddings <span class="pp">|</span></span>
-<span id="cb16-525"><a href="#cb16-525" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Decoder-only <span class="pp">|</span> Modelado causal del siguiente token <span class="pp">|</span> GPT, Llama, Qwen, Gemma <span class="pp">|</span> Generación de texto, chat y código <span class="pp">|</span></span>
-<span id="cb16-526"><a href="#cb16-526" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Encoder-decoder <span class="pp">|</span> Transformación de una secuencia en otra <span class="pp">|</span> T5, BART <span class="pp">|</span> Traducción, resumen y QA <span class="pp">|</span></span>
+<span id="cb16-522"><a href="#cb16-522" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-523"><a href="#cb16-523" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-524"><a href="#cb16-524" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-525"><a href="#cb16-525" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-526"><a href="#cb16-526" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Codificación posicional — High Level (PyTorch) {#sec-pe-torch}</span></span>
 <span id="cb16-527"><a href="#cb16-527" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-528"><a href="#cb16-528" aria-hidden="true" tabindex="-1"></a>BERT es un ejemplo de encoder-only entrenado con objetivos bidireccionales <span class="co">[</span><span class="ot">@devlin2019bert</span><span class="co">]</span>. T5 representa la familia encoder-decoder que formula muchas tareas como transformación de texto a texto <span class="co">[</span><span class="ot">@raffel2020t5</span><span class="co">]</span>. Los LLM conversacionales actuales suelen pertenecer a la familia decoder-only, aunque sus etapas de instrucción y alineamiento se estudian por separado en <span class="co">[</span><span class="ot">Del estado oculto a la salida</span><span class="co">](../bloque3/03c-previo-cabezas.qmd)</span> (Bloque 3).</span>
-<span id="cb16-529"><a href="#cb16-529" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-530"><a href="#cb16-530" aria-hidden="true" tabindex="-1"></a>::: {#fig-variantes-transformer}</span>
-<span id="cb16-533"><a href="#cb16-533" aria-hidden="true" tabindex="-1"></a><span class="in">```{mermaid}</span></span>
-<span id="cb16-534"><a href="#cb16-534" aria-hidden="true" tabindex="-1"></a>graph LR</span>
-<span id="cb16-535"><a href="#cb16-535" aria-hidden="true" tabindex="-1"></a>    subgraph <span class="ot">"</span><span class="st">Encoder-only (BERT)</span><span class="ot">"</span></span>
-<span id="cb16-536"><a href="#cb16-536" aria-hidden="true" tabindex="-1"></a>        A[Entrada] --&gt; B[Encoder&lt;br/&gt;Bidireccional]</span>
-<span id="cb16-537"><a href="#cb16-537" aria-hidden="true" tabindex="-1"></a>        B --&gt; C[Clasificación / Embeddings]</span>
-<span id="cb16-538"><a href="#cb16-538" aria-hidden="true" tabindex="-1"></a>    end</span>
-<span id="cb16-539"><a href="#cb16-539" aria-hidden="true" tabindex="-1"></a>    subgraph <span class="ot">"</span><span class="st">Decoder-only (GPT)</span><span class="ot">"</span></span>
-<span id="cb16-540"><a href="#cb16-540" aria-hidden="true" tabindex="-1"></a>        D[Entrada] --&gt; E[Decoder&lt;br/&gt;Causal]</span>
-<span id="cb16-541"><a href="#cb16-541" aria-hidden="true" tabindex="-1"></a>        E --&gt; F[Texto generado]</span>
-<span id="cb16-542"><a href="#cb16-542" aria-hidden="true" tabindex="-1"></a>    end</span>
-<span id="cb16-543"><a href="#cb16-543" aria-hidden="true" tabindex="-1"></a>    subgraph <span class="ot">"</span><span class="st">Encoder-Decoder (T5)</span><span class="ot">"</span></span>
-<span id="cb16-544"><a href="#cb16-544" aria-hidden="true" tabindex="-1"></a>        G[Entrada] --&gt; H[Encoder]</span>
-<span id="cb16-545"><a href="#cb16-545" aria-hidden="true" tabindex="-1"></a>        H --&gt; I[Decoder]</span>
-<span id="cb16-546"><a href="#cb16-546" aria-hidden="true" tabindex="-1"></a>        I --&gt; J[Salida]</span>
-<span id="cb16-547"><a href="#cb16-547" aria-hidden="true" tabindex="-1"></a>    end</span>
-<span id="cb16-548"><a href="#cb16-548" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-549"><a href="#cb16-549" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-530"><a href="#cb16-530" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb16-531"><a href="#cb16-531" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb16-532"><a href="#cb16-532" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb16-533"><a href="#cb16-533" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-534"><a href="#cb16-534" aria-hidden="true" tabindex="-1"></a>max_posiciones <span class="op">=</span> <span class="dv">50</span>      <span class="co"># nº máximo de posiciones que la tabla sabe representar</span></span>
+<span id="cb16-535"><a href="#cb16-535" aria-hidden="true" tabindex="-1"></a>d_model <span class="op">=</span> <span class="dv">32</span></span>
+<span id="cb16-536"><a href="#cb16-536" aria-hidden="true" tabindex="-1"></a>pos_embedding <span class="op">=</span> nn.Embedding(max_posiciones, d_model)   <span class="co"># tabla SIN entrenar: valores al azar</span></span>
+<span id="cb16-537"><a href="#cb16-537" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-538"><a href="#cb16-538" aria-hidden="true" tabindex="-1"></a>posiciones <span class="op">=</span> torch.arange(max_posiciones)</span>
+<span id="cb16-539"><a href="#cb16-539" aria-hidden="true" tabindex="-1"></a>pe_aprendida <span class="op">=</span> pos_embedding(posiciones).detach().numpy()</span>
+<span id="cb16-540"><a href="#cb16-540" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-541"><a href="#cb16-541" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">2</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="dv">4</span>))</span>
+<span id="cb16-542"><a href="#cb16-542" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-543"><a href="#cb16-543" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].imshow(pe_np.T, cmap<span class="op">=</span><span class="st">"RdBu"</span>, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
+<span id="cb16-544"><a href="#cb16-544" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_title(<span class="st">"Sinusoidal (fija)"</span>)</span>
+<span id="cb16-545"><a href="#cb16-545" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">0</span>].set_xlabel(<span class="st">"Posición"</span>)<span class="op">;</span> axes[<span class="dv">0</span>].set_ylabel(<span class="st">"Dimensión"</span>)</span>
+<span id="cb16-546"><a href="#cb16-546" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-547"><a href="#cb16-547" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].imshow(pe_aprendida.T, cmap<span class="op">=</span><span class="st">"RdBu"</span>, aspect<span class="op">=</span><span class="st">"auto"</span>)</span>
+<span id="cb16-548"><a href="#cb16-548" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_title(<span class="st">"nn.Embedding (sin entrenar: al azar)"</span>)</span>
+<span id="cb16-549"><a href="#cb16-549" aria-hidden="true" tabindex="-1"></a>axes[<span class="dv">1</span>].set_xlabel(<span class="st">"Posición"</span>)</span>
 <span id="cb16-550"><a href="#cb16-550" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-551"><a href="#cb16-551" aria-hidden="true" tabindex="-1"></a>La elección no es una cuestión de antigüedad. Depende de la relación entre la entrada y la salida. Si necesitamos una representación contextual de toda la entrada, un encoder-only puede ser suficiente. Si queremos generar una continuación, un decoder-only ofrece una interfaz natural. Si la tarea tiene una entrada y una salida con papeles diferenciados, el encoder-decoder mantiene esa separación mediante cross-attention.</span>
-<span id="cb16-552"><a href="#cb16-552" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-553"><a href="#cb16-553" aria-hidden="true" tabindex="-1"></a><span class="fu">### Entrenamiento paralelo e inferencia autorregresiva {#sec-entrenamiento-inferencia}</span></span>
-<span id="cb16-554"><a href="#cb16-554" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-555"><a href="#cb16-555" aria-hidden="true" tabindex="-1"></a>En un modelo causal, la frase "predecir el siguiente token" describe el objetivo, no necesariamente el orden de las operaciones durante el entrenamiento. Dada una secuencia, se desplazan los objetivos una posición:</span>
+<span id="cb16-551"><a href="#cb16-551" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb16-552"><a href="#cb16-552" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb16-553"><a href="#cb16-553" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span>
+<span id="cb16-554"><a href="#cb16-554" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Izquierda: una fórmula fija, con patrón. Derecha: una tabla que arranca al azar; durante el entrenamiento"</span>)</span>
+<span id="cb16-555"><a href="#cb16-555" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"del modelo sus valores se ajustarían. Tiene una fila por posición, así que no sabe nada de posiciones &gt; 49."</span>)</span>
 <span id="cb16-556"><a href="#cb16-556" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-557"><a href="#cb16-557" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
-<span id="cb16-558"><a href="#cb16-558" aria-hidden="true" tabindex="-1"></a><span class="in">Entrada:  [El, modelo, aprende, con, datos]</span></span>
-<span id="cb16-559"><a href="#cb16-559" aria-hidden="true" tabindex="-1"></a><span class="in">Objetivo:  [modelo, aprende, con, datos, nuevos]</span></span>
-<span id="cb16-560"><a href="#cb16-560" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb16-561"><a href="#cb16-561" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-562"><a href="#cb16-562" aria-hidden="true" tabindex="-1"></a>El modelo puede calcular las predicciones de todas las posiciones en un único *forward pass*, siempre que la máscara causal impida que una posición consulte el futuro. Este procedimiento se conoce como *teacher forcing*: cada posición recibe como contexto los tokens reales anteriores, no los tokens que el modelo haya generado en pasos anteriores.</span>
-<span id="cb16-563"><a href="#cb16-563" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-564"><a href="#cb16-564" aria-hidden="true" tabindex="-1"></a>Durante la inferencia, la situación cambia. El modelo genera un token, lo añade al contexto y vuelve a producir una distribución. Los sistemas de producción suelen conservar las claves y valores ya calculados en una caché KV para no repetir todo el trabajo en cada paso. Así aparecen dos fases con perfiles distintos:</span>
-<span id="cb16-565"><a href="#cb16-565" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-566"><a href="#cb16-566" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Fase <span class="pp">|</span> Qué ocurre <span class="pp">|</span> Cuello de botella habitual <span class="pp">|</span></span>
-<span id="cb16-567"><a href="#cb16-567" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb16-568"><a href="#cb16-568" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Prefill <span class="pp">|</span> Se procesa el prompt completo y se construye la caché KV <span class="pp">|</span> Cómputo y paralelismo <span class="pp">|</span></span>
-<span id="cb16-569"><a href="#cb16-569" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Decode <span class="pp">|</span> Se genera un token por secuencia y se consulta la caché <span class="pp">|</span> Memoria y ancho de banda <span class="pp">|</span></span>
+<span id="cb16-557"><a href="#cb16-557" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-558"><a href="#cb16-558" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-559"><a href="#cb16-559" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-560"><a href="#cb16-560" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-561"><a href="#cb16-561" aria-hidden="true" tabindex="-1"></a><span class="fu">### Posiciones relativas: RoPE y ALiBi {#sec-posiciones-relativas}</span></span>
+<span id="cb16-562"><a href="#cb16-562" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-563"><a href="#cb16-563" aria-hidden="true" tabindex="-1"></a>**En una frase:** los modelos actuales no suman un vector de posición a la entrada; incorporan la *distancia* entre palabras directamente dentro de la atención.</span>
+<span id="cb16-564"><a href="#cb16-564" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-565"><a href="#cb16-565" aria-hidden="true" tabindex="-1"></a>::::: {.callout-note collapse="true" title="Nivel avanzado: RoPE, ALiBi y comparativa de métodos"}</span>
+<span id="cb16-566"><a href="#cb16-566" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-567"><a href="#cb16-567" aria-hidden="true" tabindex="-1"></a>La codificación sinusoidal y la aprendida absoluta se incorporan normalmente a los embeddings. Los LLM modernos suelen utilizar alternativas que introducen la posición directamente en la atención. La más extendida es RoPE (*Rotary Position Embedding*), que rota las componentes de las consultas y las claves según su posición.</span>
+<span id="cb16-568"><a href="#cb16-568" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-569"><a href="#cb16-569" aria-hidden="true" tabindex="-1"></a>Si $R_m$ representa la rotación asociada a la posición $m$, RoPE calcula:</span>
 <span id="cb16-570"><a href="#cb16-570" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-571"><a href="#cb16-571" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb16-572"><a href="#cb16-572" aria-hidden="true" tabindex="-1"></a><span class="fu">## Dos afirmaciones que no se contradicen</span></span>
-<span id="cb16-573"><a href="#cb16-573" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-574"><a href="#cb16-574" aria-hidden="true" tabindex="-1"></a>El Transformer procesa muchas posiciones en paralelo durante el entrenamiento, pero genera una respuesta token a token durante la inferencia. La máscara causal mantiene la misma restricción de información en las dos fases.</span>
-<span id="cb16-575"><a href="#cb16-575" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-571"><a href="#cb16-571" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-572"><a href="#cb16-572" aria-hidden="true" tabindex="-1"></a>Q'_m = R_m Q_m, \qquad K'_n = R_n K_n</span>
+<span id="cb16-573"><a href="#cb16-573" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb16-574"><a href="#cb16-574" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-575"><a href="#cb16-575" aria-hidden="true" tabindex="-1"></a>La propiedad importante es que el producto $Q_m'K_n'^{\mathsf{T}}$ incorpora información sobre la posición relativa $m-n$. No hace falta memorizar la derivación completa para entender su utilidad: la atención puede distinguir dos tokens por su contenido y por la distancia que los separa <span class="co">[</span><span class="ot">@su2021roformer</span><span class="co">]</span>.</span>
 <span id="cb16-576"><a href="#cb16-576" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-577"><a href="#cb16-577" aria-hidden="true" tabindex="-1"></a><span class="fu">## Comprueba lo aprendido {#sec-comprueba-01a}</span></span>
+<span id="cb16-577"><a href="#cb16-577" aria-hidden="true" tabindex="-1"></a>Otra alternativa es ALiBi, que no añade vectores posicionales, sino que incorpora un sesgo dependiente de la distancia directamente en los logits de atención. Favorece, de forma gradual, la atención a posiciones cercanas <span class="co">[</span><span class="ot">@press2022train</span><span class="co">]</span>.</span>
 <span id="cb16-578"><a href="#cb16-578" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-579"><a href="#cb16-579" aria-hidden="true" tabindex="-1"></a>Intenta responder antes de abrir la solución.</span>
-<span id="cb16-580"><a href="#cb16-580" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-581"><a href="#cb16-581" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="1. Si la atención «mezcla» información entre palabras, ¿por qué hace falta además una codificación posicional?"}</span>
-<span id="cb16-582"><a href="#cb16-582" aria-hidden="true" tabindex="-1"></a>Porque la atención por sí sola trata la frase como un conjunto: si barajas las palabras, obtiene las mismas representaciones (Experimento 2). Sin información de posición, «el perro muerde al hombre» y «el hombre muerde al perro» serían indistinguibles.</span>
-<span id="cb16-583"><a href="#cb16-583" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-584"><a href="#cb16-584" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-585"><a href="#cb16-585" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="2. ¿Para qué sirve la máscara causal al entrenar un LLM generativo, y por qué BERT no la usa?"}</span>
-<span id="cb16-586"><a href="#cb16-586" aria-hidden="true" tabindex="-1"></a>Al predecir cada palabra, la máscara impide ver las siguientes, que son justo la respuesta; sin ella el modelo copiaría en lugar de aprender a predecir. BERT no genera texto: su objetivo es entender la frase completa, así que cada palabra puede mirar a ambos lados.</span>
-<span id="cb16-587"><a href="#cb16-587" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-588"><a href="#cb16-588" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-589"><a href="#cb16-589" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="3. Pasas de un contexto de 8.000 a 32.000 tokens. ¿Cuánto crece, aproximadamente, la matriz de atención?"}</span>
-<span id="cb16-590"><a href="#cb16-590" aria-hidden="true" tabindex="-1"></a>Se multiplica por 16. El contexto es 4 veces mayor y la matriz es T × T, así que crece 4² = 16 veces. Por eso técnicas como FlashAttention (que no cambia el cálculo, pero evita guardar toda la matriz) o la atención local son tan importantes.</span>
-<span id="cb16-591"><a href="#cb16-591" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-592"><a href="#cb16-592" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-593"><a href="#cb16-593" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="4. Quieres (a) un chatbot y (b) un modelo para generar embeddings de documentos. ¿Qué familia de Transformer eliges para cada uno?"}</span>
-<span id="cb16-594"><a href="#cb16-594" aria-hidden="true" tabindex="-1"></a>(a) Decoder-only, porque genera texto token a token. (b) Un encoder (o un modelo de embeddings basado en uno), porque necesita una representación de toda la entrada con atención bidireccional.</span>
-<span id="cb16-595"><a href="#cb16-595" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-596"><a href="#cb16-596" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-597"><a href="#cb16-597" aria-hidden="true" tabindex="-1"></a>::: {.callout-important}</span>
-<span id="cb16-598"><a href="#cb16-598" aria-hidden="true" tabindex="-1"></a><span class="fu">## Lectura obligatoria</span></span>
+<span id="cb16-579"><a href="#cb16-579" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Método <span class="pp">|</span> Cómo introduce la posición <span class="pp">|</span> Ventaja principal <span class="pp">|</span> Limitación principal <span class="pp">|</span></span>
+<span id="cb16-580"><a href="#cb16-580" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb16-581"><a href="#cb16-581" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Sinusoidal <span class="pp">|</span> Suma funciones seno y coseno a los embeddings <span class="pp">|</span> No añade parámetros aprendibles <span class="pp">|</span> La extrapolación práctica es limitada <span class="pp">|</span></span>
+<span id="cb16-582"><a href="#cb16-582" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Absoluta aprendida <span class="pp">|</span> Aprende un vector para cada posición <span class="pp">|</span> Flexible en la longitud entrenada <span class="pp">|</span> Depende de una longitud máxima <span class="pp">|</span></span>
+<span id="cb16-583"><a href="#cb16-583" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> RoPE <span class="pp">|</span> Rota Q y K según la posición <span class="pp">|</span> Relación relativa y buena compatibilidad con KV cache <span class="pp">|</span> Requiere estrategias de extensión para contextos mucho mayores <span class="pp">|</span></span>
+<span id="cb16-584"><a href="#cb16-584" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ALiBi <span class="pp">|</span> Añade un sesgo lineal a los scores <span class="pp">|</span> Sencillo y con buena extrapolación <span class="pp">|</span> Introduce una preferencia fuerte por la cercanía <span class="pp">|</span></span>
+<span id="cb16-585"><a href="#cb16-585" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-586"><a href="#cb16-586" aria-hidden="true" tabindex="-1"></a>La codificación posicional no es un detalle cosmético. Cambia la geometría de las puntuaciones de atención y, por tanto, la forma en que el modelo utiliza el contexto.</span>
+<span id="cb16-587"><a href="#cb16-587" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-588"><a href="#cb16-588" aria-hidden="true" tabindex="-1"></a>:::::</span>
+<span id="cb16-589"><a href="#cb16-589" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-590"><a href="#cb16-590" aria-hidden="true" tabindex="-1"></a><span class="fu">### Variantes de la arquitectura {#sec-variantes}</span></span>
+<span id="cb16-591"><a href="#cb16-591" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-592"><a href="#cb16-592" aria-hidden="true" tabindex="-1"></a>: Comparativa de las tres variantes principales de la arquitectura Transformer {#tbl-variantes-transformer}</span>
+<span id="cb16-593"><a href="#cb16-593" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-594"><a href="#cb16-594" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Variante <span class="pp">|</span> Objetivo habitual <span class="pp">|</span> Ejemplos <span class="pp">|</span> Uso principal <span class="pp">|</span></span>
+<span id="cb16-595"><a href="#cb16-595" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb16-596"><a href="#cb16-596" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Encoder-only <span class="pp">|</span> Modelado enmascarado o clasificación <span class="pp">|</span> BERT, RoBERTa <span class="pp">|</span> Clasificación, NER, embeddings <span class="pp">|</span></span>
+<span id="cb16-597"><a href="#cb16-597" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Decoder-only <span class="pp">|</span> Modelado causal del siguiente token <span class="pp">|</span> GPT, Llama, Qwen, Gemma <span class="pp">|</span> Generación de texto, chat y código <span class="pp">|</span></span>
+<span id="cb16-598"><a href="#cb16-598" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Encoder-decoder <span class="pp">|</span> Transformación de una secuencia en otra <span class="pp">|</span> T5, BART <span class="pp">|</span> Traducción, resumen y QA <span class="pp">|</span></span>
 <span id="cb16-599"><a href="#cb16-599" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-600"><a href="#cb16-600" aria-hidden="true" tabindex="-1"></a>@vaswani2017attention</span>
+<span id="cb16-600"><a href="#cb16-600" aria-hidden="true" tabindex="-1"></a>BERT es un ejemplo de encoder-only entrenado con objetivos bidireccionales <span class="co">[</span><span class="ot">@devlin2019bert</span><span class="co">]</span>. T5 representa la familia encoder-decoder que formula muchas tareas como transformación de texto a texto <span class="co">[</span><span class="ot">@raffel2020t5</span><span class="co">]</span>. Los LLM conversacionales actuales suelen pertenecer a la familia decoder-only, aunque sus etapas de instrucción y alineamiento se estudian por separado en <span class="co">[</span><span class="ot">Del estado oculto a la salida</span><span class="co">](../bloque3/03c-previo-cabezas.qmd)</span> (Bloque 3).</span>
 <span id="cb16-601"><a href="#cb16-601" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-602"><a href="#cb16-602" aria-hidden="true" tabindex="-1"></a>Leer secciones 3-5: Scaled Dot-Product Attention, Multi-Head Attention, Positional Encoding y el resumen de la arquitectura completa.</span>
-<span id="cb16-603"><a href="#cb16-603" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb16-604"><a href="#cb16-604" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-605"><a href="#cb16-605" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb16-606"><a href="#cb16-606" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-607"><a href="#cb16-607" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Continúa con **[01b-llms.qmd](01b-llms.qmd)** — Grandes Modelos de Lenguaje e inferencia.</span></span>
-<span id="cb16-608"><a href="#cb16-608" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-609"><a href="#cb16-609" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
-<span id="cb16-610"><a href="#cb16-610" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-611"><a href="#cb16-611" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
-<span id="cb16-612"><a href="#cb16-612" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-602"><a href="#cb16-602" aria-hidden="true" tabindex="-1"></a>::: {#fig-variantes-transformer}</span>
+<span id="cb16-605"><a href="#cb16-605" aria-hidden="true" tabindex="-1"></a><span class="in">```{mermaid}</span></span>
+<span id="cb16-606"><a href="#cb16-606" aria-hidden="true" tabindex="-1"></a>graph LR</span>
+<span id="cb16-607"><a href="#cb16-607" aria-hidden="true" tabindex="-1"></a>    subgraph <span class="ot">"</span><span class="st">Encoder-only (BERT)</span><span class="ot">"</span></span>
+<span id="cb16-608"><a href="#cb16-608" aria-hidden="true" tabindex="-1"></a>        A[Entrada] --&gt; B[Encoder&lt;br/&gt;Bidireccional]</span>
+<span id="cb16-609"><a href="#cb16-609" aria-hidden="true" tabindex="-1"></a>        B --&gt; C[Clasificación / Embeddings]</span>
+<span id="cb16-610"><a href="#cb16-610" aria-hidden="true" tabindex="-1"></a>    end</span>
+<span id="cb16-611"><a href="#cb16-611" aria-hidden="true" tabindex="-1"></a>    subgraph <span class="ot">"</span><span class="st">Decoder-only (GPT)</span><span class="ot">"</span></span>
+<span id="cb16-612"><a href="#cb16-612" aria-hidden="true" tabindex="-1"></a>        D[Entrada] --&gt; E[Decoder&lt;br/&gt;Causal]</span>
+<span id="cb16-613"><a href="#cb16-613" aria-hidden="true" tabindex="-1"></a>        E --&gt; F[Texto generado]</span>
+<span id="cb16-614"><a href="#cb16-614" aria-hidden="true" tabindex="-1"></a>    end</span>
+<span id="cb16-615"><a href="#cb16-615" aria-hidden="true" tabindex="-1"></a>    subgraph <span class="ot">"</span><span class="st">Encoder-Decoder (T5)</span><span class="ot">"</span></span>
+<span id="cb16-616"><a href="#cb16-616" aria-hidden="true" tabindex="-1"></a>        G[Entrada] --&gt; H[Encoder]</span>
+<span id="cb16-617"><a href="#cb16-617" aria-hidden="true" tabindex="-1"></a>        H --&gt; I[Decoder]</span>
+<span id="cb16-618"><a href="#cb16-618" aria-hidden="true" tabindex="-1"></a>        I --&gt; J[Salida]</span>
+<span id="cb16-619"><a href="#cb16-619" aria-hidden="true" tabindex="-1"></a>    end</span>
+<span id="cb16-620"><a href="#cb16-620" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-621"><a href="#cb16-621" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-622"><a href="#cb16-622" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-623"><a href="#cb16-623" aria-hidden="true" tabindex="-1"></a>La elección no es una cuestión de antigüedad. Depende de la relación entre la entrada y la salida. Si necesitamos una representación contextual de toda la entrada, un encoder-only puede ser suficiente. Si queremos generar una continuación, un decoder-only ofrece una interfaz natural. Si la tarea tiene una entrada y una salida con papeles diferenciados, el encoder-decoder mantiene esa separación mediante cross-attention.</span>
+<span id="cb16-624"><a href="#cb16-624" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-625"><a href="#cb16-625" aria-hidden="true" tabindex="-1"></a><span class="fu">### Entrenamiento paralelo e inferencia autorregresiva {#sec-entrenamiento-inferencia}</span></span>
+<span id="cb16-626"><a href="#cb16-626" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-627"><a href="#cb16-627" aria-hidden="true" tabindex="-1"></a>En un modelo causal, la frase "predecir el siguiente token" describe el objetivo, no necesariamente el orden de las operaciones durante el entrenamiento. Dada una secuencia, se desplazan los objetivos una posición:</span>
+<span id="cb16-628"><a href="#cb16-628" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-629"><a href="#cb16-629" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
+<span id="cb16-630"><a href="#cb16-630" aria-hidden="true" tabindex="-1"></a><span class="in">Entrada:  [El, modelo, aprende, con, datos]</span></span>
+<span id="cb16-631"><a href="#cb16-631" aria-hidden="true" tabindex="-1"></a><span class="in">Objetivo:  [modelo, aprende, con, datos, nuevos]</span></span>
+<span id="cb16-632"><a href="#cb16-632" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb16-633"><a href="#cb16-633" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-634"><a href="#cb16-634" aria-hidden="true" tabindex="-1"></a>El modelo puede calcular las predicciones de todas las posiciones en un único *forward pass*, siempre que la máscara causal impida que una posición consulte el futuro. Este procedimiento se conoce como *teacher forcing*: cada posición recibe como contexto los tokens reales anteriores, no los tokens que el modelo haya generado en pasos anteriores.</span>
+<span id="cb16-635"><a href="#cb16-635" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-636"><a href="#cb16-636" aria-hidden="true" tabindex="-1"></a>Durante la inferencia, la situación cambia. El modelo genera un token, lo añade al contexto y vuelve a producir una distribución. Los sistemas de producción suelen conservar las claves y valores ya calculados en una caché KV para no repetir todo el trabajo en cada paso. Así aparecen dos fases con perfiles distintos:</span>
+<span id="cb16-637"><a href="#cb16-637" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-638"><a href="#cb16-638" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Fase <span class="pp">|</span> Qué ocurre <span class="pp">|</span> Cuello de botella habitual <span class="pp">|</span></span>
+<span id="cb16-639"><a href="#cb16-639" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb16-640"><a href="#cb16-640" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Prefill <span class="pp">|</span> Se procesa el prompt completo y se construye la caché KV <span class="pp">|</span> Cómputo y paralelismo <span class="pp">|</span></span>
+<span id="cb16-641"><a href="#cb16-641" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Decode <span class="pp">|</span> Se genera un token por secuencia y se consulta la caché <span class="pp">|</span> Memoria y ancho de banda <span class="pp">|</span></span>
+<span id="cb16-642"><a href="#cb16-642" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-643"><a href="#cb16-643" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
+<span id="cb16-644"><a href="#cb16-644" aria-hidden="true" tabindex="-1"></a><span class="fu">## Dos afirmaciones que no se contradicen</span></span>
+<span id="cb16-645"><a href="#cb16-645" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-646"><a href="#cb16-646" aria-hidden="true" tabindex="-1"></a>El Transformer procesa muchas posiciones en paralelo durante el entrenamiento, pero genera una respuesta token a token durante la inferencia. La máscara causal mantiene la misma restricción de información en las dos fases.</span>
+<span id="cb16-647"><a href="#cb16-647" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-648"><a href="#cb16-648" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-649"><a href="#cb16-649" aria-hidden="true" tabindex="-1"></a><span class="fu">## Comprueba lo aprendido {#sec-comprueba-01a}</span></span>
+<span id="cb16-650"><a href="#cb16-650" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-651"><a href="#cb16-651" aria-hidden="true" tabindex="-1"></a>Intenta responder antes de abrir la solución.</span>
+<span id="cb16-652"><a href="#cb16-652" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-653"><a href="#cb16-653" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="1. Si la atención «mezcla» información entre palabras, ¿por qué hace falta además una codificación posicional?"}</span>
+<span id="cb16-654"><a href="#cb16-654" aria-hidden="true" tabindex="-1"></a>Porque la atención por sí sola trata la frase como un conjunto: si barajas las palabras, obtiene las mismas representaciones (Experimento 2). Sin información de posición, «el perro muerde al hombre» y «el hombre muerde al perro» serían indistinguibles.</span>
+<span id="cb16-655"><a href="#cb16-655" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-656"><a href="#cb16-656" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-657"><a href="#cb16-657" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="2. ¿Para qué sirve la máscara causal al entrenar un LLM generativo, y por qué BERT no la usa?"}</span>
+<span id="cb16-658"><a href="#cb16-658" aria-hidden="true" tabindex="-1"></a>Al predecir cada palabra, la máscara impide ver las siguientes, que son justo la respuesta; sin ella el modelo copiaría en lugar de aprender a predecir. BERT no genera texto: su objetivo es entender la frase completa, así que cada palabra puede mirar a ambos lados.</span>
+<span id="cb16-659"><a href="#cb16-659" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-660"><a href="#cb16-660" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-661"><a href="#cb16-661" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="3. Pasas de un contexto de 8.000 a 32.000 tokens. ¿Cuánto crece, aproximadamente, la matriz de atención?"}</span>
+<span id="cb16-662"><a href="#cb16-662" aria-hidden="true" tabindex="-1"></a>Se multiplica por 16. El contexto es 4 veces mayor y la matriz es T × T, así que crece 4² = 16 veces. Por eso técnicas como FlashAttention (que no cambia el cálculo, pero evita guardar toda la matriz) o la atención local son tan importantes.</span>
+<span id="cb16-663"><a href="#cb16-663" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-664"><a href="#cb16-664" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-665"><a href="#cb16-665" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="4. Quieres (a) un chatbot y (b) un modelo para generar embeddings de documentos. ¿Qué familia de Transformer eliges para cada uno?"}</span>
+<span id="cb16-666"><a href="#cb16-666" aria-hidden="true" tabindex="-1"></a>(a) Decoder-only, porque genera texto token a token. (b) Un encoder (o un modelo de embeddings basado en uno), porque necesita una representación de toda la entrada con atención bidireccional.</span>
+<span id="cb16-667"><a href="#cb16-667" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-668"><a href="#cb16-668" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-669"><a href="#cb16-669" aria-hidden="true" tabindex="-1"></a>::: {.callout-important}</span>
+<span id="cb16-670"><a href="#cb16-670" aria-hidden="true" tabindex="-1"></a><span class="fu">## Lectura obligatoria</span></span>
+<span id="cb16-671"><a href="#cb16-671" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-672"><a href="#cb16-672" aria-hidden="true" tabindex="-1"></a>@vaswani2017attention</span>
+<span id="cb16-673"><a href="#cb16-673" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-674"><a href="#cb16-674" aria-hidden="true" tabindex="-1"></a>Leer secciones 3-5: Scaled Dot-Product Attention, Multi-Head Attention, Positional Encoding y el resumen de la arquitectura completa.</span>
+<span id="cb16-675"><a href="#cb16-675" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb16-676"><a href="#cb16-676" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-677"><a href="#cb16-677" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb16-678"><a href="#cb16-678" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-679"><a href="#cb16-679" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Continúa con **[01b-llms.qmd](01b-llms.qmd)** — Grandes Modelos de Lenguaje e inferencia.</span></span>
+<span id="cb16-680"><a href="#cb16-680" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-681"><a href="#cb16-681" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb16-682"><a href="#cb16-682" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-683"><a href="#cb16-683" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb16-684"><a href="#cb16-684" aria-hidden="true" tabindex="-1"></a>:::</span>
 </code></pre></div><button title="Copiar al portapapeles" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

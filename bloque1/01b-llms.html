@@ -626,6 +626,7 @@ window.Quarto = {
   <li><a href="#sec-tokenizacion" id="toc-sec-tokenizacion" class="nav-link" data-scroll-target="#sec-tokenizacion">Algoritmos de tokenización</a></li>
   <li><a href="#sec-tokenizacion-detalle" id="toc-sec-tokenizacion-detalle" class="nav-link" data-scroll-target="#sec-tokenizacion-detalle">Tokenización en detalle: BPE y variantes</a></li>
   <li><a href="#sec-ventana-contexto" id="toc-sec-ventana-contexto" class="nav-link" data-scroll-target="#sec-ventana-contexto">Ventana de contexto</a></li>
+  <li><a href="#sec-generacion-autorregresiva" id="toc-sec-generacion-autorregresiva" class="nav-link" data-scroll-target="#sec-generacion-autorregresiva">Generación token a token</a></li>
   <li><a href="#sec-parametros-inferencia" id="toc-sec-parametros-inferencia" class="nav-link" data-scroll-target="#sec-parametros-inferencia">Parámetros de inferencia</a></li>
   <li><a href="#sec-base-instruct" id="toc-sec-base-instruct" class="nav-link" data-scroll-target="#sec-base-instruct">De modelo base a asistente: base, instruct y razonamiento</a></li>
   <li><a href="#sec-determinismo" id="toc-sec-determinismo" class="nav-link" data-scroll-target="#sec-determinismo">Un LLM no es determinista, ni siquiera con temperatura 0</a></li>
@@ -671,10 +672,10 @@ window.Quarto = {
 <blockquote class="blockquote">
 <p>El <a href="../bloque1/00-panorama.html">panorama histórico</a> distingue la línea de las representaciones semánticas de la línea de los modelos generativos. En esta página seguimos la segunda: cómo un modelo utiliza tokens, estados ocultos y una LM head para predecir texto.</p>
 </blockquote>
-<div id="93235773" class="cell" data-execution_count="1">
+<div id="54fce131" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install <span class="op">-</span>q transformers langchain<span class="op">-</span>openai requests matplotlib</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="66eb8876" class="cell" data-execution_count="2">
+<div id="d8f4a1e1" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">"""</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">Setup compartido para la API key de Llamus en todos los notebooks.</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">Inyectado en cada .qmd/.ipynb vía scripts/sync_setup_keys.py (pre-render).</span></span>
@@ -771,7 +772,7 @@ Librerías cargadas correctamente.</code></pre>
 </ul>
 <section id="experimento-1-tokeniza-tu-propia-frase" class="level4">
 <h4 class="anchored" data-anchor-id="experimento-1-tokeniza-tu-propia-frase">Experimento 1: tokeniza tu propia frase</h4>
-<div id="ea7d71d0" class="cell" data-execution_count="3">
+<div id="76268c25" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>tok <span class="op">=</span> AutoTokenizer.from_pretrained(<span class="st">"Qwen/Qwen2.5-0.5B"</span>)</span>
@@ -814,7 +815,7 @@ Reconstruido: La tokenización trocea el texto.</code></pre>
 <section id="experimento-2-el-mismo-mensaje-en-inglés-y-en-español" class="level4">
 <h4 class="anchored" data-anchor-id="experimento-2-el-mismo-mensaje-en-inglés-y-en-español">Experimento 2: el mismo mensaje en inglés y en español</h4>
 <p><strong>Antes de ejecutar, predice:</strong> si dices lo mismo en español que en inglés, ¿cuántos tokens más crees que gasta el español: un 5 %, un 30 % o un 100 %? Anota tu respuesta y compárala con la tabla.</p>
-<div id="505e73d5" class="cell" data-execution_count="4">
+<div id="1e14f27d" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> statistics</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -846,7 +847,7 @@ Qwen2.5           1.15      1.49      +30%</code></pre>
 <section id="lo-que-el-modelo-no-ve-con-claridad" class="level3">
 <h3 class="anchored" data-anchor-id="lo-que-el-modelo-no-ve-con-claridad">Lo que el modelo no ve con claridad</h3>
 <p>Los tokens explican algunas de las rarezas más conocidas de los LLM.</p>
-<div id="056ab575" class="cell" data-execution_count="5">
+<div id="fe0b82b8" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>tok <span class="op">=</span> AutoTokenizer.from_pretrained(<span class="st">"Qwen/Qwen2.5-0.5B"</span>)</span>
@@ -870,7 +871,7 @@ Qwen2.5           1.15      1.49      +30%</code></pre>
 <section id="tokens-especiales" class="level3">
 <h3 class="anchored" data-anchor-id="tokens-especiales">Tokens especiales</h3>
 <p>Los modelos de chat no reciben solo el texto que escribes. Lo envuelven en una plantilla con tokens especiales que marcan quién habla y dónde empieza y termina cada turno. Esos tokens no corresponden a palabras; son marcadores.</p>
-<div id="0b27efb2" class="cell" data-execution_count="6">
+<div id="deabcadf" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>tok <span class="op">=</span> AutoTokenizer.from_pretrained(<span class="st">"Qwen/Qwen2.5-0.5B"</span>)</span>
@@ -1013,7 +1014,7 @@ Figure&nbsp;1
 <li>Repetir 2-3 durante <span class="math inline">\(k\)</span> iteraciones (hasta alcanzar el tamaño de vocabulario deseado, p.&nbsp;ej. 50K).</li>
 </ol>
 <p><strong>Ejemplo numérico.</strong> Partimos de un corpus diminuto: <code>low</code> ×3, <code>lower</code> ×2, <code>newest</code> ×5 y <code>widest</code> ×3. El vocabulario inicial son sus diez letras: <code>d e i l n o r s t w</code>. En cada vuelta se cuentan los pares de símbolos vecinos y se fusiona el más frecuente. Antes de mirar la tabla, <strong>predice</strong>: ¿qué par crees que se fusionará primero?</p>
-<div id="d782c019" class="cell" data-execution_count="7">
+<div id="e14ea083" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections <span class="im">import</span> Counter</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>corpus <span class="op">=</span> {<span class="st">"low"</span>: <span class="dv">3</span>, <span class="st">"lower"</span>: <span class="dv">2</span>, <span class="st">"newest"</span>: <span class="dv">5</span>, <span class="st">"widest"</span>: <span class="dv">3</span>}      <span class="co"># palabra -&gt; frecuencia</span></span>
@@ -1052,6 +1053,26 @@ Figure&nbsp;1
 </div>
 </div>
 <p>La primera fusión es <code>(e, s)</code>, no <code>(l, o)</code>: aparece en <code>newest</code> (×5) y en <code>widest</code> (×3), 8 veces en total, más que cualquier otro par. Las fusiones siguientes construyen <code>est</code>, <code>low</code> y <code>new</code>. Así, <code>lowest</code>, una palabra que <strong>no estaba en el corpus</strong>, se codifica como <code>["low", "est"]</code>: reutiliza dos piezas que el algoritmo ya había aprendido. En un modelo real el proceso es el mismo, pero con miles de millones de palabras y decenas de miles de fusiones.</p>
+<p>La figura <a href="#fig-bpe" class="quarto-xref">Figure&nbsp;2</a> hace el mismo recorrido con un corpus de juguete en español:</p>
+<ul>
+<li>las fusiones van construyendo «qu», «que», «oque» y, al final, «bloque» y «parque»;</li>
+<li>después, «bloqueo», que no estaba en el corpus, se codifica como «bloque» + «o»;</li>
+<li>el tokenizador real de Qwen2.5 parte esa palabra igual;</li>
+<li>y una frase cuesta 12 tokens en inglés y 15 en español, con la misma diferencia que el Experimento 2.</li>
+</ul>
+<div id="fig-bpe" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bpe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01b-bpe.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bpe-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Tokenización BPE: caracteres, palabras y subwords; ocho fusiones sobre un corpus de juguete en español; palabras nuevas troceadas con las reglas aprendidas; y el tokenizador real de Qwen2.5 con la misma frase en inglés y en español. Fusiones y recuentos calculados con <code>scripts/build_bpe_anim_data.py</code>.
+</figcaption>
+</figure>
+</div>
 </section>
 <section id="sec-comparativa-subword" class="level4">
 <h4 class="anchored" data-anchor-id="sec-comparativa-subword">Comparativa de algoritmos de subword</h4>
@@ -1114,6 +1135,29 @@ Table&nbsp;2: Comparativa de algoritmos de subword
 <p>Técnicas de extensión: RoPE (Rotary Position Embedding), ALiBi, windowing y atención dispersa.</p>
 <p>Una ventana grande no es una ventana útil: cada token de más cuesta dinero y memoria (ver <a href="#sec-tokens-coste-memoria">Tokens, dinero y memoria</a>) y, en la práctica, los modelos aprovechan peor la información que queda en mitad de un contexto muy largo.</p>
 </section>
+<section id="sec-generacion-autorregresiva" class="level3">
+<h3 class="anchored" data-anchor-id="sec-generacion-autorregresiva">Generación token a token</h3>
+<p>Un LLM no escribe la respuesta de golpe. En cada pasada lee toda la secuencia, calcula una probabilidad para cada token del vocabulario y se elige uno. Ese token se añade al final y la secuencia, ahora un token más larga, vuelve a entrar en el modelo. El bucle se repite hasta que sale un token especial de fin (<code>&lt;eos&gt;</code>) o se alcanza el límite de <code>max_tokens</code>. Es la consecuencia directa de la máscara causal que vimos en <a href="../bloque1/01a-transformer.html#sec-entrenamiento-inferencia">01a</a>: si cada posición solo puede mirar hacia atrás, el texto se construye de izquierda a derecha.</p>
+<p>La figura <a href="#fig-generacion-autorregresiva" class="quarto-xref">Figure&nbsp;3</a> muestra tres consecuencias prácticas:</p>
+<ul>
+<li><strong>Generar es más lento que leer.</strong> El prompt se procesa entero en una sola pasada (<em>prefill</em>), pero cada token de la respuesta necesita su propia pasada (<em>decode</em>).</li>
+<li><strong>La caché KV evita repetir trabajo.</strong> Las claves y valores de los tokens anteriores se guardan y solo se calculan los del token nuevo. A cambio, ocupa memoria de GPU (ver <a href="#sec-tokens-coste-memoria">Tokens, dinero y memoria</a>).</li>
+<li><strong>Lo escrito no se borra.</strong> Si al muestrear sale un token poco probable, el modelo continúa a partir de él con total fluidez. Una probabilidad alta en los tokens siguientes indica coherencia con lo anterior, no que el contenido sea verdad.</li>
+</ul>
+<div id="fig-generacion-autorregresiva" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-generacion-autorregresiva-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01b-generacion-autorregresiva.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-generacion-autorregresiva-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Generación autorregresiva: el bucle de pasadas hasta <code>&lt;eos&gt;</code>, la caché KV (<em>prefill</em> y <em>decode</em>) y cómo un token poco probable elegido al muestrear arrastra el resto de la respuesta. Probabilidades ilustrativas, no salidas de un modelo real.
+</figcaption>
+</figure>
+</div>
+</section>
 <section id="sec-parametros-inferencia" class="level3">
 <h3 class="anchored" data-anchor-id="sec-parametros-inferencia">Parámetros de inferencia</h3>
 <p>Controlan cómo el modelo selecciona el siguiente token entre las probabilidades de salida.</p>
@@ -1147,11 +1191,11 @@ Table&nbsp;2: Comparativa de algoritmos de subword
 </div>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig quarto-uncaptioned" id="fig-parametros-inferencia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2
+Figure&nbsp;4
 </figcaption>
 </figure>
 </div>
-<div id="bd466ec7" class="cell" data-execution_count="8">
+<div id="9d9ee56e" class="cell" data-execution_count="8">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
@@ -1172,7 +1216,7 @@ Figure&nbsp;2
 <span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<div id="e7e7ebf9" class="cell" data-execution_count="9">
+<div id="f0927b57" class="cell" data-execution_count="9">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModelForCausalLM</span>
@@ -1308,7 +1352,7 @@ Figure&nbsp;2
 <h3 class="anchored" data-anchor-id="sec-tokens-coste-memoria">Tokens, dinero y memoria</h3>
 <p>Los tokens son la unidad de cobro y también la de memoria. Veamos las dos cuentas.</p>
 <p><strong>Cuánto cuesta.</strong> Las APIs cobran aparte los tokens de entrada (el prompt) y los de salida (la respuesta), normalmente por millón de tokens, y la salida suele costar varias veces más que la entrada. El siguiente cálculo usa <strong>precios inventados</strong>; sustitúyelos por los de tu proveedor.</p>
-<div id="144727de" class="cell" data-execution_count="10">
+<div id="886932d8" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Precios ILUSTRATIVOS (euros por millón de tokens): cámbialos por los de tu proveedor</span></span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>PRECIO_ENTRADA <span class="op">=</span> <span class="fl">0.50</span></span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>PRECIO_SALIDA <span class="op">=</span> <span class="fl">2.00</span></span>
@@ -1332,7 +1376,7 @@ Duplicando el contexto: 900 € al mes</code></pre>
 </div>
 <p>Cambia <code>tokens_entrada</code> y observa. Esa es una de las razones por las que en RAG importa recuperar <strong>pocos fragmentos buenos</strong> y no muchos fragmentos mediocres.</p>
 <p><strong>Cuánta memoria ocupa.</strong> Durante la generación el modelo guarda las claves y valores de todos los tokens anteriores (la <em>caché KV</em> que vimos en <a href="../bloque1/01a-transformer.html#sec-entrenamiento-inferencia">01a</a>). Se puede calcular a partir de la configuración del modelo, sin descargar los pesos:</p>
-<div id="5c62fc71" class="cell" data-execution_count="11">
+<div id="dd2c7fed" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoConfig</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> kv_cache_por_token(nombre, bytes_por_valor<span class="op">=</span><span class="dv">2</span>):          <span class="co"># 2 bytes = float16</span></span>
@@ -1504,7 +1548,7 @@ Modelo de embeddings: qwen3-embedding:0.6b</code></pre>
 <p>El identificador del modelo del curso es <code>gemma4:26b</code>. Si te equivocas, la API no devuelve un modelo parecido, devuelve <code>404 Model not found</code>. Puedes comprobar qué hay en tu cuenta con <code>client.models.list()</code> o <code>curl -H "Authorization: Bearer $LLM_API_KEY" https://llamus.cs.us.es/api/v1/models</code>.</p>
 </div>
 </div>
-<div id="606f20d4" class="cell" data-execution_count="12">
+<div id="c686ab53" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>llm <span class="op">=</span> ChatOpenAI(</span>
@@ -1517,7 +1561,7 @@ Modelo de embeddings: qwen3-embedding:0.6b</code></pre>
 <span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>resp <span class="op">=</span> llm.invoke(<span class="st">"Explica qué es un Transformer en 3 frases"</span>)</span>
 <span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(resp.content)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="efac8f61" class="cell" data-execution_count="13">
+<div id="d534b006" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># También puedes consultar los modelos disponibles</span></span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> requests</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -2401,380 +2445,421 @@ Sennrich, R., Haddow, B., &amp; Birch, A. (2016). <em>Neural machine translation
 <span id="cb26-323"><a href="#cb26-323" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb26-324"><a href="#cb26-324" aria-hidden="true" tabindex="-1"></a>La primera fusión es <span class="in">`(e, s)`</span>, no <span class="in">`(l, o)`</span>: aparece en <span class="in">`newest`</span> (×5) y en <span class="in">`widest`</span> (×3), 8 veces en total, más que cualquier otro par. Las fusiones siguientes construyen <span class="in">`est`</span>, <span class="in">`low`</span> y <span class="in">`new`</span>. Así, <span class="in">`lowest`</span>, una palabra que **no estaba en el corpus**, se codifica como <span class="in">`["low", "est"]`</span>: reutiliza dos piezas que el algoritmo ya había aprendido. En un modelo real el proceso es el mismo, pero con miles de millones de palabras y decenas de miles de fusiones.</span>
 <span id="cb26-325"><a href="#cb26-325" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-326"><a href="#cb26-326" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Comparativa de algoritmos de subword {#sec-comparativa-subword}</span></span>
+<span id="cb26-326"><a href="#cb26-326" aria-hidden="true" tabindex="-1"></a>La figura @fig-bpe hace el mismo recorrido con un corpus de juguete en español:</span>
 <span id="cb26-327"><a href="#cb26-327" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-328"><a href="#cb26-328" aria-hidden="true" tabindex="-1"></a>: Comparativa de algoritmos de subword {#tbl-subword-comparativa}</span>
-<span id="cb26-329"><a href="#cb26-329" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-330"><a href="#cb26-330" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Algoritmo <span class="pp">|</span> Usado por <span class="pp">|</span> Idea clave <span class="pp">|</span></span>
-<span id="cb26-331"><a href="#cb26-331" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb26-332"><a href="#cb26-332" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **BPE** <span class="pp">|</span> GPT-2, GPT-4, Llama 3, Mistral, Qwen <span class="pp">|</span> *Bottom-up*: fusionar pares frecuentes; determinista <span class="pp">|</span></span>
-<span id="cb26-333"><a href="#cb26-333" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Byte-level BPE** <span class="pp">|</span> GPT-2 en adelante <span class="pp">|</span> BPE sobre bytes puros (256 símbolos base); garantiza que cualquier secuencia es representable, sin token "unknown" <span class="pp">|</span></span>
-<span id="cb26-334"><a href="#cb26-334" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **WordPiece** <span class="pp">|</span> BERT, DistilBERT <span class="pp">|</span> Similar a BPE, pero escoge el par que maximiza la verosimilitud del corpus (no la frecuencia) <span class="pp">|</span></span>
-<span id="cb26-335"><a href="#cb26-335" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Unigram LM** <span class="pp">|</span> SentencePiece (T5, XLNet) <span class="pp">|</span> *Top-down*: empieza con un vocabulario grande y lo recorta eliminando los tokens con menor contribución marginal a la verosimilitud <span class="pp">|</span></span>
-<span id="cb26-336"><a href="#cb26-336" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-337"><a href="#cb26-337" aria-hidden="true" tabindex="-1"></a>**¿Por qué importa la elección?**</span>
-<span id="cb26-338"><a href="#cb26-338" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-339"><a href="#cb26-339" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Multilingüismo** — Byte-level BPE y SentencePiece manejan bien vocabularios multilingües porque no asumen pre-tokenización por espacios.</span>
-<span id="cb26-340"><a href="#cb26-340" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Tamaño del vocabulario** — un vocabulario más grande (128K vs 32K) reduce la longitud media de secuencia, pero aumenta el tamaño de la tabla de embeddings y la última capa (output projection).</span>
-<span id="cb26-341"><a href="#cb26-341" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Robustez a erratas** — Byte-level BPE no genera nunca tokens "unknown"; cualquier carácter extraño se representa como un byte.</span>
+<span id="cb26-328"><a href="#cb26-328" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>las fusiones van construyendo «qu», «que», «oque» y, al final, «bloque» y «parque»;</span>
+<span id="cb26-329"><a href="#cb26-329" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>después, «bloqueo», que no estaba en el corpus, se codifica como «bloque» + «o»;</span>
+<span id="cb26-330"><a href="#cb26-330" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>el tokenizador real de Qwen2.5 parte esa palabra igual;</span>
+<span id="cb26-331"><a href="#cb26-331" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>y una frase cuesta 12 tokens en inglés y 15 en español, con la misma diferencia que el Experimento 2.</span>
+<span id="cb26-332"><a href="#cb26-332" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-333"><a href="#cb26-333" aria-hidden="true" tabindex="-1"></a>::: {#fig-bpe}</span>
+<span id="cb26-334"><a href="#cb26-334" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb26-335"><a href="#cb26-335" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb26-336"><a href="#cb26-336" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/01b-bpe.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb26-337"><a href="#cb26-337" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb26-338"><a href="#cb26-338" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb26-339"><a href="#cb26-339" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-340"><a href="#cb26-340" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-341"><a href="#cb26-341" aria-hidden="true" tabindex="-1"></a>Tokenización BPE: caracteres, palabras y subwords; ocho fusiones sobre un corpus de juguete en español; palabras nuevas troceadas con las reglas aprendidas; y el tokenizador real de Qwen2.5 con la misma frase en inglés y en español. Fusiones y recuentos calculados con <span class="in">`scripts/build_bpe_anim_data.py`</span>.</span>
 <span id="cb26-342"><a href="#cb26-342" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-343"><a href="#cb26-343" aria-hidden="true" tabindex="-1"></a><span class="fu">### Ventana de contexto {#sec-ventana-contexto}</span></span>
+<span id="cb26-343"><a href="#cb26-343" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb26-344"><a href="#cb26-344" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-345"><a href="#cb26-345" aria-hidden="true" tabindex="-1"></a>La ventana de contexto es el número máximo de tokens que el modelo puede procesar en una sola pasada. Limitaciones prácticas:</span>
-<span id="cb26-346"><a href="#cb26-346" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Memoria:** la atención es O(n²) en memoria (sin optimizaciones)</span>
-<span id="cb26-347"><a href="#cb26-347" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos tempranos:** GPT-2 (1024), GPT-3 (2048), GPT-4 (8192)</span>
-<span id="cb26-348"><a href="#cb26-348" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos recientes** (cifras orientativas; cambian entre versiones): Llama 3 (8K) y Llama 3.1 (128K), Qwen 3.6 (128K), DeepSeek R1 (128K), algunos modelos Gemini (hasta 1M de tokens). Consulta siempre la ficha técnica del modelo que vayas a usar.</span>
-<span id="cb26-349"><a href="#cb26-349" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-350"><a href="#cb26-350" aria-hidden="true" tabindex="-1"></a>Técnicas de extensión: RoPE (Rotary Position Embedding), ALiBi, windowing y atención dispersa.</span>
-<span id="cb26-351"><a href="#cb26-351" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-352"><a href="#cb26-352" aria-hidden="true" tabindex="-1"></a>Una ventana grande no es una ventana útil: cada token de más cuesta dinero y memoria (ver <span class="co">[</span><span class="ot">Tokens, dinero y memoria</span><span class="co">](#sec-tokens-coste-memoria)</span>) y, en la práctica, los modelos aprovechan peor la información que queda en mitad de un contexto muy largo.</span>
-<span id="cb26-353"><a href="#cb26-353" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-354"><a href="#cb26-354" aria-hidden="true" tabindex="-1"></a><span class="fu">### Parámetros de inferencia {#sec-parametros-inferencia}</span></span>
+<span id="cb26-345"><a href="#cb26-345" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Comparativa de algoritmos de subword {#sec-comparativa-subword}</span></span>
+<span id="cb26-346"><a href="#cb26-346" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-347"><a href="#cb26-347" aria-hidden="true" tabindex="-1"></a>: Comparativa de algoritmos de subword {#tbl-subword-comparativa}</span>
+<span id="cb26-348"><a href="#cb26-348" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-349"><a href="#cb26-349" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Algoritmo <span class="pp">|</span> Usado por <span class="pp">|</span> Idea clave <span class="pp">|</span></span>
+<span id="cb26-350"><a href="#cb26-350" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb26-351"><a href="#cb26-351" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **BPE** <span class="pp">|</span> GPT-2, GPT-4, Llama 3, Mistral, Qwen <span class="pp">|</span> *Bottom-up*: fusionar pares frecuentes; determinista <span class="pp">|</span></span>
+<span id="cb26-352"><a href="#cb26-352" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Byte-level BPE** <span class="pp">|</span> GPT-2 en adelante <span class="pp">|</span> BPE sobre bytes puros (256 símbolos base); garantiza que cualquier secuencia es representable, sin token "unknown" <span class="pp">|</span></span>
+<span id="cb26-353"><a href="#cb26-353" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **WordPiece** <span class="pp">|</span> BERT, DistilBERT <span class="pp">|</span> Similar a BPE, pero escoge el par que maximiza la verosimilitud del corpus (no la frecuencia) <span class="pp">|</span></span>
+<span id="cb26-354"><a href="#cb26-354" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Unigram LM** <span class="pp">|</span> SentencePiece (T5, XLNet) <span class="pp">|</span> *Top-down*: empieza con un vocabulario grande y lo recorta eliminando los tokens con menor contribución marginal a la verosimilitud <span class="pp">|</span></span>
 <span id="cb26-355"><a href="#cb26-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-356"><a href="#cb26-356" aria-hidden="true" tabindex="-1"></a>Controlan cómo el modelo selecciona el siguiente token entre las probabilidades de salida.</span>
+<span id="cb26-356"><a href="#cb26-356" aria-hidden="true" tabindex="-1"></a>**¿Por qué importa la elección?**</span>
 <span id="cb26-357"><a href="#cb26-357" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-358"><a href="#cb26-358" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **Demo interactiva:** </span><span class="co">[</span><span class="ot">temperatura y muestreo</span><span class="co">](../demos/temperatura.qmd)</span><span class="at">. Genera la siguiente palabra diez veces, sube la temperatura y comprueba cuándo el modelo pasa de repetitivo a caótico.</span></span>
-<span id="cb26-359"><a href="#cb26-359" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-360"><a href="#cb26-360" aria-hidden="true" tabindex="-1"></a>::: {#fig-parametros-inferencia}</span>
-<span id="cb26-363"><a href="#cb26-363" aria-hidden="true" tabindex="-1"></a><span class="in">```{mermaid}</span></span>
-<span id="cb26-364"><a href="#cb26-364" aria-hidden="true" tabindex="-1"></a>graph LR</span>
-<span id="cb26-365"><a href="#cb26-365" aria-hidden="true" tabindex="-1"></a>    A[Logits del modelo] --&gt; B[Softmax]</span>
-<span id="cb26-366"><a href="#cb26-366" aria-hidden="true" tabindex="-1"></a>    B --&gt; C[Distribución de probabilidad]</span>
-<span id="cb26-367"><a href="#cb26-367" aria-hidden="true" tabindex="-1"></a>    C --&gt; D{Temperatura}</span>
-<span id="cb26-368"><a href="#cb26-368" aria-hidden="true" tabindex="-1"></a>    D --&gt;|T → <span class="dv">0</span>| E[Token más probable&lt;br/&gt;Determinista]</span>
-<span id="cb26-369"><a href="#cb26-369" aria-hidden="true" tabindex="-1"></a>    D --&gt;|T = <span class="fl">1.0</span>| F[Muestreo normal]</span>
-<span id="cb26-370"><a href="#cb26-370" aria-hidden="true" tabindex="-1"></a>    D --&gt;|T → ∞| G[Distribución uniforme&lt;br/&gt;Aleatorio]</span>
-<span id="cb26-371"><a href="#cb26-371" aria-hidden="true" tabindex="-1"></a>    E --&gt; H[Top<span class="ot">-p</span> <span class="ot">/ Top-k&lt;br/</span>&gt;filtrado opcional]</span>
-<span id="cb26-372"><a href="#cb26-372" aria-hidden="true" tabindex="-1"></a>    F --&gt; H</span>
-<span id="cb26-373"><a href="#cb26-373" aria-hidden="true" tabindex="-1"></a>    G --&gt; H</span>
-<span id="cb26-374"><a href="#cb26-374" aria-hidden="true" tabindex="-1"></a>    H --&gt; I[Token seleccionado]</span>
-<span id="cb26-375"><a href="#cb26-375" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-376"><a href="#cb26-376" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-377"><a href="#cb26-377" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-380"><a href="#cb26-380" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb26-381"><a href="#cb26-381" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb26-382"><a href="#cb26-382" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
-<span id="cb26-383"><a href="#cb26-383" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb26-384"><a href="#cb26-384" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-385"><a href="#cb26-385" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
-<span id="cb26-386"><a href="#cb26-386" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-387"><a href="#cb26-387" aria-hidden="true" tabindex="-1"></a><span class="co"># Usamos la API unificada de la Universidad de Sevilla (Llamus)</span></span>
-<span id="cb26-388"><a href="#cb26-388" aria-hidden="true" tabindex="-1"></a><span class="co"># No necesita GPU — solo una API key que obtendrás en la asignatura</span></span>
-<span id="cb26-389"><a href="#cb26-389" aria-hidden="true" tabindex="-1"></a>llm <span class="op">=</span> ChatOpenAI(</span>
-<span id="cb26-390"><a href="#cb26-390" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>os.getenv(<span class="st">"LLM_MODEL"</span>, <span class="st">"gemma4:26b"</span>),</span>
-<span id="cb26-391"><a href="#cb26-391" aria-hidden="true" tabindex="-1"></a>    max_tokens<span class="op">=</span><span class="dv">2048</span>,</span>
-<span id="cb26-392"><a href="#cb26-392" aria-hidden="true" tabindex="-1"></a>    base_url<span class="op">=</span>os.getenv(<span class="st">"LLM_URL"</span>, <span class="st">"https://llamus.cs.us.es/api/v1"</span>),</span>
-<span id="cb26-393"><a href="#cb26-393" aria-hidden="true" tabindex="-1"></a>    api_key<span class="op">=</span>os.getenv(<span class="st">"LLM_API_KEY"</span>, <span class="st">"&lt;API_KEY&gt;"</span>)</span>
-<span id="cb26-394"><a href="#cb26-394" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-395"><a href="#cb26-395" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-396"><a href="#cb26-396" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> temp <span class="kw">in</span> [<span class="fl">0.1</span>, <span class="fl">0.7</span>, <span class="fl">1.5</span>]:</span>
-<span id="cb26-397"><a href="#cb26-397" aria-hidden="true" tabindex="-1"></a>    llm.temperature <span class="op">=</span> temp</span>
-<span id="cb26-398"><a href="#cb26-398" aria-hidden="true" tabindex="-1"></a>    resp <span class="op">=</span> llm.invoke(<span class="st">"El futuro de la inteligencia artificial"</span>)</span>
-<span id="cb26-399"><a href="#cb26-399" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Temperatura </span><span class="sc">{</span>temp<span class="sc">:.1f}</span><span class="ss">: </span><span class="sc">{</span>resp<span class="sc">.</span>content[:<span class="dv">100</span>]<span class="sc">}</span><span class="ss">..."</span>)</span>
-<span id="cb26-400"><a href="#cb26-400" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>()</span>
-<span id="cb26-401"><a href="#cb26-401" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-402"><a href="#cb26-402" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-403"><a href="#cb26-403" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-404"><a href="#cb26-404" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-405"><a href="#cb26-405" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-408"><a href="#cb26-408" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb26-409"><a href="#cb26-409" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb26-410"><a href="#cb26-410" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
-<span id="cb26-411"><a href="#cb26-411" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
-<span id="cb26-412"><a href="#cb26-412" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-413"><a href="#cb26-413" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModelForCausalLM</span>
-<span id="cb26-414"><a href="#cb26-414" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
-<span id="cb26-415"><a href="#cb26-415" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb26-416"><a href="#cb26-416" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb26-417"><a href="#cb26-417" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-418"><a href="#cb26-418" aria-hidden="true" tabindex="-1"></a>MODEL <span class="op">=</span> <span class="st">"distilgpt2"</span></span>
-<span id="cb26-419"><a href="#cb26-419" aria-hidden="true" tabindex="-1"></a>tokenizer <span class="op">=</span> AutoTokenizer.from_pretrained(MODEL)</span>
-<span id="cb26-420"><a href="#cb26-420" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModelForCausalLM.from_pretrained(MODEL)</span>
-<span id="cb26-421"><a href="#cb26-421" aria-hidden="true" tabindex="-1"></a>model.<span class="bu">eval</span>()</span>
-<span id="cb26-422"><a href="#cb26-422" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-423"><a href="#cb26-423" aria-hidden="true" tabindex="-1"></a>prompt <span class="op">=</span> <span class="st">"The future of artificial intelligence is"</span></span>
-<span id="cb26-424"><a href="#cb26-424" aria-hidden="true" tabindex="-1"></a>inputs <span class="op">=</span> tokenizer(prompt, return_tensors<span class="op">=</span><span class="st">"pt"</span>)</span>
-<span id="cb26-425"><a href="#cb26-425" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.no_grad():</span>
-<span id="cb26-426"><a href="#cb26-426" aria-hidden="true" tabindex="-1"></a>    logits <span class="op">=</span> model(<span class="op">**</span>inputs).logits[<span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>, :]</span>
+<span id="cb26-358"><a href="#cb26-358" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Multilingüismo** — Byte-level BPE y SentencePiece manejan bien vocabularios multilingües porque no asumen pre-tokenización por espacios.</span>
+<span id="cb26-359"><a href="#cb26-359" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Tamaño del vocabulario** — un vocabulario más grande (128K vs 32K) reduce la longitud media de secuencia, pero aumenta el tamaño de la tabla de embeddings y la última capa (output projection).</span>
+<span id="cb26-360"><a href="#cb26-360" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Robustez a erratas** — Byte-level BPE no genera nunca tokens "unknown"; cualquier carácter extraño se representa como un byte.</span>
+<span id="cb26-361"><a href="#cb26-361" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-362"><a href="#cb26-362" aria-hidden="true" tabindex="-1"></a><span class="fu">### Ventana de contexto {#sec-ventana-contexto}</span></span>
+<span id="cb26-363"><a href="#cb26-363" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-364"><a href="#cb26-364" aria-hidden="true" tabindex="-1"></a>La ventana de contexto es el número máximo de tokens que el modelo puede procesar en una sola pasada. Limitaciones prácticas:</span>
+<span id="cb26-365"><a href="#cb26-365" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Memoria:** la atención es O(n²) en memoria (sin optimizaciones)</span>
+<span id="cb26-366"><a href="#cb26-366" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos tempranos:** GPT-2 (1024), GPT-3 (2048), GPT-4 (8192)</span>
+<span id="cb26-367"><a href="#cb26-367" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos recientes** (cifras orientativas; cambian entre versiones): Llama 3 (8K) y Llama 3.1 (128K), Qwen 3.6 (128K), DeepSeek R1 (128K), algunos modelos Gemini (hasta 1M de tokens). Consulta siempre la ficha técnica del modelo que vayas a usar.</span>
+<span id="cb26-368"><a href="#cb26-368" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-369"><a href="#cb26-369" aria-hidden="true" tabindex="-1"></a>Técnicas de extensión: RoPE (Rotary Position Embedding), ALiBi, windowing y atención dispersa.</span>
+<span id="cb26-370"><a href="#cb26-370" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-371"><a href="#cb26-371" aria-hidden="true" tabindex="-1"></a>Una ventana grande no es una ventana útil: cada token de más cuesta dinero y memoria (ver <span class="co">[</span><span class="ot">Tokens, dinero y memoria</span><span class="co">](#sec-tokens-coste-memoria)</span>) y, en la práctica, los modelos aprovechan peor la información que queda en mitad de un contexto muy largo.</span>
+<span id="cb26-372"><a href="#cb26-372" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-373"><a href="#cb26-373" aria-hidden="true" tabindex="-1"></a><span class="fu">### Generación token a token {#sec-generacion-autorregresiva}</span></span>
+<span id="cb26-374"><a href="#cb26-374" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-375"><a href="#cb26-375" aria-hidden="true" tabindex="-1"></a>Un LLM no escribe la respuesta de golpe. En cada pasada lee toda la secuencia, calcula una probabilidad para cada token del vocabulario y se elige uno. Ese token se añade al final y la secuencia, ahora un token más larga, vuelve a entrar en el modelo. El bucle se repite hasta que sale un token especial de fin (<span class="in">`&lt;eos&gt;`</span>) o se alcanza el límite de <span class="in">`max_tokens`</span>. Es la consecuencia directa de la máscara causal que vimos en <span class="co">[</span><span class="ot">01a</span><span class="co">](01a-transformer.qmd#sec-entrenamiento-inferencia)</span>: si cada posición solo puede mirar hacia atrás, el texto se construye de izquierda a derecha.</span>
+<span id="cb26-376"><a href="#cb26-376" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-377"><a href="#cb26-377" aria-hidden="true" tabindex="-1"></a>La figura @fig-generacion-autorregresiva muestra tres consecuencias prácticas:</span>
+<span id="cb26-378"><a href="#cb26-378" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-379"><a href="#cb26-379" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Generar es más lento que leer.** El prompt se procesa entero en una sola pasada (*prefill*), pero cada token de la respuesta necesita su propia pasada (*decode*).</span>
+<span id="cb26-380"><a href="#cb26-380" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**La caché KV evita repetir trabajo.** Las claves y valores de los tokens anteriores se guardan y solo se calculan los del token nuevo. A cambio, ocupa memoria de GPU (ver <span class="co">[</span><span class="ot">Tokens, dinero y memoria</span><span class="co">](#sec-tokens-coste-memoria)</span>).</span>
+<span id="cb26-381"><a href="#cb26-381" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lo escrito no se borra.** Si al muestrear sale un token poco probable, el modelo continúa a partir de él con total fluidez. Una probabilidad alta en los tokens siguientes indica coherencia con lo anterior, no que el contenido sea verdad.</span>
+<span id="cb26-382"><a href="#cb26-382" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-383"><a href="#cb26-383" aria-hidden="true" tabindex="-1"></a>::: {#fig-generacion-autorregresiva}</span>
+<span id="cb26-384"><a href="#cb26-384" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb26-385"><a href="#cb26-385" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb26-386"><a href="#cb26-386" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/01b-generacion-autorregresiva.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb26-387"><a href="#cb26-387" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb26-388"><a href="#cb26-388" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb26-389"><a href="#cb26-389" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-390"><a href="#cb26-390" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-391"><a href="#cb26-391" aria-hidden="true" tabindex="-1"></a>Generación autorregresiva: el bucle de pasadas hasta <span class="in">`&lt;eos&gt;`</span>, la caché KV (*prefill* y *decode*) y cómo un token poco probable elegido al muestrear arrastra el resto de la respuesta. Probabilidades ilustrativas, no salidas de un modelo real.</span>
+<span id="cb26-392"><a href="#cb26-392" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-393"><a href="#cb26-393" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-394"><a href="#cb26-394" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-395"><a href="#cb26-395" aria-hidden="true" tabindex="-1"></a><span class="fu">### Parámetros de inferencia {#sec-parametros-inferencia}</span></span>
+<span id="cb26-396"><a href="#cb26-396" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-397"><a href="#cb26-397" aria-hidden="true" tabindex="-1"></a>Controlan cómo el modelo selecciona el siguiente token entre las probabilidades de salida.</span>
+<span id="cb26-398"><a href="#cb26-398" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-399"><a href="#cb26-399" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **Demo interactiva:** </span><span class="co">[</span><span class="ot">temperatura y muestreo</span><span class="co">](../demos/temperatura.qmd)</span><span class="at">. Genera la siguiente palabra diez veces, sube la temperatura y comprueba cuándo el modelo pasa de repetitivo a caótico.</span></span>
+<span id="cb26-400"><a href="#cb26-400" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-401"><a href="#cb26-401" aria-hidden="true" tabindex="-1"></a>::: {#fig-parametros-inferencia}</span>
+<span id="cb26-404"><a href="#cb26-404" aria-hidden="true" tabindex="-1"></a><span class="in">```{mermaid}</span></span>
+<span id="cb26-405"><a href="#cb26-405" aria-hidden="true" tabindex="-1"></a>graph LR</span>
+<span id="cb26-406"><a href="#cb26-406" aria-hidden="true" tabindex="-1"></a>    A[Logits del modelo] --&gt; B[Softmax]</span>
+<span id="cb26-407"><a href="#cb26-407" aria-hidden="true" tabindex="-1"></a>    B --&gt; C[Distribución de probabilidad]</span>
+<span id="cb26-408"><a href="#cb26-408" aria-hidden="true" tabindex="-1"></a>    C --&gt; D{Temperatura}</span>
+<span id="cb26-409"><a href="#cb26-409" aria-hidden="true" tabindex="-1"></a>    D --&gt;|T → <span class="dv">0</span>| E[Token más probable&lt;br/&gt;Determinista]</span>
+<span id="cb26-410"><a href="#cb26-410" aria-hidden="true" tabindex="-1"></a>    D --&gt;|T = <span class="fl">1.0</span>| F[Muestreo normal]</span>
+<span id="cb26-411"><a href="#cb26-411" aria-hidden="true" tabindex="-1"></a>    D --&gt;|T → ∞| G[Distribución uniforme&lt;br/&gt;Aleatorio]</span>
+<span id="cb26-412"><a href="#cb26-412" aria-hidden="true" tabindex="-1"></a>    E --&gt; H[Top<span class="ot">-p</span> <span class="ot">/ Top-k&lt;br/</span>&gt;filtrado opcional]</span>
+<span id="cb26-413"><a href="#cb26-413" aria-hidden="true" tabindex="-1"></a>    F --&gt; H</span>
+<span id="cb26-414"><a href="#cb26-414" aria-hidden="true" tabindex="-1"></a>    G --&gt; H</span>
+<span id="cb26-415"><a href="#cb26-415" aria-hidden="true" tabindex="-1"></a>    H --&gt; I[Token seleccionado]</span>
+<span id="cb26-416"><a href="#cb26-416" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-417"><a href="#cb26-417" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-418"><a href="#cb26-418" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-421"><a href="#cb26-421" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb26-422"><a href="#cb26-422" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb26-423"><a href="#cb26-423" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb26-424"><a href="#cb26-424" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
+<span id="cb26-425"><a href="#cb26-425" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-426"><a href="#cb26-426" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
 <span id="cb26-427"><a href="#cb26-427" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-428"><a href="#cb26-428" aria-hidden="true" tabindex="-1"></a>top_logits, top_ids <span class="op">=</span> torch.topk(logits, <span class="dv">10</span>)</span>
-<span id="cb26-429"><a href="#cb26-429" aria-hidden="true" tabindex="-1"></a>tokens <span class="op">=</span> [tokenizer.decode([i]) <span class="cf">for</span> i <span class="kw">in</span> top_ids]</span>
-<span id="cb26-430"><a href="#cb26-430" aria-hidden="true" tabindex="-1"></a>logprobs <span class="op">=</span> torch.log_softmax(top_logits, dim<span class="op">=</span><span class="dv">0</span>).numpy()</span>
-<span id="cb26-431"><a href="#cb26-431" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-432"><a href="#cb26-432" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Top-10 tokens y log-probabilidades:"</span>)</span>
-<span id="cb26-433"><a href="#cb26-433" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t, lp <span class="kw">in</span> <span class="bu">zip</span>(tokens, logprobs):</span>
-<span id="cb26-434"><a href="#cb26-434" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>t<span class="sc">!r:20s}</span><span class="ss">  logp = </span><span class="sc">{</span>lp<span class="sc">:7.4f}</span><span class="ss">  p = </span><span class="sc">{</span>np<span class="sc">.</span>exp(lp)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
-<span id="cb26-435"><a href="#cb26-435" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-436"><a href="#cb26-436" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="fl">3.2</span>))</span>
-<span id="cb26-437"><a href="#cb26-437" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, temp <span class="kw">in</span> <span class="bu">enumerate</span>([<span class="fl">0.1</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span>]):</span>
-<span id="cb26-438"><a href="#cb26-438" aria-hidden="true" tabindex="-1"></a>    scaled <span class="op">=</span> logprobs <span class="op">/</span> temp</span>
-<span id="cb26-439"><a href="#cb26-439" aria-hidden="true" tabindex="-1"></a>    scaled <span class="op">-=</span> scaled.<span class="bu">max</span>()</span>
-<span id="cb26-440"><a href="#cb26-440" aria-hidden="true" tabindex="-1"></a>    probs <span class="op">=</span> np.exp(scaled)</span>
-<span id="cb26-441"><a href="#cb26-441" aria-hidden="true" tabindex="-1"></a>    probs <span class="op">/=</span> probs.<span class="bu">sum</span>()</span>
+<span id="cb26-428"><a href="#cb26-428" aria-hidden="true" tabindex="-1"></a><span class="co"># Usamos la API unificada de la Universidad de Sevilla (Llamus)</span></span>
+<span id="cb26-429"><a href="#cb26-429" aria-hidden="true" tabindex="-1"></a><span class="co"># No necesita GPU — solo una API key que obtendrás en la asignatura</span></span>
+<span id="cb26-430"><a href="#cb26-430" aria-hidden="true" tabindex="-1"></a>llm <span class="op">=</span> ChatOpenAI(</span>
+<span id="cb26-431"><a href="#cb26-431" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>os.getenv(<span class="st">"LLM_MODEL"</span>, <span class="st">"gemma4:26b"</span>),</span>
+<span id="cb26-432"><a href="#cb26-432" aria-hidden="true" tabindex="-1"></a>    max_tokens<span class="op">=</span><span class="dv">2048</span>,</span>
+<span id="cb26-433"><a href="#cb26-433" aria-hidden="true" tabindex="-1"></a>    base_url<span class="op">=</span>os.getenv(<span class="st">"LLM_URL"</span>, <span class="st">"https://llamus.cs.us.es/api/v1"</span>),</span>
+<span id="cb26-434"><a href="#cb26-434" aria-hidden="true" tabindex="-1"></a>    api_key<span class="op">=</span>os.getenv(<span class="st">"LLM_API_KEY"</span>, <span class="st">"&lt;API_KEY&gt;"</span>)</span>
+<span id="cb26-435"><a href="#cb26-435" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb26-436"><a href="#cb26-436" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-437"><a href="#cb26-437" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> temp <span class="kw">in</span> [<span class="fl">0.1</span>, <span class="fl">0.7</span>, <span class="fl">1.5</span>]:</span>
+<span id="cb26-438"><a href="#cb26-438" aria-hidden="true" tabindex="-1"></a>    llm.temperature <span class="op">=</span> temp</span>
+<span id="cb26-439"><a href="#cb26-439" aria-hidden="true" tabindex="-1"></a>    resp <span class="op">=</span> llm.invoke(<span class="st">"El futuro de la inteligencia artificial"</span>)</span>
+<span id="cb26-440"><a href="#cb26-440" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"Temperatura </span><span class="sc">{</span>temp<span class="sc">:.1f}</span><span class="ss">: </span><span class="sc">{</span>resp<span class="sc">.</span>content[:<span class="dv">100</span>]<span class="sc">}</span><span class="ss">..."</span>)</span>
+<span id="cb26-441"><a href="#cb26-441" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>()</span>
 <span id="cb26-442"><a href="#cb26-442" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-443"><a href="#cb26-443" aria-hidden="true" tabindex="-1"></a>    axes[i].bar(<span class="bu">range</span>(<span class="bu">len</span>(tokens)), probs)</span>
-<span id="cb26-444"><a href="#cb26-444" aria-hidden="true" tabindex="-1"></a>    axes[i].set_title(<span class="ss">f"Temperatura = </span><span class="sc">{</span>temp<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb26-445"><a href="#cb26-445" aria-hidden="true" tabindex="-1"></a>    axes[i].set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
-<span id="cb26-446"><a href="#cb26-446" aria-hidden="true" tabindex="-1"></a>    axes[i].set_xlabel(<span class="st">"Token"</span>)</span>
-<span id="cb26-447"><a href="#cb26-447" aria-hidden="true" tabindex="-1"></a>    axes[i].set_ylabel(<span class="st">"Probabilidad"</span>)</span>
-<span id="cb26-448"><a href="#cb26-448" aria-hidden="true" tabindex="-1"></a>    axes[i].set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(tokens)))</span>
-<span id="cb26-449"><a href="#cb26-449" aria-hidden="true" tabindex="-1"></a>    axes[i].set_xticklabels(</span>
-<span id="cb26-450"><a href="#cb26-450" aria-hidden="true" tabindex="-1"></a>        [t.replace(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>, <span class="st">"</span><span class="ch">\\</span><span class="st">n"</span>).replace(<span class="st">"</span><span class="ch">\t</span><span class="st">"</span>, <span class="st">"</span><span class="ch">\\</span><span class="st">t"</span>) <span class="cf">for</span> t <span class="kw">in</span> tokens],</span>
-<span id="cb26-451"><a href="#cb26-451" aria-hidden="true" tabindex="-1"></a>        rotation<span class="op">=</span><span class="dv">45</span>, ha<span class="op">=</span><span class="st">"right"</span>, fontsize<span class="op">=</span><span class="dv">8</span>,</span>
-<span id="cb26-452"><a href="#cb26-452" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb26-443"><a href="#cb26-443" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-444"><a href="#cb26-444" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-445"><a href="#cb26-445" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-446"><a href="#cb26-446" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-449"><a href="#cb26-449" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb26-450"><a href="#cb26-450" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb26-451"><a href="#cb26-451" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb26-452"><a href="#cb26-452" aria-hidden="true" tabindex="-1"></a><span class="co">#| code-fold: true</span></span>
 <span id="cb26-453"><a href="#cb26-453" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-454"><a href="#cb26-454" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb26-455"><a href="#cb26-455" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb26-456"><a href="#cb26-456" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-457"><a href="#cb26-457" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-458"><a href="#cb26-458" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
-<span id="cb26-459"><a href="#cb26-459" aria-hidden="true" tabindex="-1"></a><span class="fu">## Parámetros clave en producción</span></span>
-<span id="cb26-460"><a href="#cb26-460" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-461"><a href="#cb26-461" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Temperatura:** controla la creatividad. Baja (0.1-0.3) para tareas factuales, alta (0.7-0.9) para creatividad.</span>
-<span id="cb26-462"><a href="#cb26-462" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Top-p (nucleus sampling):** selecciona del subconjunto de tokens cuya probabilidad acumulada suma p. Típico: 0.9-0.95.</span>
-<span id="cb26-463"><a href="#cb26-463" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Top-k:** limita la selección a los k tokens más probables. Típico: 40-50.</span>
-<span id="cb26-464"><a href="#cb26-464" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Combinación común: temp=0.7, top-p=0.9, top-k=40.</span>
-<span id="cb26-465"><a href="#cb26-465" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-466"><a href="#cb26-466" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-467"><a href="#cb26-467" aria-hidden="true" tabindex="-1"></a><span class="fu">### De modelo base a asistente: base, instruct y razonamiento {#sec-base-instruct}</span></span>
+<span id="cb26-454"><a href="#cb26-454" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModelForCausalLM</span>
+<span id="cb26-455"><a href="#cb26-455" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb26-456"><a href="#cb26-456" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb26-457"><a href="#cb26-457" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb26-458"><a href="#cb26-458" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-459"><a href="#cb26-459" aria-hidden="true" tabindex="-1"></a>MODEL <span class="op">=</span> <span class="st">"distilgpt2"</span></span>
+<span id="cb26-460"><a href="#cb26-460" aria-hidden="true" tabindex="-1"></a>tokenizer <span class="op">=</span> AutoTokenizer.from_pretrained(MODEL)</span>
+<span id="cb26-461"><a href="#cb26-461" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> AutoModelForCausalLM.from_pretrained(MODEL)</span>
+<span id="cb26-462"><a href="#cb26-462" aria-hidden="true" tabindex="-1"></a>model.<span class="bu">eval</span>()</span>
+<span id="cb26-463"><a href="#cb26-463" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-464"><a href="#cb26-464" aria-hidden="true" tabindex="-1"></a>prompt <span class="op">=</span> <span class="st">"The future of artificial intelligence is"</span></span>
+<span id="cb26-465"><a href="#cb26-465" aria-hidden="true" tabindex="-1"></a>inputs <span class="op">=</span> tokenizer(prompt, return_tensors<span class="op">=</span><span class="st">"pt"</span>)</span>
+<span id="cb26-466"><a href="#cb26-466" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.no_grad():</span>
+<span id="cb26-467"><a href="#cb26-467" aria-hidden="true" tabindex="-1"></a>    logits <span class="op">=</span> model(<span class="op">**</span>inputs).logits[<span class="dv">0</span>, <span class="op">-</span><span class="dv">1</span>, :]</span>
 <span id="cb26-468"><a href="#cb26-468" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-469"><a href="#cb26-469" aria-hidden="true" tabindex="-1"></a>El preentrenamiento produce un **modelo base**: alguien que ha leído media internet y sabe continuar cualquier texto. Si le escribes «¿Cuál es la capital de Francia?», puede responder... o seguir con otras diez preguntas de examen, porque eso es lo que suele venir después en los textos que leyó. No sabe que estás esperando una respuesta.</span>
-<span id="cb26-470"><a href="#cb26-470" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-471"><a href="#cb26-471" aria-hidden="true" tabindex="-1"></a>Los modelos que usas a diario pasan por una segunda fase de entrenamiento con ejemplos de conversaciones y con preferencias humanas. El resultado es un modelo **instruct** (o *chat*): sigue instrucciones, respeta la plantilla de roles que vimos antes y se niega a ciertas peticiones. Esa fase se estudia con más detalle en <span class="co">[</span><span class="ot">Del estado oculto a la salida</span><span class="co">](../bloque3/03c-previo-cabezas.qmd)</span> (Bloque 3).</span>
+<span id="cb26-469"><a href="#cb26-469" aria-hidden="true" tabindex="-1"></a>top_logits, top_ids <span class="op">=</span> torch.topk(logits, <span class="dv">10</span>)</span>
+<span id="cb26-470"><a href="#cb26-470" aria-hidden="true" tabindex="-1"></a>tokens <span class="op">=</span> [tokenizer.decode([i]) <span class="cf">for</span> i <span class="kw">in</span> top_ids]</span>
+<span id="cb26-471"><a href="#cb26-471" aria-hidden="true" tabindex="-1"></a>logprobs <span class="op">=</span> torch.log_softmax(top_logits, dim<span class="op">=</span><span class="dv">0</span>).numpy()</span>
 <span id="cb26-472"><a href="#cb26-472" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-473"><a href="#cb26-473" aria-hidden="true" tabindex="-1"></a>Hay una tercera familia, los **modelos de razonamiento**. Antes de contestar generan una larga cadena de tokens «pensando», y esos tokens también se pagan y también ocupan contexto.</span>
-<span id="cb26-474"><a href="#cb26-474" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-475"><a href="#cb26-475" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tipo <span class="pp">|</span> Qué hace bien <span class="pp">|</span> Cuándo conviene <span class="pp">|</span> Coste típico <span class="pp">|</span></span>
-<span id="cb26-476"><a href="#cb26-476" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb26-477"><a href="#cb26-477" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Base** <span class="pp">|</span> Continuar texto, ser punto de partida para fine-tuning <span class="pp">|</span> Investigación, fine-tuning propio <span class="pp">|</span> Bajo <span class="pp">|</span></span>
-<span id="cb26-478"><a href="#cb26-478" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Instruct / chat** <span class="pp">|</span> Seguir instrucciones, conversar, usar herramientas <span class="pp">|</span> La mayoría de aplicaciones, incluidos RAG y agentes <span class="pp">|</span> Medio <span class="pp">|</span></span>
-<span id="cb26-479"><a href="#cb26-479" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Razonamiento** <span class="pp">|</span> Problemas de varios pasos (cálculo, código, planificación) <span class="pp">|</span> Tareas difíciles donde la precisión pesa más que la latencia <span class="pp">|</span> Alto: muchos tokens de salida <span class="pp">|</span></span>
-<span id="cb26-480"><a href="#cb26-480" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-481"><a href="#cb26-481" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb26-482"><a href="#cb26-482" aria-hidden="true" tabindex="-1"></a><span class="fu">## Por qué un LLM «se inventa» cosas</span></span>
+<span id="cb26-473"><a href="#cb26-473" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Top-10 tokens y log-probabilidades:"</span>)</span>
+<span id="cb26-474"><a href="#cb26-474" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t, lp <span class="kw">in</span> <span class="bu">zip</span>(tokens, logprobs):</span>
+<span id="cb26-475"><a href="#cb26-475" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  </span><span class="sc">{</span>t<span class="sc">!r:20s}</span><span class="ss">  logp = </span><span class="sc">{</span>lp<span class="sc">:7.4f}</span><span class="ss">  p = </span><span class="sc">{</span>np<span class="sc">.</span>exp(lp)<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb26-476"><a href="#cb26-476" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-477"><a href="#cb26-477" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">14</span>, <span class="fl">3.2</span>))</span>
+<span id="cb26-478"><a href="#cb26-478" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i, temp <span class="kw">in</span> <span class="bu">enumerate</span>([<span class="fl">0.1</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span>]):</span>
+<span id="cb26-479"><a href="#cb26-479" aria-hidden="true" tabindex="-1"></a>    scaled <span class="op">=</span> logprobs <span class="op">/</span> temp</span>
+<span id="cb26-480"><a href="#cb26-480" aria-hidden="true" tabindex="-1"></a>    scaled <span class="op">-=</span> scaled.<span class="bu">max</span>()</span>
+<span id="cb26-481"><a href="#cb26-481" aria-hidden="true" tabindex="-1"></a>    probs <span class="op">=</span> np.exp(scaled)</span>
+<span id="cb26-482"><a href="#cb26-482" aria-hidden="true" tabindex="-1"></a>    probs <span class="op">/=</span> probs.<span class="bu">sum</span>()</span>
 <span id="cb26-483"><a href="#cb26-483" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-484"><a href="#cb26-484" aria-hidden="true" tabindex="-1"></a>El modelo se entrena para producir la continuación **más plausible**, no la más verdadera. Cuando no sabe algo, no tiene un mecanismo interno que le avise: sigue generando texto verosímil. Los modelos instruct reducen el problema, pero no lo eliminan. Por eso en el módulo verás técnicas para anclar las respuestas en documentos reales (RAG, Bloque 3) y para medir las alucinaciones (<span class="co">[</span><span class="ot">Bloque 4</span><span class="co">](../bloque4/04b-alucinaciones.qmd)</span>).</span>
-<span id="cb26-485"><a href="#cb26-485" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-486"><a href="#cb26-486" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-487"><a href="#cb26-487" aria-hidden="true" tabindex="-1"></a><span class="fu">### Un LLM no es determinista, ni siquiera con temperatura 0 {#sec-determinismo}</span></span>
-<span id="cb26-488"><a href="#cb26-488" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-489"><a href="#cb26-489" aria-hidden="true" tabindex="-1"></a>Con temperatura 0 el modelo elige siempre el token más probable, así que cabría esperar la misma respuesta en cada ejecución. En la práctica **puede variar** de una llamada a otra, porque:</span>
-<span id="cb26-490"><a href="#cb26-490" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-491"><a href="#cb26-491" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Las operaciones en coma flotante sobre GPU no siempre se ejecutan en el mismo orden, y sumar en distinto orden da resultados ligeramente distintos. Si dos tokens tienen una probabilidad casi idéntica, un cambio minúsculo basta para que gane el otro.</span>
-<span id="cb26-492"><a href="#cb26-492" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Los servidores agrupan peticiones de varios usuarios, y cómo se agrupan puede cambiar el cálculo.</span>
-<span id="cb26-493"><a href="#cb26-493" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Algunos modelos (los de tipo *mixture of experts*) enrutan cada token a expertos distintos según el lote.</span>
+<span id="cb26-484"><a href="#cb26-484" aria-hidden="true" tabindex="-1"></a>    axes[i].bar(<span class="bu">range</span>(<span class="bu">len</span>(tokens)), probs)</span>
+<span id="cb26-485"><a href="#cb26-485" aria-hidden="true" tabindex="-1"></a>    axes[i].set_title(<span class="ss">f"Temperatura = </span><span class="sc">{</span>temp<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb26-486"><a href="#cb26-486" aria-hidden="true" tabindex="-1"></a>    axes[i].set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb26-487"><a href="#cb26-487" aria-hidden="true" tabindex="-1"></a>    axes[i].set_xlabel(<span class="st">"Token"</span>)</span>
+<span id="cb26-488"><a href="#cb26-488" aria-hidden="true" tabindex="-1"></a>    axes[i].set_ylabel(<span class="st">"Probabilidad"</span>)</span>
+<span id="cb26-489"><a href="#cb26-489" aria-hidden="true" tabindex="-1"></a>    axes[i].set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(tokens)))</span>
+<span id="cb26-490"><a href="#cb26-490" aria-hidden="true" tabindex="-1"></a>    axes[i].set_xticklabels(</span>
+<span id="cb26-491"><a href="#cb26-491" aria-hidden="true" tabindex="-1"></a>        [t.replace(<span class="st">"</span><span class="ch">\n</span><span class="st">"</span>, <span class="st">"</span><span class="ch">\\</span><span class="st">n"</span>).replace(<span class="st">"</span><span class="ch">\t</span><span class="st">"</span>, <span class="st">"</span><span class="ch">\\</span><span class="st">t"</span>) <span class="cf">for</span> t <span class="kw">in</span> tokens],</span>
+<span id="cb26-492"><a href="#cb26-492" aria-hidden="true" tabindex="-1"></a>        rotation<span class="op">=</span><span class="dv">45</span>, ha<span class="op">=</span><span class="st">"right"</span>, fontsize<span class="op">=</span><span class="dv">8</span>,</span>
+<span id="cb26-493"><a href="#cb26-493" aria-hidden="true" tabindex="-1"></a>    )</span>
 <span id="cb26-494"><a href="#cb26-494" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-495"><a href="#cb26-495" aria-hidden="true" tabindex="-1"></a>Consecuencia práctica: si tu aplicación necesita resultados reproducibles, **no te bases en que el modelo repita palabra por palabra**. Valida la salida (por ejemplo, con un esquema JSON), guarda la respuesta que usaste y, al evaluar, repite la medición varias veces.</span>
-<span id="cb26-496"><a href="#cb26-496" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-497"><a href="#cb26-497" aria-hidden="true" tabindex="-1"></a><span class="fu">### Tokens, dinero y memoria {#sec-tokens-coste-memoria}</span></span>
+<span id="cb26-495"><a href="#cb26-495" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb26-496"><a href="#cb26-496" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb26-497"><a href="#cb26-497" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb26-498"><a href="#cb26-498" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-499"><a href="#cb26-499" aria-hidden="true" tabindex="-1"></a>Los tokens son la unidad de cobro y también la de memoria. Veamos las dos cuentas.</span>
-<span id="cb26-500"><a href="#cb26-500" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-501"><a href="#cb26-501" aria-hidden="true" tabindex="-1"></a>**Cuánto cuesta.** Las APIs cobran aparte los tokens de entrada (el prompt) y los de salida (la respuesta), normalmente por millón de tokens, y la salida suele costar varias veces más que la entrada. El siguiente cálculo usa **precios inventados**; sustitúyelos por los de tu proveedor.</span>
-<span id="cb26-502"><a href="#cb26-502" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-505"><a href="#cb26-505" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb26-506"><a href="#cb26-506" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb26-507"><a href="#cb26-507" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb26-508"><a href="#cb26-508" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-509"><a href="#cb26-509" aria-hidden="true" tabindex="-1"></a><span class="co"># Precios ILUSTRATIVOS (euros por millón de tokens): cámbialos por los de tu proveedor</span></span>
-<span id="cb26-510"><a href="#cb26-510" aria-hidden="true" tabindex="-1"></a>PRECIO_ENTRADA <span class="op">=</span> <span class="fl">0.50</span></span>
-<span id="cb26-511"><a href="#cb26-511" aria-hidden="true" tabindex="-1"></a>PRECIO_SALIDA <span class="op">=</span> <span class="fl">2.00</span></span>
-<span id="cb26-512"><a href="#cb26-512" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-513"><a href="#cb26-513" aria-hidden="true" tabindex="-1"></a>tokens_entrada <span class="op">=</span> <span class="dv">2_000</span>      <span class="co"># un prompt con instrucciones + contexto recuperado</span></span>
-<span id="cb26-514"><a href="#cb26-514" aria-hidden="true" tabindex="-1"></a>tokens_salida <span class="op">=</span> <span class="dv">500</span>         <span class="co"># la respuesta</span></span>
-<span id="cb26-515"><a href="#cb26-515" aria-hidden="true" tabindex="-1"></a>peticiones_dia <span class="op">=</span> <span class="dv">10_000</span></span>
-<span id="cb26-516"><a href="#cb26-516" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-517"><a href="#cb26-517" aria-hidden="true" tabindex="-1"></a>coste_peticion <span class="op">=</span> (tokens_entrada <span class="op">*</span> PRECIO_ENTRADA <span class="op">+</span> tokens_salida <span class="op">*</span> PRECIO_SALIDA) <span class="op">/</span> <span class="dv">1_000_000</span></span>
-<span id="cb26-518"><a href="#cb26-518" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Coste por petición: </span><span class="sc">{</span>coste_peticion <span class="op">*</span> <span class="dv">1000</span><span class="sc">:.2f}</span><span class="ss"> milésimas de euro"</span>)</span>
-<span id="cb26-519"><a href="#cb26-519" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Coste mensual (</span><span class="sc">{</span>peticiones_dia<span class="sc">:,}</span><span class="ss"> peticiones/día): </span><span class="sc">{</span>coste_peticion <span class="op">*</span> peticiones_dia <span class="op">*</span> <span class="dv">30</span><span class="sc">:,.0f}</span><span class="ss"> €"</span>)</span>
-<span id="cb26-520"><a href="#cb26-520" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-521"><a href="#cb26-521" aria-hidden="true" tabindex="-1"></a><span class="co"># ¿Qué pasa si el contexto recuperado se duplica?</span></span>
-<span id="cb26-522"><a href="#cb26-522" aria-hidden="true" tabindex="-1"></a>coste_doble <span class="op">=</span> ((tokens_entrada <span class="op">*</span> <span class="dv">2</span>) <span class="op">*</span> PRECIO_ENTRADA <span class="op">+</span> tokens_salida <span class="op">*</span> PRECIO_SALIDA) <span class="op">/</span> <span class="dv">1_000_000</span></span>
-<span id="cb26-523"><a href="#cb26-523" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Duplicando el contexto: </span><span class="sc">{</span>coste_doble <span class="op">*</span> peticiones_dia <span class="op">*</span> <span class="dv">30</span><span class="sc">:,.0f}</span><span class="ss"> € al mes"</span>)</span>
-<span id="cb26-524"><a href="#cb26-524" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-525"><a href="#cb26-525" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-526"><a href="#cb26-526" aria-hidden="true" tabindex="-1"></a>Cambia <span class="in">`tokens_entrada`</span> y observa. Esa es una de las razones por las que en RAG importa recuperar **pocos fragmentos buenos** y no muchos fragmentos mediocres.</span>
+<span id="cb26-499"><a href="#cb26-499" aria-hidden="true" tabindex="-1"></a>::: {.callout-note}</span>
+<span id="cb26-500"><a href="#cb26-500" aria-hidden="true" tabindex="-1"></a><span class="fu">## Parámetros clave en producción</span></span>
+<span id="cb26-501"><a href="#cb26-501" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-502"><a href="#cb26-502" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Temperatura:** controla la creatividad. Baja (0.1-0.3) para tareas factuales, alta (0.7-0.9) para creatividad.</span>
+<span id="cb26-503"><a href="#cb26-503" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Top-p (nucleus sampling):** selecciona del subconjunto de tokens cuya probabilidad acumulada suma p. Típico: 0.9-0.95.</span>
+<span id="cb26-504"><a href="#cb26-504" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Top-k:** limita la selección a los k tokens más probables. Típico: 40-50.</span>
+<span id="cb26-505"><a href="#cb26-505" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Combinación común: temp=0.7, top-p=0.9, top-k=40.</span>
+<span id="cb26-506"><a href="#cb26-506" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-507"><a href="#cb26-507" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-508"><a href="#cb26-508" aria-hidden="true" tabindex="-1"></a><span class="fu">### De modelo base a asistente: base, instruct y razonamiento {#sec-base-instruct}</span></span>
+<span id="cb26-509"><a href="#cb26-509" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-510"><a href="#cb26-510" aria-hidden="true" tabindex="-1"></a>El preentrenamiento produce un **modelo base**: alguien que ha leído media internet y sabe continuar cualquier texto. Si le escribes «¿Cuál es la capital de Francia?», puede responder... o seguir con otras diez preguntas de examen, porque eso es lo que suele venir después en los textos que leyó. No sabe que estás esperando una respuesta.</span>
+<span id="cb26-511"><a href="#cb26-511" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-512"><a href="#cb26-512" aria-hidden="true" tabindex="-1"></a>Los modelos que usas a diario pasan por una segunda fase de entrenamiento con ejemplos de conversaciones y con preferencias humanas. El resultado es un modelo **instruct** (o *chat*): sigue instrucciones, respeta la plantilla de roles que vimos antes y se niega a ciertas peticiones. Esa fase se estudia con más detalle en <span class="co">[</span><span class="ot">Del estado oculto a la salida</span><span class="co">](../bloque3/03c-previo-cabezas.qmd)</span> (Bloque 3).</span>
+<span id="cb26-513"><a href="#cb26-513" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-514"><a href="#cb26-514" aria-hidden="true" tabindex="-1"></a>Hay una tercera familia, los **modelos de razonamiento**. Antes de contestar generan una larga cadena de tokens «pensando», y esos tokens también se pagan y también ocupan contexto.</span>
+<span id="cb26-515"><a href="#cb26-515" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-516"><a href="#cb26-516" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tipo <span class="pp">|</span> Qué hace bien <span class="pp">|</span> Cuándo conviene <span class="pp">|</span> Coste típico <span class="pp">|</span></span>
+<span id="cb26-517"><a href="#cb26-517" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb26-518"><a href="#cb26-518" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Base** <span class="pp">|</span> Continuar texto, ser punto de partida para fine-tuning <span class="pp">|</span> Investigación, fine-tuning propio <span class="pp">|</span> Bajo <span class="pp">|</span></span>
+<span id="cb26-519"><a href="#cb26-519" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Instruct / chat** <span class="pp">|</span> Seguir instrucciones, conversar, usar herramientas <span class="pp">|</span> La mayoría de aplicaciones, incluidos RAG y agentes <span class="pp">|</span> Medio <span class="pp">|</span></span>
+<span id="cb26-520"><a href="#cb26-520" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Razonamiento** <span class="pp">|</span> Problemas de varios pasos (cálculo, código, planificación) <span class="pp">|</span> Tareas difíciles donde la precisión pesa más que la latencia <span class="pp">|</span> Alto: muchos tokens de salida <span class="pp">|</span></span>
+<span id="cb26-521"><a href="#cb26-521" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-522"><a href="#cb26-522" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
+<span id="cb26-523"><a href="#cb26-523" aria-hidden="true" tabindex="-1"></a><span class="fu">## Por qué un LLM «se inventa» cosas</span></span>
+<span id="cb26-524"><a href="#cb26-524" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-525"><a href="#cb26-525" aria-hidden="true" tabindex="-1"></a>El modelo se entrena para producir la continuación **más plausible**, no la más verdadera. Cuando no sabe algo, no tiene un mecanismo interno que le avise: sigue generando texto verosímil. Los modelos instruct reducen el problema, pero no lo eliminan. Por eso en el módulo verás técnicas para anclar las respuestas en documentos reales (RAG, Bloque 3) y para medir las alucinaciones (<span class="co">[</span><span class="ot">Bloque 4</span><span class="co">](../bloque4/04b-alucinaciones.qmd)</span>).</span>
+<span id="cb26-526"><a href="#cb26-526" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb26-527"><a href="#cb26-527" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-528"><a href="#cb26-528" aria-hidden="true" tabindex="-1"></a>**Cuánta memoria ocupa.** Durante la generación el modelo guarda las claves y valores de todos los tokens anteriores (la *caché KV* que vimos en <span class="co">[</span><span class="ot">01a</span><span class="co">](01a-transformer.qmd#sec-entrenamiento-inferencia)</span>). Se puede calcular a partir de la configuración del modelo, sin descargar los pesos:</span>
+<span id="cb26-528"><a href="#cb26-528" aria-hidden="true" tabindex="-1"></a><span class="fu">### Un LLM no es determinista, ni siquiera con temperatura 0 {#sec-determinismo}</span></span>
 <span id="cb26-529"><a href="#cb26-529" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-532"><a href="#cb26-532" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb26-533"><a href="#cb26-533" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb26-534"><a href="#cb26-534" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
+<span id="cb26-530"><a href="#cb26-530" aria-hidden="true" tabindex="-1"></a>Con temperatura 0 el modelo elige siempre el token más probable, así que cabría esperar la misma respuesta en cada ejecución. En la práctica **puede variar** de una llamada a otra, porque:</span>
+<span id="cb26-531"><a href="#cb26-531" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-532"><a href="#cb26-532" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Las operaciones en coma flotante sobre GPU no siempre se ejecutan en el mismo orden, y sumar en distinto orden da resultados ligeramente distintos. Si dos tokens tienen una probabilidad casi idéntica, un cambio minúsculo basta para que gane el otro.</span>
+<span id="cb26-533"><a href="#cb26-533" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Los servidores agrupan peticiones de varios usuarios, y cómo se agrupan puede cambiar el cálculo.</span>
+<span id="cb26-534"><a href="#cb26-534" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Algunos modelos (los de tipo *mixture of experts*) enrutan cada token a expertos distintos según el lote.</span>
 <span id="cb26-535"><a href="#cb26-535" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-536"><a href="#cb26-536" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoConfig</span>
+<span id="cb26-536"><a href="#cb26-536" aria-hidden="true" tabindex="-1"></a>Consecuencia práctica: si tu aplicación necesita resultados reproducibles, **no te bases en que el modelo repita palabra por palabra**. Valida la salida (por ejemplo, con un esquema JSON), guarda la respuesta que usaste y, al evaluar, repite la medición varias veces.</span>
 <span id="cb26-537"><a href="#cb26-537" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-538"><a href="#cb26-538" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> kv_cache_por_token(nombre, bytes_por_valor<span class="op">=</span><span class="dv">2</span>):          <span class="co"># 2 bytes = float16</span></span>
-<span id="cb26-539"><a href="#cb26-539" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> AutoConfig.from_pretrained(nombre)</span>
-<span id="cb26-540"><a href="#cb26-540" aria-hidden="true" tabindex="-1"></a>    head_dim <span class="op">=</span> <span class="bu">getattr</span>(c, <span class="st">"head_dim"</span>, <span class="va">None</span>) <span class="kw">or</span> c.hidden_size <span class="op">//</span> c.num_attention_heads</span>
-<span id="cb26-541"><a href="#cb26-541" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">2</span> <span class="op">*</span> c.num_hidden_layers <span class="op">*</span> c.num_key_value_heads <span class="op">*</span> head_dim <span class="op">*</span> bytes_por_valor, c</span>
-<span id="cb26-542"><a href="#cb26-542" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-543"><a href="#cb26-543" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> nombre <span class="kw">in</span> [<span class="st">"Qwen/Qwen2.5-0.5B"</span>, <span class="st">"Qwen/Qwen3-0.6B"</span>]:</span>
-<span id="cb26-544"><a href="#cb26-544" aria-hidden="true" tabindex="-1"></a>    por_token, c <span class="op">=</span> kv_cache_por_token(nombre)</span>
-<span id="cb26-545"><a href="#cb26-545" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>nombre<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>c<span class="sc">.</span>num_attention_heads<span class="sc">}</span><span class="ss"> cabezas de consulta, </span><span class="sc">{</span>c<span class="sc">.</span>num_key_value_heads<span class="sc">}</span><span class="ss"> de K/V"</span>)</span>
-<span id="cb26-546"><a href="#cb26-546" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"   </span><span class="sc">{</span>por_token <span class="op">/</span> <span class="dv">1024</span><span class="sc">:.0f}</span><span class="ss"> KiB por token  →  </span><span class="sc">{</span>por_token <span class="op">*</span> <span class="dv">32_768</span> <span class="op">/</span> <span class="fl">1e9</span><span class="sc">:.1f}</span><span class="ss"> GB con 32k tokens "</span></span>
-<span id="cb26-547"><a href="#cb26-547" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"· </span><span class="sc">{</span>por_token <span class="op">*</span> <span class="dv">131_072</span> <span class="op">/</span> <span class="fl">1e9</span><span class="sc">:.1f}</span><span class="ss"> GB con 128k tokens (por conversación)"</span>)</span>
-<span id="cb26-548"><a href="#cb26-548" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-538"><a href="#cb26-538" aria-hidden="true" tabindex="-1"></a><span class="fu">### Tokens, dinero y memoria {#sec-tokens-coste-memoria}</span></span>
+<span id="cb26-539"><a href="#cb26-539" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-540"><a href="#cb26-540" aria-hidden="true" tabindex="-1"></a>Los tokens son la unidad de cobro y también la de memoria. Veamos las dos cuentas.</span>
+<span id="cb26-541"><a href="#cb26-541" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-542"><a href="#cb26-542" aria-hidden="true" tabindex="-1"></a>**Cuánto cuesta.** Las APIs cobran aparte los tokens de entrada (el prompt) y los de salida (la respuesta), normalmente por millón de tokens, y la salida suele costar varias veces más que la entrada. El siguiente cálculo usa **precios inventados**; sustitúyelos por los de tu proveedor.</span>
+<span id="cb26-543"><a href="#cb26-543" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-546"><a href="#cb26-546" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb26-547"><a href="#cb26-547" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb26-548"><a href="#cb26-548" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
 <span id="cb26-549"><a href="#cb26-549" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-550"><a href="#cb26-550" aria-hidden="true" tabindex="-1"></a>Dos modelos de tamaño parecido necesitan cantidades muy distintas de memoria para el mismo contexto. La diferencia viene sobre todo de cuántas cabezas K/V comparten (la GQA de la que hablamos en 01a). Y la cifra es **por conversación**: un servidor con muchos usuarios simultáneos multiplica esa memoria. Por eso «una ventana de 128k» no significa que sea gratis usarla.</span>
-<span id="cb26-551"><a href="#cb26-551" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-552"><a href="#cb26-552" aria-hidden="true" tabindex="-1"></a><span class="fu">### Más allá del texto: el LLM como modelo generativo {#sec-llm-generativo}</span></span>
+<span id="cb26-550"><a href="#cb26-550" aria-hidden="true" tabindex="-1"></a><span class="co"># Precios ILUSTRATIVOS (euros por millón de tokens): cámbialos por los de tu proveedor</span></span>
+<span id="cb26-551"><a href="#cb26-551" aria-hidden="true" tabindex="-1"></a>PRECIO_ENTRADA <span class="op">=</span> <span class="fl">0.50</span></span>
+<span id="cb26-552"><a href="#cb26-552" aria-hidden="true" tabindex="-1"></a>PRECIO_SALIDA <span class="op">=</span> <span class="fl">2.00</span></span>
 <span id="cb26-553"><a href="#cb26-553" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-554"><a href="#cb26-554" aria-hidden="true" tabindex="-1"></a>Un LLM no es más que un modelo que aprende una distribución de probabilidad $P(\text{token} \mid \text{contexto})$ y muestrea de ella. Esta misma idea —aprender la distribución subyacente de los datos y generar nuevas muestras— es el principio unificador de todos los modelos generativos:</span>
-<span id="cb26-555"><a href="#cb26-555" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-556"><a href="#cb26-556" aria-hidden="true" tabindex="-1"></a>: Modelos generativos y el tipo de distribución que aprenden {#tbl-modelos-generativos}</span>
+<span id="cb26-554"><a href="#cb26-554" aria-hidden="true" tabindex="-1"></a>tokens_entrada <span class="op">=</span> <span class="dv">2_000</span>      <span class="co"># un prompt con instrucciones + contexto recuperado</span></span>
+<span id="cb26-555"><a href="#cb26-555" aria-hidden="true" tabindex="-1"></a>tokens_salida <span class="op">=</span> <span class="dv">500</span>         <span class="co"># la respuesta</span></span>
+<span id="cb26-556"><a href="#cb26-556" aria-hidden="true" tabindex="-1"></a>peticiones_dia <span class="op">=</span> <span class="dv">10_000</span></span>
 <span id="cb26-557"><a href="#cb26-557" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-558"><a href="#cb26-558" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Modelo <span class="pp">|</span> ¿Qué aprende? <span class="pp">|</span> ¿Qué genera? <span class="pp">|</span></span>
-<span id="cb26-559"><a href="#cb26-559" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb26-560"><a href="#cb26-560" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **LLM** (GPT, Qwen, Llama) <span class="pp">|</span> $P(\text{token} \mid \text{contexto})$ <span class="pp">|</span> Texto, código, JSON, datos tabulares <span class="pp">|</span></span>
-<span id="cb26-561"><a href="#cb26-561" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **GAN** (CTGAN, CopulaGAN) <span class="pp">|</span> Distribución implícita vía juego adversarial <span class="pp">|</span> Datos tabulares <span class="pp">|</span></span>
-<span id="cb26-562"><a href="#cb26-562" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **VAE** (TVAE) <span class="pp">|</span> Espacio latente comprimido de los datos <span class="pp">|</span> Datos tabulares <span class="pp">|</span></span>
-<span id="cb26-563"><a href="#cb26-563" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Difusión** (TabDDPM) <span class="pp">|</span> Proceso inverso de eliminación de ruido <span class="pp">|</span> Datos tabulares, imágenes <span class="pp">|</span></span>
-<span id="cb26-564"><a href="#cb26-564" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-565"><a href="#cb26-565" aria-hidden="true" tabindex="-1"></a>Lo que acabas de entender sobre la temperatura es el equivalente conceptual a:</span>
+<span id="cb26-558"><a href="#cb26-558" aria-hidden="true" tabindex="-1"></a>coste_peticion <span class="op">=</span> (tokens_entrada <span class="op">*</span> PRECIO_ENTRADA <span class="op">+</span> tokens_salida <span class="op">*</span> PRECIO_SALIDA) <span class="op">/</span> <span class="dv">1_000_000</span></span>
+<span id="cb26-559"><a href="#cb26-559" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Coste por petición: </span><span class="sc">{</span>coste_peticion <span class="op">*</span> <span class="dv">1000</span><span class="sc">:.2f}</span><span class="ss"> milésimas de euro"</span>)</span>
+<span id="cb26-560"><a href="#cb26-560" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Coste mensual (</span><span class="sc">{</span>peticiones_dia<span class="sc">:,}</span><span class="ss"> peticiones/día): </span><span class="sc">{</span>coste_peticion <span class="op">*</span> peticiones_dia <span class="op">*</span> <span class="dv">30</span><span class="sc">:,.0f}</span><span class="ss"> €"</span>)</span>
+<span id="cb26-561"><a href="#cb26-561" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-562"><a href="#cb26-562" aria-hidden="true" tabindex="-1"></a><span class="co"># ¿Qué pasa si el contexto recuperado se duplica?</span></span>
+<span id="cb26-563"><a href="#cb26-563" aria-hidden="true" tabindex="-1"></a>coste_doble <span class="op">=</span> ((tokens_entrada <span class="op">*</span> <span class="dv">2</span>) <span class="op">*</span> PRECIO_ENTRADA <span class="op">+</span> tokens_salida <span class="op">*</span> PRECIO_SALIDA) <span class="op">/</span> <span class="dv">1_000_000</span></span>
+<span id="cb26-564"><a href="#cb26-564" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Duplicando el contexto: </span><span class="sc">{</span>coste_doble <span class="op">*</span> peticiones_dia <span class="op">*</span> <span class="dv">30</span><span class="sc">:,.0f}</span><span class="ss"> € al mes"</span>)</span>
+<span id="cb26-565"><a href="#cb26-565" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb26-566"><a href="#cb26-566" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-567"><a href="#cb26-567" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La varianza del ruido en una VAE (controla diversidad)</span>
-<span id="cb26-568"><a href="#cb26-568" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El muestreo del espacio latente en una GAN (controla realismo vs. variedad)</span>
-<span id="cb26-569"><a href="#cb26-569" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El nivel de ruido en un modelo de difusión (controla fidelidad)</span>
+<span id="cb26-567"><a href="#cb26-567" aria-hidden="true" tabindex="-1"></a>Cambia <span class="in">`tokens_entrada`</span> y observa. Esa es una de las razones por las que en RAG importa recuperar **pocos fragmentos buenos** y no muchos fragmentos mediocres.</span>
+<span id="cb26-568"><a href="#cb26-568" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-569"><a href="#cb26-569" aria-hidden="true" tabindex="-1"></a>**Cuánta memoria ocupa.** Durante la generación el modelo guarda las claves y valores de todos los tokens anteriores (la *caché KV* que vimos en <span class="co">[</span><span class="ot">01a</span><span class="co">](01a-transformer.qmd#sec-entrenamiento-inferencia)</span>). Se puede calcular a partir de la configuración del modelo, sin descargar los pesos:</span>
 <span id="cb26-570"><a href="#cb26-570" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-571"><a href="#cb26-571" aria-hidden="true" tabindex="-1"></a>En el Bloque 2 verás cómo usar LLM para generar datos sintéticos de forma intuitiva (sin entrenar nada), y en el Bloque 3 explorarás modelos especializados (GANs, VAEs, difusión) para cuando necesites rigor estadístico y garantías de privacidad.</span>
-<span id="cb26-572"><a href="#cb26-572" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-573"><a href="#cb26-573" aria-hidden="true" tabindex="-1"></a><span class="fu">## El ecosistema Hugging Face {#sec-huggingface}</span></span>
-<span id="cb26-574"><a href="#cb26-574" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-575"><a href="#cb26-575" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Hugging Face Hub</span><span class="co">](https://huggingface.co/models)</span> es el repositorio más grande de modelos preentrenados del mundo. Puedes navegar por task (text generation, feature extraction, image classification), framework (PyTorch, TensorFlow), licencia (MIT, Apache 2.0, Llama 2 Community) y popularidad.</span>
+<span id="cb26-573"><a href="#cb26-573" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb26-574"><a href="#cb26-574" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb26-575"><a href="#cb26-575" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
 <span id="cb26-576"><a href="#cb26-576" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-577"><a href="#cb26-577" aria-hidden="true" tabindex="-1"></a>Para cada modelo encontrarás:</span>
-<span id="cb26-578"><a href="#cb26-578" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Model Card**: descripción, arquitectura, dataset de entrenamiento, benchmark esperado</span>
-<span id="cb26-579"><a href="#cb26-579" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Code snippets**: carga con <span class="in">`transformers`</span>, <span class="in">`sentence-transformers`</span> o API</span>
-<span id="cb26-580"><a href="#cb26-580" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spaces**: demos interactivas para probar el modelo sin instalar nada</span>
-<span id="cb26-581"><a href="#cb26-581" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Licencia**: crucial para uso comercial vs. académico</span>
-<span id="cb26-582"><a href="#cb26-582" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-583"><a href="#cb26-583" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
-<span id="cb26-584"><a href="#cb26-584" aria-hidden="true" tabindex="-1"></a><span class="co"># Explorar modelos por task: huggingface.co/models?pipeline_tag=text-generation</span></span>
-<span id="cb26-585"><a href="#cb26-585" aria-hidden="true" tabindex="-1"></a><span class="co"># El Hub permite filtrar por framework, licencia, idioma y popularidad</span></span>
-<span id="cb26-586"><a href="#cb26-586" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-587"><a href="#cb26-587" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-588"><a href="#cb26-588" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **Nota:** No necesitas descargar modelos localmente. En este módulo usarás la API unificada de la Universidad de Sevilla para hacer inferencia sobre modelos modernos sin necesidad de GPU.</span></span>
-<span id="cb26-589"><a href="#cb26-589" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-590"><a href="#cb26-590" aria-hidden="true" tabindex="-1"></a><span class="fu">### Modelos privados vs. open-weight vs. open-source {#sec-licencias-modelos}</span></span>
-<span id="cb26-591"><a href="#cb26-591" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-592"><a href="#cb26-592" aria-hidden="true" tabindex="-1"></a>No todos los modelos "abiertos" lo son realmente. Existe una distinción clave entre cómo se accede al modelo y qué permisos otorga:</span>
-<span id="cb26-593"><a href="#cb26-593" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-594"><a href="#cb26-594" aria-hidden="true" tabindex="-1"></a>: Tipos de acceso a modelos y sus implicaciones de licencia {#tbl-licencias}</span>
-<span id="cb26-595"><a href="#cb26-595" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-596"><a href="#cb26-596" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tipo <span class="pp">|</span> Acceso a pesos <span class="pp">|</span> Ejemplos <span class="pp">|</span> Licencia típica <span class="pp">|</span></span>
-<span id="cb26-597"><a href="#cb26-597" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb26-598"><a href="#cb26-598" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Privado** <span class="pp">|</span> Solo API (nunca ves los pesos) <span class="pp">|</span> Familias GPT-4o, Claude y Gemini (las versiones cambian con frecuencia) <span class="pp">|</span> Términos de servicio <span class="pp">|</span></span>
-<span id="cb26-599"><a href="#cb26-599" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Open-weight** <span class="pp">|</span> Pesos descargables, pero con restricciones de uso <span class="pp">|</span> Qwen 3.6, Gemma 4, Llama 3.3, DeepSeek R1 <span class="pp">|</span> Licencia específica (Llama 2 Community, Gemma ToS, DeepSeek License) <span class="pp">|</span></span>
-<span id="cb26-600"><a href="#cb26-600" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Open-source** <span class="pp">|</span> Pesos + código fuente + datos de entrenamiento <span class="pp">|</span> OLMo 2, Pythia, Bloom, Falcon <span class="pp">|</span> OSI-approved (Apache 2.0, MIT) <span class="pp">|</span></span>
-<span id="cb26-601"><a href="#cb26-601" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-602"><a href="#cb26-602" aria-hidden="true" tabindex="-1"></a>**Puntos clave:**</span>
-<span id="cb26-603"><a href="#cb26-603" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-604"><a href="#cb26-604" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Open-weight ≠ open-source.** Que puedas descargar los pesos no implica que puedas usarlos sin restricciones. La mayoría de modelos "abiertos" tienen limitaciones: prohibición de uso para grandes empresas (&gt;700M MAU en Llama), restricciones comerciales o cláusulas de no competencia.</span>
-<span id="cb26-605"><a href="#cb26-605" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hugging Face Hub** permite filtrar por licencia (<span class="in">`huggingface.co/models?license=apache-2.0,mit`</span>), lo que facilita encontrar modelos realmente open-source.</span>
-<span id="cb26-606"><a href="#cb26-606" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos privados** (vía API): no requieren infraestructura, pero generan dependencia del proveedor, coste por token y posibles problemas de privacidad de datos.</span>
-<span id="cb26-607"><a href="#cb26-607" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos open-weight/open-source:** puedes alojarlos tú mismo (Ollama, vLLM), inspeccionar los pesos, hacer fine-tuning, pero requieren infraestructura GPU y conocimiento técnico.</span>
-<span id="cb26-608"><a href="#cb26-608" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-609"><a href="#cb26-609" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
-<span id="cb26-610"><a href="#cb26-610" aria-hidden="true" tabindex="-1"></a><span class="co"># En HF puedes filtrar por licencia:</span></span>
-<span id="cb26-611"><a href="#cb26-611" aria-hidden="true" tabindex="-1"></a><span class="co">#   open-source real: huggingface.co/models?license=apache-2.0,mit</span></span>
-<span id="cb26-612"><a href="#cb26-612" aria-hidden="true" tabindex="-1"></a><span class="co">#   open-weight: huggingface.co/models?license=llama2,gemma</span></span>
-<span id="cb26-613"><a href="#cb26-613" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-614"><a href="#cb26-614" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-615"><a href="#cb26-615" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; En este módulo usarás modelos open-weight (Qwen 3.6, Gemma 4, Llama 3.3) a través de la API de Llamus. Desde el código la diferencia es mínima, pero es crucial entender las implicaciones de licencias al elegir un modelo para un proyecto profesional.</span></span>
-<span id="cb26-616"><a href="#cb26-616" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-617"><a href="#cb26-617" aria-hidden="true" tabindex="-1"></a><span class="fu">## Inferencia con la API unificada de la US (Llamus) {#sec-llamus}</span></span>
-<span id="cb26-618"><a href="#cb26-618" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-619"><a href="#cb26-619" aria-hidden="true" tabindex="-1"></a>La Universidad de Sevilla proporciona un endpoint OpenAI-compatible para usar LLM sin necesidad de GPU local:</span>
-<span id="cb26-620"><a href="#cb26-620" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-621"><a href="#cb26-621" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-622"><a href="#cb26-622" aria-hidden="true" tabindex="-1"></a><span class="in">Endpoint: https://llamus.cs.us.es/api/v1</span></span>
-<span id="cb26-623"><a href="#cb26-623" aria-hidden="true" tabindex="-1"></a><span class="in">Modelos disponibles: gemma4:26b (default del curso), gpt-oss:20b,</span></span>
-<span id="cb26-624"><a href="#cb26-624" aria-hidden="true" tabindex="-1"></a><span class="in">                  qwen3:8b, llama3.3:70b, ...</span></span>
-<span id="cb26-625"><a href="#cb26-625" aria-hidden="true" tabindex="-1"></a><span class="in">Modelo de embeddings: qwen3-embedding:0.6b</span></span>
-<span id="cb26-626"><a href="#cb26-626" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb26-627"><a href="#cb26-627" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-628"><a href="#cb26-628" aria-hidden="true" tabindex="-1"></a>Funciona con <span class="in">`ChatOpenAI`</span> de LangChain, el cliente OpenAI de Python o cualquier herramienta compatible con OpenAI. Solo necesitas tu API key de la US (se proporciona en la asignatura).</span>
-<span id="cb26-629"><a href="#cb26-629" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-630"><a href="#cb26-630" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb26-631"><a href="#cb26-631" aria-hidden="true" tabindex="-1"></a><span class="fu">## El nombre del modelo tiene que ser exacto</span></span>
+<span id="cb26-577"><a href="#cb26-577" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoConfig</span>
+<span id="cb26-578"><a href="#cb26-578" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-579"><a href="#cb26-579" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> kv_cache_por_token(nombre, bytes_por_valor<span class="op">=</span><span class="dv">2</span>):          <span class="co"># 2 bytes = float16</span></span>
+<span id="cb26-580"><a href="#cb26-580" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> AutoConfig.from_pretrained(nombre)</span>
+<span id="cb26-581"><a href="#cb26-581" aria-hidden="true" tabindex="-1"></a>    head_dim <span class="op">=</span> <span class="bu">getattr</span>(c, <span class="st">"head_dim"</span>, <span class="va">None</span>) <span class="kw">or</span> c.hidden_size <span class="op">//</span> c.num_attention_heads</span>
+<span id="cb26-582"><a href="#cb26-582" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">2</span> <span class="op">*</span> c.num_hidden_layers <span class="op">*</span> c.num_key_value_heads <span class="op">*</span> head_dim <span class="op">*</span> bytes_por_valor, c</span>
+<span id="cb26-583"><a href="#cb26-583" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-584"><a href="#cb26-584" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> nombre <span class="kw">in</span> [<span class="st">"Qwen/Qwen2.5-0.5B"</span>, <span class="st">"Qwen/Qwen3-0.6B"</span>]:</span>
+<span id="cb26-585"><a href="#cb26-585" aria-hidden="true" tabindex="-1"></a>    por_token, c <span class="op">=</span> kv_cache_por_token(nombre)</span>
+<span id="cb26-586"><a href="#cb26-586" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>nombre<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>c<span class="sc">.</span>num_attention_heads<span class="sc">}</span><span class="ss"> cabezas de consulta, </span><span class="sc">{</span>c<span class="sc">.</span>num_key_value_heads<span class="sc">}</span><span class="ss"> de K/V"</span>)</span>
+<span id="cb26-587"><a href="#cb26-587" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"   </span><span class="sc">{</span>por_token <span class="op">/</span> <span class="dv">1024</span><span class="sc">:.0f}</span><span class="ss"> KiB por token  →  </span><span class="sc">{</span>por_token <span class="op">*</span> <span class="dv">32_768</span> <span class="op">/</span> <span class="fl">1e9</span><span class="sc">:.1f}</span><span class="ss"> GB con 32k tokens "</span></span>
+<span id="cb26-588"><a href="#cb26-588" aria-hidden="true" tabindex="-1"></a>          <span class="ss">f"· </span><span class="sc">{</span>por_token <span class="op">*</span> <span class="dv">131_072</span> <span class="op">/</span> <span class="fl">1e9</span><span class="sc">:.1f}</span><span class="ss"> GB con 128k tokens (por conversación)"</span>)</span>
+<span id="cb26-589"><a href="#cb26-589" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-590"><a href="#cb26-590" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-591"><a href="#cb26-591" aria-hidden="true" tabindex="-1"></a>Dos modelos de tamaño parecido necesitan cantidades muy distintas de memoria para el mismo contexto. La diferencia viene sobre todo de cuántas cabezas K/V comparten (la GQA de la que hablamos en 01a). Y la cifra es **por conversación**: un servidor con muchos usuarios simultáneos multiplica esa memoria. Por eso «una ventana de 128k» no significa que sea gratis usarla.</span>
+<span id="cb26-592"><a href="#cb26-592" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-593"><a href="#cb26-593" aria-hidden="true" tabindex="-1"></a><span class="fu">### Más allá del texto: el LLM como modelo generativo {#sec-llm-generativo}</span></span>
+<span id="cb26-594"><a href="#cb26-594" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-595"><a href="#cb26-595" aria-hidden="true" tabindex="-1"></a>Un LLM no es más que un modelo que aprende una distribución de probabilidad $P(\text{token} \mid \text{contexto})$ y muestrea de ella. Esta misma idea —aprender la distribución subyacente de los datos y generar nuevas muestras— es el principio unificador de todos los modelos generativos:</span>
+<span id="cb26-596"><a href="#cb26-596" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-597"><a href="#cb26-597" aria-hidden="true" tabindex="-1"></a>: Modelos generativos y el tipo de distribución que aprenden {#tbl-modelos-generativos}</span>
+<span id="cb26-598"><a href="#cb26-598" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-599"><a href="#cb26-599" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Modelo <span class="pp">|</span> ¿Qué aprende? <span class="pp">|</span> ¿Qué genera? <span class="pp">|</span></span>
+<span id="cb26-600"><a href="#cb26-600" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb26-601"><a href="#cb26-601" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **LLM** (GPT, Qwen, Llama) <span class="pp">|</span> $P(\text{token} \mid \text{contexto})$ <span class="pp">|</span> Texto, código, JSON, datos tabulares <span class="pp">|</span></span>
+<span id="cb26-602"><a href="#cb26-602" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **GAN** (CTGAN, CopulaGAN) <span class="pp">|</span> Distribución implícita vía juego adversarial <span class="pp">|</span> Datos tabulares <span class="pp">|</span></span>
+<span id="cb26-603"><a href="#cb26-603" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **VAE** (TVAE) <span class="pp">|</span> Espacio latente comprimido de los datos <span class="pp">|</span> Datos tabulares <span class="pp">|</span></span>
+<span id="cb26-604"><a href="#cb26-604" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Difusión** (TabDDPM) <span class="pp">|</span> Proceso inverso de eliminación de ruido <span class="pp">|</span> Datos tabulares, imágenes <span class="pp">|</span></span>
+<span id="cb26-605"><a href="#cb26-605" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-606"><a href="#cb26-606" aria-hidden="true" tabindex="-1"></a>Lo que acabas de entender sobre la temperatura es el equivalente conceptual a:</span>
+<span id="cb26-607"><a href="#cb26-607" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-608"><a href="#cb26-608" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La varianza del ruido en una VAE (controla diversidad)</span>
+<span id="cb26-609"><a href="#cb26-609" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El muestreo del espacio latente en una GAN (controla realismo vs. variedad)</span>
+<span id="cb26-610"><a href="#cb26-610" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El nivel de ruido en un modelo de difusión (controla fidelidad)</span>
+<span id="cb26-611"><a href="#cb26-611" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-612"><a href="#cb26-612" aria-hidden="true" tabindex="-1"></a>En el Bloque 2 verás cómo usar LLM para generar datos sintéticos de forma intuitiva (sin entrenar nada), y en el Bloque 3 explorarás modelos especializados (GANs, VAEs, difusión) para cuando necesites rigor estadístico y garantías de privacidad.</span>
+<span id="cb26-613"><a href="#cb26-613" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-614"><a href="#cb26-614" aria-hidden="true" tabindex="-1"></a><span class="fu">## El ecosistema Hugging Face {#sec-huggingface}</span></span>
+<span id="cb26-615"><a href="#cb26-615" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-616"><a href="#cb26-616" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">Hugging Face Hub</span><span class="co">](https://huggingface.co/models)</span> es el repositorio más grande de modelos preentrenados del mundo. Puedes navegar por task (text generation, feature extraction, image classification), framework (PyTorch, TensorFlow), licencia (MIT, Apache 2.0, Llama 2 Community) y popularidad.</span>
+<span id="cb26-617"><a href="#cb26-617" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-618"><a href="#cb26-618" aria-hidden="true" tabindex="-1"></a>Para cada modelo encontrarás:</span>
+<span id="cb26-619"><a href="#cb26-619" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Model Card**: descripción, arquitectura, dataset de entrenamiento, benchmark esperado</span>
+<span id="cb26-620"><a href="#cb26-620" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Code snippets**: carga con <span class="in">`transformers`</span>, <span class="in">`sentence-transformers`</span> o API</span>
+<span id="cb26-621"><a href="#cb26-621" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Spaces**: demos interactivas para probar el modelo sin instalar nada</span>
+<span id="cb26-622"><a href="#cb26-622" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Licencia**: crucial para uso comercial vs. académico</span>
+<span id="cb26-623"><a href="#cb26-623" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-624"><a href="#cb26-624" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb26-625"><a href="#cb26-625" aria-hidden="true" tabindex="-1"></a><span class="co"># Explorar modelos por task: huggingface.co/models?pipeline_tag=text-generation</span></span>
+<span id="cb26-626"><a href="#cb26-626" aria-hidden="true" tabindex="-1"></a><span class="co"># El Hub permite filtrar por framework, licencia, idioma y popularidad</span></span>
+<span id="cb26-627"><a href="#cb26-627" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-628"><a href="#cb26-628" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-629"><a href="#cb26-629" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; **Nota:** No necesitas descargar modelos localmente. En este módulo usarás la API unificada de la Universidad de Sevilla para hacer inferencia sobre modelos modernos sin necesidad de GPU.</span></span>
+<span id="cb26-630"><a href="#cb26-630" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-631"><a href="#cb26-631" aria-hidden="true" tabindex="-1"></a><span class="fu">### Modelos privados vs. open-weight vs. open-source {#sec-licencias-modelos}</span></span>
 <span id="cb26-632"><a href="#cb26-632" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-633"><a href="#cb26-633" aria-hidden="true" tabindex="-1"></a>El identificador del modelo del curso es <span class="in">`gemma4:26b`</span>. Si te equivocas, la API no devuelve un modelo parecido, devuelve <span class="in">`404 Model not found`</span>. Puedes comprobar qué hay en tu cuenta con <span class="in">`client.models.list()`</span> o <span class="in">`curl -H "Authorization: Bearer $LLM_API_KEY" https://llamus.cs.us.es/api/v1/models`</span>.</span>
-<span id="cb26-634"><a href="#cb26-634" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-635"><a href="#cb26-635" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-638"><a href="#cb26-638" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb26-639"><a href="#cb26-639" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb26-640"><a href="#cb26-640" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
-<span id="cb26-641"><a href="#cb26-641" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-642"><a href="#cb26-642" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
-<span id="cb26-643"><a href="#cb26-643" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-644"><a href="#cb26-644" aria-hidden="true" tabindex="-1"></a>llm <span class="op">=</span> ChatOpenAI(</span>
-<span id="cb26-645"><a href="#cb26-645" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>os.getenv(<span class="st">"LLM_MODEL"</span>, <span class="st">"gemma4:26b"</span>),   <span class="co"># Modelo principal del curso</span></span>
-<span id="cb26-646"><a href="#cb26-646" aria-hidden="true" tabindex="-1"></a>    max_tokens<span class="op">=</span><span class="dv">2048</span>,</span>
-<span id="cb26-647"><a href="#cb26-647" aria-hidden="true" tabindex="-1"></a>    base_url<span class="op">=</span>os.getenv(<span class="st">"LLM_URL"</span>, <span class="st">"https://llamus.cs.us.es/api/v1"</span>),</span>
-<span id="cb26-648"><a href="#cb26-648" aria-hidden="true" tabindex="-1"></a>    api_key<span class="op">=</span>os.getenv(<span class="st">"LLM_API_KEY"</span>)</span>
-<span id="cb26-649"><a href="#cb26-649" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb26-650"><a href="#cb26-650" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-651"><a href="#cb26-651" aria-hidden="true" tabindex="-1"></a>resp <span class="op">=</span> llm.invoke(<span class="st">"Explica qué es un Transformer en 3 frases"</span>)</span>
-<span id="cb26-652"><a href="#cb26-652" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(resp.content)</span>
-<span id="cb26-653"><a href="#cb26-653" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-654"><a href="#cb26-654" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-633"><a href="#cb26-633" aria-hidden="true" tabindex="-1"></a>No todos los modelos "abiertos" lo son realmente. Existe una distinción clave entre cómo se accede al modelo y qué permisos otorga:</span>
+<span id="cb26-634"><a href="#cb26-634" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-635"><a href="#cb26-635" aria-hidden="true" tabindex="-1"></a>: Tipos de acceso a modelos y sus implicaciones de licencia {#tbl-licencias}</span>
+<span id="cb26-636"><a href="#cb26-636" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-637"><a href="#cb26-637" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Tipo <span class="pp">|</span> Acceso a pesos <span class="pp">|</span> Ejemplos <span class="pp">|</span> Licencia típica <span class="pp">|</span></span>
+<span id="cb26-638"><a href="#cb26-638" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb26-639"><a href="#cb26-639" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Privado** <span class="pp">|</span> Solo API (nunca ves los pesos) <span class="pp">|</span> Familias GPT-4o, Claude y Gemini (las versiones cambian con frecuencia) <span class="pp">|</span> Términos de servicio <span class="pp">|</span></span>
+<span id="cb26-640"><a href="#cb26-640" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Open-weight** <span class="pp">|</span> Pesos descargables, pero con restricciones de uso <span class="pp">|</span> Qwen 3.6, Gemma 4, Llama 3.3, DeepSeek R1 <span class="pp">|</span> Licencia específica (Llama 2 Community, Gemma ToS, DeepSeek License) <span class="pp">|</span></span>
+<span id="cb26-641"><a href="#cb26-641" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Open-source** <span class="pp">|</span> Pesos + código fuente + datos de entrenamiento <span class="pp">|</span> OLMo 2, Pythia, Bloom, Falcon <span class="pp">|</span> OSI-approved (Apache 2.0, MIT) <span class="pp">|</span></span>
+<span id="cb26-642"><a href="#cb26-642" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-643"><a href="#cb26-643" aria-hidden="true" tabindex="-1"></a>**Puntos clave:**</span>
+<span id="cb26-644"><a href="#cb26-644" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-645"><a href="#cb26-645" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Open-weight ≠ open-source.** Que puedas descargar los pesos no implica que puedas usarlos sin restricciones. La mayoría de modelos "abiertos" tienen limitaciones: prohibición de uso para grandes empresas (&gt;700M MAU en Llama), restricciones comerciales o cláusulas de no competencia.</span>
+<span id="cb26-646"><a href="#cb26-646" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hugging Face Hub** permite filtrar por licencia (<span class="in">`huggingface.co/models?license=apache-2.0,mit`</span>), lo que facilita encontrar modelos realmente open-source.</span>
+<span id="cb26-647"><a href="#cb26-647" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos privados** (vía API): no requieren infraestructura, pero generan dependencia del proveedor, coste por token y posibles problemas de privacidad de datos.</span>
+<span id="cb26-648"><a href="#cb26-648" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos open-weight/open-source:** puedes alojarlos tú mismo (Ollama, vLLM), inspeccionar los pesos, hacer fine-tuning, pero requieren infraestructura GPU y conocimiento técnico.</span>
+<span id="cb26-649"><a href="#cb26-649" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-650"><a href="#cb26-650" aria-hidden="true" tabindex="-1"></a><span class="in">```bash</span></span>
+<span id="cb26-651"><a href="#cb26-651" aria-hidden="true" tabindex="-1"></a><span class="co"># En HF puedes filtrar por licencia:</span></span>
+<span id="cb26-652"><a href="#cb26-652" aria-hidden="true" tabindex="-1"></a><span class="co">#   open-source real: huggingface.co/models?license=apache-2.0,mit</span></span>
+<span id="cb26-653"><a href="#cb26-653" aria-hidden="true" tabindex="-1"></a><span class="co">#   open-weight: huggingface.co/models?license=llama2,gemma</span></span>
+<span id="cb26-654"><a href="#cb26-654" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb26-655"><a href="#cb26-655" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-656"><a href="#cb26-656" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-656"><a href="#cb26-656" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; En este módulo usarás modelos open-weight (Qwen 3.6, Gemma 4, Llama 3.3) a través de la API de Llamus. Desde el código la diferencia es mínima, pero es crucial entender las implicaciones de licencias al elegir un modelo para un proyecto profesional.</span></span>
 <span id="cb26-657"><a href="#cb26-657" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-660"><a href="#cb26-660" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb26-661"><a href="#cb26-661" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb26-662"><a href="#cb26-662" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
-<span id="cb26-663"><a href="#cb26-663" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-664"><a href="#cb26-664" aria-hidden="true" tabindex="-1"></a><span class="co"># También puedes consultar los modelos disponibles</span></span>
-<span id="cb26-665"><a href="#cb26-665" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> requests</span>
-<span id="cb26-666"><a href="#cb26-666" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-667"><a href="#cb26-667" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> requests.get(<span class="st">"https://llamus.cs.us.es/api/v1/models"</span>,</span>
-<span id="cb26-668"><a href="#cb26-668" aria-hidden="true" tabindex="-1"></a>                  headers<span class="op">=</span>{<span class="st">"Authorization"</span>: <span class="ss">f"Bearer </span><span class="sc">{</span>os<span class="sc">.</span>getenv(<span class="st">'LLM_API_KEY'</span>)<span class="sc">}</span><span class="ss">"</span>})</span>
-<span id="cb26-669"><a href="#cb26-669" aria-hidden="true" tabindex="-1"></a>models <span class="op">=</span> r.json()</span>
-<span id="cb26-670"><a href="#cb26-670" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m <span class="kw">in</span> models[<span class="st">"data"</span>]:</span>
-<span id="cb26-671"><a href="#cb26-671" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  • </span><span class="sc">{</span>m[<span class="st">'id'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb26-672"><a href="#cb26-672" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-658"><a href="#cb26-658" aria-hidden="true" tabindex="-1"></a><span class="fu">## Inferencia con la API unificada de la US (Llamus) {#sec-llamus}</span></span>
+<span id="cb26-659"><a href="#cb26-659" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-660"><a href="#cb26-660" aria-hidden="true" tabindex="-1"></a>La Universidad de Sevilla proporciona un endpoint OpenAI-compatible para usar LLM sin necesidad de GPU local:</span>
+<span id="cb26-661"><a href="#cb26-661" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-662"><a href="#cb26-662" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-663"><a href="#cb26-663" aria-hidden="true" tabindex="-1"></a><span class="in">Endpoint: https://llamus.cs.us.es/api/v1</span></span>
+<span id="cb26-664"><a href="#cb26-664" aria-hidden="true" tabindex="-1"></a><span class="in">Modelos disponibles: gemma4:26b (default del curso), gpt-oss:20b,</span></span>
+<span id="cb26-665"><a href="#cb26-665" aria-hidden="true" tabindex="-1"></a><span class="in">                  qwen3:8b, llama3.3:70b, ...</span></span>
+<span id="cb26-666"><a href="#cb26-666" aria-hidden="true" tabindex="-1"></a><span class="in">Modelo de embeddings: qwen3-embedding:0.6b</span></span>
+<span id="cb26-667"><a href="#cb26-667" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-668"><a href="#cb26-668" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-669"><a href="#cb26-669" aria-hidden="true" tabindex="-1"></a>Funciona con <span class="in">`ChatOpenAI`</span> de LangChain, el cliente OpenAI de Python o cualquier herramienta compatible con OpenAI. Solo necesitas tu API key de la US (se proporciona en la asignatura).</span>
+<span id="cb26-670"><a href="#cb26-670" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-671"><a href="#cb26-671" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
+<span id="cb26-672"><a href="#cb26-672" aria-hidden="true" tabindex="-1"></a><span class="fu">## El nombre del modelo tiene que ser exacto</span></span>
 <span id="cb26-673"><a href="#cb26-673" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-674"><a href="#cb26-674" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-675"><a href="#cb26-675" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-674"><a href="#cb26-674" aria-hidden="true" tabindex="-1"></a>El identificador del modelo del curso es <span class="in">`gemma4:26b`</span>. Si te equivocas, la API no devuelve un modelo parecido, devuelve <span class="in">`404 Model not found`</span>. Puedes comprobar qué hay en tu cuenta con <span class="in">`client.models.list()`</span> o <span class="in">`curl -H "Authorization: Bearer $LLM_API_KEY" https://llamus.cs.us.es/api/v1/models`</span>.</span>
+<span id="cb26-675"><a href="#cb26-675" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb26-676"><a href="#cb26-676" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-677"><a href="#cb26-677" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
-<span id="cb26-678"><a href="#cb26-678" aria-hidden="true" tabindex="-1"></a><span class="fu">## Ventajas de usar Llamus</span></span>
-<span id="cb26-679"><a href="#cb26-679" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-680"><a href="#cb26-680" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sin GPU:** todo corre en servidores de la US</span>
-<span id="cb26-681"><a href="#cb26-681" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos actualizados:** Qwen 3.6, Gemma 4, Llama 3.3, DeepSeek...</span>
-<span id="cb26-682"><a href="#cb26-682" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**OpenAI-compatible:** mismo código que con cualquier API comercial</span>
-<span id="cb26-683"><a href="#cb26-683" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gratuito para alumnos de la US** con tu API key institucional</span>
-<span id="cb26-684"><a href="#cb26-684" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-685"><a href="#cb26-685" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-686"><a href="#cb26-686" aria-hidden="true" tabindex="-1"></a><span class="fu">## Comprueba lo aprendido {#sec-comprueba-01b}</span></span>
-<span id="cb26-687"><a href="#cb26-687" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-688"><a href="#cb26-688" aria-hidden="true" tabindex="-1"></a>Intenta responder antes de abrir la solución.</span>
-<span id="cb26-689"><a href="#cb26-689" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-690"><a href="#cb26-690" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="1. Un colega dice: «con temperatura 0 mi chatbot siempre responderá igual». ¿Qué le contestas?"}</span>
-<span id="cb26-691"><a href="#cb26-691" aria-hidden="true" tabindex="-1"></a>Que no está garantizado. Con temperatura 0 se elige el token más probable, pero las operaciones en GPU, el agrupamiento de peticiones y otros detalles de implementación pueden cambiar ligeramente las probabilidades, y entonces un token distinto puede ganar. Para reproducibilidad hay que validar la salida y guardar las respuestas, no confiar en que se repitan.</span>
-<span id="cb26-692"><a href="#cb26-692" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-693"><a href="#cb26-693" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-694"><a href="#cb26-694" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="2. Tu prompt en español gasta más tokens que su traducción al inglés. ¿Por qué, y qué implica?"}</span>
-<span id="cb26-695"><a href="#cb26-695" aria-hidden="true" tabindex="-1"></a>Porque el vocabulario del tokenizador se construye a partir de los datos de entrenamiento, y los idiomas menos representados se trocean en piezas más pequeñas. Implica más coste por petición, menos texto útil dentro de la misma ventana de contexto y, a veces, peor rendimiento. El recargo depende del tokenizador (en el Experimento 2 era mayor con GPT-2 que con Qwen2.5).</span>
-<span id="cb26-696"><a href="#cb26-696" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-697"><a href="#cb26-697" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-698"><a href="#cb26-698" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="3. Tienes un servicio con 100 usuarios simultáneos y contexto de 32k tokens. ¿Por qué la memoria de la GPU puede ser el cuello de botella aunque el modelo quepa de sobra?"}</span>
-<span id="cb26-699"><a href="#cb26-699" aria-hidden="true" tabindex="-1"></a>Porque cada conversación necesita su propia caché KV, y crece con la longitud del contexto. Si cada conversación ocupa varios GB, 100 conversaciones pueden superar con creces el tamaño del propio modelo. Modelos con menos cabezas K/V (GQA) reducen este problema.</span>
-<span id="cb26-700"><a href="#cb26-700" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-701"><a href="#cb26-701" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-702"><a href="#cb26-702" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="4. ¿Qué diferencia hay entre un modelo base y uno instruct, y cuál usarías para un asistente de atención al cliente?"}</span>
-<span id="cb26-703"><a href="#cb26-703" aria-hidden="true" tabindex="-1"></a>El base solo continúa texto; el instruct se ha entrenado además para seguir instrucciones y conversar con una plantilla de roles. Para un asistente usarías un instruct, a menos que quieras partir de un base para hacer tu propio fine-tuning.</span>
-<span id="cb26-704"><a href="#cb26-704" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb26-705"><a href="#cb26-705" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-706"><a href="#cb26-706" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb26-679"><a href="#cb26-679" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb26-680"><a href="#cb26-680" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb26-681"><a href="#cb26-681" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb26-682"><a href="#cb26-682" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-683"><a href="#cb26-683" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
+<span id="cb26-684"><a href="#cb26-684" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-685"><a href="#cb26-685" aria-hidden="true" tabindex="-1"></a>llm <span class="op">=</span> ChatOpenAI(</span>
+<span id="cb26-686"><a href="#cb26-686" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span>os.getenv(<span class="st">"LLM_MODEL"</span>, <span class="st">"gemma4:26b"</span>),   <span class="co"># Modelo principal del curso</span></span>
+<span id="cb26-687"><a href="#cb26-687" aria-hidden="true" tabindex="-1"></a>    max_tokens<span class="op">=</span><span class="dv">2048</span>,</span>
+<span id="cb26-688"><a href="#cb26-688" aria-hidden="true" tabindex="-1"></a>    base_url<span class="op">=</span>os.getenv(<span class="st">"LLM_URL"</span>, <span class="st">"https://llamus.cs.us.es/api/v1"</span>),</span>
+<span id="cb26-689"><a href="#cb26-689" aria-hidden="true" tabindex="-1"></a>    api_key<span class="op">=</span>os.getenv(<span class="st">"LLM_API_KEY"</span>)</span>
+<span id="cb26-690"><a href="#cb26-690" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb26-691"><a href="#cb26-691" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-692"><a href="#cb26-692" aria-hidden="true" tabindex="-1"></a>resp <span class="op">=</span> llm.invoke(<span class="st">"Explica qué es un Transformer en 3 frases"</span>)</span>
+<span id="cb26-693"><a href="#cb26-693" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(resp.content)</span>
+<span id="cb26-694"><a href="#cb26-694" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-695"><a href="#cb26-695" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-696"><a href="#cb26-696" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-697"><a href="#cb26-697" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-698"><a href="#cb26-698" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-701"><a href="#cb26-701" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb26-702"><a href="#cb26-702" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb26-703"><a href="#cb26-703" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb26-704"><a href="#cb26-704" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-705"><a href="#cb26-705" aria-hidden="true" tabindex="-1"></a><span class="co"># También puedes consultar los modelos disponibles</span></span>
+<span id="cb26-706"><a href="#cb26-706" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> requests</span>
 <span id="cb26-707"><a href="#cb26-707" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-708"><a href="#cb26-708" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Continúa con **[01c-embeddings.qmd](01c-embeddings.qmd)** — Modelos de Embeddings.</span></span>
-<span id="cb26-709"><a href="#cb26-709" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-710"><a href="#cb26-710" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
-<span id="cb26-711"><a href="#cb26-711" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-712"><a href="#cb26-712" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
-<span id="cb26-713"><a href="#cb26-713" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-708"><a href="#cb26-708" aria-hidden="true" tabindex="-1"></a>r <span class="op">=</span> requests.get(<span class="st">"https://llamus.cs.us.es/api/v1/models"</span>,</span>
+<span id="cb26-709"><a href="#cb26-709" aria-hidden="true" tabindex="-1"></a>                  headers<span class="op">=</span>{<span class="st">"Authorization"</span>: <span class="ss">f"Bearer </span><span class="sc">{</span>os<span class="sc">.</span>getenv(<span class="st">'LLM_API_KEY'</span>)<span class="sc">}</span><span class="ss">"</span>})</span>
+<span id="cb26-710"><a href="#cb26-710" aria-hidden="true" tabindex="-1"></a>models <span class="op">=</span> r.json()</span>
+<span id="cb26-711"><a href="#cb26-711" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> m <span class="kw">in</span> models[<span class="st">"data"</span>]:</span>
+<span id="cb26-712"><a href="#cb26-712" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"  • </span><span class="sc">{</span>m[<span class="st">'id'</span>]<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb26-713"><a href="#cb26-713" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-714"><a href="#cb26-714" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-715"><a href="#cb26-715" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-716"><a href="#cb26-716" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb26-717"><a href="#cb26-717" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-718"><a href="#cb26-718" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
+<span id="cb26-719"><a href="#cb26-719" aria-hidden="true" tabindex="-1"></a><span class="fu">## Ventajas de usar Llamus</span></span>
+<span id="cb26-720"><a href="#cb26-720" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-721"><a href="#cb26-721" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Sin GPU:** todo corre en servidores de la US</span>
+<span id="cb26-722"><a href="#cb26-722" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Modelos actualizados:** Qwen 3.6, Gemma 4, Llama 3.3, DeepSeek...</span>
+<span id="cb26-723"><a href="#cb26-723" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**OpenAI-compatible:** mismo código que con cualquier API comercial</span>
+<span id="cb26-724"><a href="#cb26-724" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gratuito para alumnos de la US** con tu API key institucional</span>
+<span id="cb26-725"><a href="#cb26-725" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-726"><a href="#cb26-726" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-727"><a href="#cb26-727" aria-hidden="true" tabindex="-1"></a><span class="fu">## Comprueba lo aprendido {#sec-comprueba-01b}</span></span>
+<span id="cb26-728"><a href="#cb26-728" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-729"><a href="#cb26-729" aria-hidden="true" tabindex="-1"></a>Intenta responder antes de abrir la solución.</span>
+<span id="cb26-730"><a href="#cb26-730" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-731"><a href="#cb26-731" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="1. Un colega dice: «con temperatura 0 mi chatbot siempre responderá igual». ¿Qué le contestas?"}</span>
+<span id="cb26-732"><a href="#cb26-732" aria-hidden="true" tabindex="-1"></a>Que no está garantizado. Con temperatura 0 se elige el token más probable, pero las operaciones en GPU, el agrupamiento de peticiones y otros detalles de implementación pueden cambiar ligeramente las probabilidades, y entonces un token distinto puede ganar. Para reproducibilidad hay que validar la salida y guardar las respuestas, no confiar en que se repitan.</span>
+<span id="cb26-733"><a href="#cb26-733" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-734"><a href="#cb26-734" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-735"><a href="#cb26-735" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="2. Tu prompt en español gasta más tokens que su traducción al inglés. ¿Por qué, y qué implica?"}</span>
+<span id="cb26-736"><a href="#cb26-736" aria-hidden="true" tabindex="-1"></a>Porque el vocabulario del tokenizador se construye a partir de los datos de entrenamiento, y los idiomas menos representados se trocean en piezas más pequeñas. Implica más coste por petición, menos texto útil dentro de la misma ventana de contexto y, a veces, peor rendimiento. El recargo depende del tokenizador (en el Experimento 2 era mayor con GPT-2 que con Qwen2.5).</span>
+<span id="cb26-737"><a href="#cb26-737" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-738"><a href="#cb26-738" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-739"><a href="#cb26-739" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="3. Tienes un servicio con 100 usuarios simultáneos y contexto de 32k tokens. ¿Por qué la memoria de la GPU puede ser el cuello de botella aunque el modelo quepa de sobra?"}</span>
+<span id="cb26-740"><a href="#cb26-740" aria-hidden="true" tabindex="-1"></a>Porque cada conversación necesita su propia caché KV, y crece con la longitud del contexto. Si cada conversación ocupa varios GB, 100 conversaciones pueden superar con creces el tamaño del propio modelo. Modelos con menos cabezas K/V (GQA) reducen este problema.</span>
+<span id="cb26-741"><a href="#cb26-741" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-742"><a href="#cb26-742" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-743"><a href="#cb26-743" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="4. ¿Qué diferencia hay entre un modelo base y uno instruct, y cuál usarías para un asistente de atención al cliente?"}</span>
+<span id="cb26-744"><a href="#cb26-744" aria-hidden="true" tabindex="-1"></a>El base solo continúa texto; el instruct se ha entrenado además para seguir instrucciones y conversar con una plantilla de roles. Para un asistente usarías un instruct, a menos que quieras partir de un base para hacer tu propio fine-tuning.</span>
+<span id="cb26-745"><a href="#cb26-745" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb26-746"><a href="#cb26-746" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-747"><a href="#cb26-747" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb26-748"><a href="#cb26-748" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-749"><a href="#cb26-749" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Continúa con **[01c-embeddings.qmd](01c-embeddings.qmd)** — Modelos de Embeddings.</span></span>
+<span id="cb26-750"><a href="#cb26-750" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-751"><a href="#cb26-751" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb26-752"><a href="#cb26-752" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-753"><a href="#cb26-753" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb26-754"><a href="#cb26-754" aria-hidden="true" tabindex="-1"></a>:::</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

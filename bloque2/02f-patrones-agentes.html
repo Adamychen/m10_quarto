@@ -667,10 +667,10 @@ window.Quarto = {
 <blockquote class="blockquote">
 <p>Este tema forma parte del Bloque 2 — Orquestación. Se recomienda haber visto <a href="../bloque2/02e-agentes.html">02e — Diseño de Agentes Inteligentes</a> primero, donde ya implementamos agentes ReAct con tool calling. Aquí damos un paso atrás: ¿qué arquitecturas existen para orquestar LLM? Esta taxonomía de patrones será la base del <a href="../evaluables/proyecto-final.html">proyecto integrador final</a>, donde elegirás un patrón (o propondrás uno propio) para resolver tu problema.</p>
 </blockquote>
-<div id="4e0cd0f1" class="cell" data-execution_count="1">
+<div id="be81c123" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install <span class="op">-</span>q langchain langchain<span class="op">-</span>openai langchain<span class="op">-</span>community python<span class="op">-</span>dotenv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="9a39793b" class="cell" data-execution_count="2">
+<div id="7d45084a" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">"""</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">Setup compartido para la API key de Llamus en todos los notebooks.</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">Inyectado en cada .qmd/.ipynb vía scripts/sync_setup_keys.py (pre-render).</span></span>
@@ -727,7 +727,7 @@ window.Quarto = {
 Librerías cargadas correctamente.</code></pre>
 </div>
 </div>
-<div id="e8cf7d83" class="cell" data-execution_count="3">
+<div id="7c530f74" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>LLM_KEY <span class="op">=</span> os.getenv(<span class="st">"LLM_API_KEY"</span>)</span>
@@ -1207,6 +1207,20 @@ Table&nbsp;3: Patrones de invocación de herramientas
 <li><strong>Usa salidas estructuradas.</strong> La generación restringida (JSON schema, function calling) evita fallos de parseo.</li>
 <li><strong>Testea con entradas diversas.</strong> El comportamiento del agente es más variable que el chat de un solo turno: el mismo prompt puede producir secuencias de tool calls distintas en ejecuciones diferentes.</li>
 </ol>
+<p>Los principios 1 y 4 tienen una justificación cuantitativa sencilla. Si cada paso de un agente sale bien con probabilidad <span class="math inline">\(p\)</span> y los pasos son independientes, una cadena de <span class="math inline">\(n\)</span> pasos sale bien con probabilidad <span class="math inline">\(p^n\)</span>. Con <span class="math inline">\(p = 0.95\)</span> y <span class="math inline">\(n = 20\)</span>, eso es solo un 35.8 %. La figura <a href="#fig-agente-errores" class="quarto-xref">Figure&nbsp;6</a> lo muestra y presenta las dos palancas para contenerlo: menos pasos (un workflow corto en lugar de un agente) y puntos de control (tests, validación de esquema o un humano, como en <a href="#sec-human-in-the-loop" class="quarto-xref">Section&nbsp;0.1.4</a>) que detectan el fallo y repiten el tramo. Es un modelo simplificado, pero la conclusión se mantiene: los errores de una cadena se multiplican.</p>
+<div id="fig-agente-errores" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-agente-errores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/02f-agente-errores.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-agente-errores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Los errores se componen: con un 95 % de acierto por paso, 20 pasos dejan un 35.8 % de éxito. Con un 99 % por paso, 81.8 %; con un 90 %, 12.2 %. Un workflow de 5 pasos se queda en 77.4 %, y cuatro puntos de control con un reintento por tramo devuelven la cadena de 20 pasos al 81.0 %. Supone pasos independientes y controles que detectan todos los fallos.
+</figcaption>
+</figure>
+</div>
 </section>
 <section id="sec-guia-seleccion" class="level3">
 <h3 class="anchored" data-anchor-id="sec-guia-seleccion">Guía de selección de patrones</h3>
@@ -1319,7 +1333,7 @@ Table&nbsp;4: Cuándo usar cada patrón de diseño
 <section id="sec-ejemplo-chaining" class="level3">
 <h3 class="anchored" data-anchor-id="sec-ejemplo-chaining">Prompt chaining con LCEL</h3>
 <p>Doble llamada: primero un borrador, luego una revisión que lo mejora. El resultado del primer paso es el contexto del segundo.</p>
-<div id="6d52eb8b" class="cell" data-execution_count="4">
+<div id="87c992dc" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_core.prompts <span class="im">import</span> ChatPromptTemplate</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_core.output_parsers <span class="im">import</span> StrOutputParser</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1348,59 +1362,49 @@ Table&nbsp;4: Cuándo usar cada patrón de diseño
 <span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(cadena.invoke({<span class="st">"texto"</span>: texto}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>=== Paso 1: borrador ===
-Como redactor técnico, he preparado dos versiones del resumen ejecutivo: una **narrativa** (ideal para informes o presentaciones) y una **estructurada** (ideal para reportes de gestión o *dashboards*) ...
+Como redactor técnico, he preparado tres versiones del resumen ejecutivo dependiendo del tono y el público al que te dirijas (corporativo, orientado a inversores o ejecutivo de lectura rápida).
+
+### O ...
 
 === Paso 2: versión final ===
-Como editor senior, he revisado tu propuesta. El contenido original es correcto, pero para que un redactor técnico destaque, debe proyectar **autoridad y eficiencia**. He eliminado redundancias, pulido el vocabulario para que sea más corporativo y optimizado la estructura.
+Como editor senior, he procedido a limpiar el texto de redundancias (especialmente la introducción "meta" que explicaba tu labor, la cual no debe formar parte del documento final), he unificado la información para evitar la repetición entre el cuerpo y los KPIs, y he dotado al texto de una estructura de alto nivel.
 
-Aquí tienes la versión mejorada:
-
-***
-
-**Asunto: Propuesta de Resúmenes Ejecutivos**
-
-He preparado tres versiones del resumen ejecutivo, adaptadas según el canal de comunicación y el perfil de la audiencia (formal, ejecutiva o técnica).
-
-### Opción 1: Formato Estructurado 
-*Ideal para informes oficiales, reportes trimestrales o presentaciones de resultados.*
-
-**Resumen Ejecutivo: Situación Actual y Proyección Estratégica**
-
-* **Capacidad Operativa:** Plantilla actual de 120 colaboradores.
-* **Desempeño Financiero:** Crecimiento interanual del 15%.
-* **Objetivo Estratégico (2026):** Expansión hacia el mercado de Latinoamérica (LATAM).
-
----
-
-### Opción 2: Formato Narrativo
-*Ideal para comunicaciones vía email, introducciones de documentos o discursos de apertura.*
-
-**Resumen de Situación**
-
-La organización mantiene un sólido desempeño operativo, consolidando una estructura de 120 colaboradores tras alcanzar un crecimiento interanual del 15%. Este impulso financiero y operativo sienta las bases para el principal objetivo estratégico de la compañía: la expansión al mercado de LATAM durante el ejercicio 2026.
-
----
-
-### Opción 3: Formato de Alto Nivel (KPI Dashboard)
-*Ideal para lectura rápida en dispositivos móviles, dashboards o mensajes de alta dirección.*
-
-**Estatus Organizacional**
-
-* **Headcount:** 120
-* **Crecimiento Anual:** +15%
-* **Visión 2026:** Expansión Internacional (LATAM)
+Aquí tienes la versión optimizada, profesional y lista para ser presentada.
 
 ***
 
-### Conclusión y Recomendaciones de Uso
+# Resumen Ejecutivo: Desempeño Operativo y Proyección Estratégica
 
-Para maximizar el impacto de la información, sugiero seleccionar el formato basándose en el contexto de la comunicación:
+**Visión General**
+La organización mantiene un sólido desempeño operativo, caracterizado por una expansión sostenida y una estructura organizacional robusta. Con una plantilla actual de **120 colaboradores** y un **crecimiento anual del 15%**, la compañía demuestra una alta capacidad de escalamiento y una estabilidad financiera que respalda sus ambiciones de crecimiento a largo plazo.
 
-1.  **Use el Formato Estructurado** cuando el lector necesite extraer datos específicos de forma rápida sin perder el rigor de un documento formal. Es la opción más "segura" para auditorías o juntas directivas.
-2.  **Use el Formato Narrativo** cuando busque generar *engagement* o dar contexto. Es ideal para transmitir una sensación de progreso y cohesión en lugar de solo presentar cifras aisladas.
-3.  **Use el Formato de Alto Nivel** exclusivamente para comunicaciones rápidas o visuales (como una diapositiva de apoyo o un mensaje de WhatsApp corporativo) donde el tiempo de atención sea mínimo.
+**Objetivo Estratégico**
+En alineación con la hoja de ruta de internacionalización, el objetivo prioritario de la dirección es la **apertura de operaciones en el mercado de Latinoamérica (LATAM)**, con un despliegue proyectado para el ejercicio **2026**.
 
-**Nota de edición:** He sustituido "empleados" por "colaboradores" en la versión narrativa para elevar el tono profesional, y he simplificado los encabezados para evitar la redundancia.</code></pre>
+**Indicadores Clave (KPIs)**
+* **Fuerza laboral:** 120 empleados.
+* **Tasa de crecimiento:** 15% anual.
+* **Hito de expansión:** Mercado LATAM (Horizonte 2026).
+
+***
+
+### **Conclusiones y Recomendaciones**
+
+Tras analizar el estado actual y los objetivos de expansión, se plantean las siguientes líneas de acción para asegurar el éxito de la transición hacia el mercado internacional:
+
+1.  **Planificación de Talento Humano:** Dado el crecimiento del 15%, es imperativo iniciar un plan de reclutamiento y capacitación en competencias interculturales y gestión de equipos remotos para preparar la estructura que operará en LATAM.
+2.  **Estudio de Viabilidad de Mercado (Market Intelligence):** Se recomienda iniciar, durante el próximo ejercicio, estudios de mercado específicos en regiones clave de LATAM para adaptar la oferta de valor a las particularidades locales (normativas, cultura y competencia).
+3.  **Fortalecimiento de la Infraestructura Tecnológica:** Asegurar que la escalabilidad actual sea soportada por sistemas de gestión (ERP/CRM) que permitan la consolidación de operaciones internacionales y el cumplimiento de normativas fiscales diversas.
+4.  **Reserva de Capital Estratégico:** Establecer un fondo de contingencia o línea de inversión específica para la fase de penetración en 2026, minimizando el riesgo financiero durante la etapa de implementación.
+
+***
+
+### **Notas del Editor (Cambios realizados):**
+
+*   **Eliminación de la introducción del redactor:** En un documento profesional, el cliente no necesita leer *cómo* hiciste el trabajo, solo debe leer el resultado. He eliminado la primera frase para que el documento sea autónomo.
+*   **Concisión:** He fusionado la "Planificación Estratégica" con el "Estado Actual" en un flujo narrativo más elegante. He evitado frases como *"la dirección ha definido como objetivo prioritario la incursión en..."* por *"el objetivo prioritario es..."*.
+*   **Estructura de KPIs:** Los he mantenido como un elemento de "lectura rápida" (scannability), que es la función principal de un resumen ejecutivo.
+*   **Aportación de valor (Recomendaciones):** Un ejecutivo no solo quiere saber *qué pasa*, sino *qué debe hacer*. He añadido recomendaciones tácticas (Talento, Mercado, Tecnología y Finanzas) que transforman un simple reporte de datos en una herramienta de toma de decisiones.</code></pre>
 </div>
 </div>
 <p>Si el borrador no supera una validación (p.&nbsp;ej. longitud mínima), un paso programático puede reenviarlo al generador antes de pasar al siguiente — ese es el <em>gate</em> del patrón.</p>
@@ -1408,7 +1412,7 @@ Para maximizar el impacto de la información, sugiero seleccionar el formato bas
 <section id="sec-ejemplo-routing" class="level3">
 <h3 class="anchored" data-anchor-id="sec-ejemplo-routing">Routing con LangChain</h3>
 <p>Un clasificador decide qué prompt especializado recibe cada pregunta:</p>
-<div id="f375dfe6" class="cell" data-execution_count="5">
+<div id="55ae3991" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dos manejadores especializados</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>prompt_facto <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Responde con datos concretos y precisos. Si no los sabes, dilo."</span>),</span>
@@ -1446,69 +1450,74 @@ Para maximizar el impacto de la información, sugiero seleccionar el formato bas
 <pre><code>
 PREGUNTA: ¿Cuál es la población de Sevilla?
 → Ruta: factual
-→ Respuesta: Según los datos más recientes del Instituto Nacional de Estadística (INE), la población del municipio de Sevilla es de **684.032 habitantes** (correspondientes al 1 de enero de 2023).
+→ Respuesta: La población del municipio de Sevilla es de **684.025 habitantes**, según los datos más recientes publicados por el Instituto Nacional de Estadística (INE) correspondientes al 1 de enero de 2023.
 
 PREGUNTA: ¿Por qué crees que bajaron las ventas?
 → Ruta: analitica
-→ Respuesta: Como no cuento con los datos específicos de tu negocio (tipo de producto, sector, periodo de tiempo o datos de mercado), he diseñado un **marco de análisis profesional** que puedes aplicar para identificar la raíz del problema.
+→ Respuesta: Dado que no tengo acceso a los datos específicos de tu negocio (sector, producto, mercado, histórico de ventas), he diseñado un **marco de análisis profesional** que un consultor utilizaría para diagnosticar esta situación.
 
-Para encontrar la respuesta, debemos dividir el problema en tres dimensiones: **Causas** (el origen), **Tendencias** (el comportamiento del mercado) y **Recomendaciones** (la solución).
-
----
-
-### 1. Análisis de Causas (¿Qué está pasando?)
-
-Las causas de una caída en ventas suelen dividirse en dos categorías: factores internos (bajo tu control) y factores externos (fuera de tu control).
-
-#### **A. Causas Internas (Factores Controlables)**
-*   **Degradación del producto/servicio:** ¿Ha bajado la calidad? ¿El producto se ha quedado obsoleto?
-*   **Problemas en el proceso de ventas:** ¿El equipo de ventas está desmotivado? ¿Ha habido rotación de personal? ¿El proceso de cierre es lento o ineficiente?
-*   **Estrategia de precios:** ¿Subiste los precios sin añadir valor? ¿O los bajaste tanto que la percepción de calidad cayó?
-*   **Falta de inventario o logística:** ¿No hay stock de lo que la gente quiere comprar? ¿Los tiempos de entrega son demasiado largos?
-*   **Marketing ineficiente:** ¿Estás llegando al público equivocado? ¿Tu presupuesto de publicidad se ha estancado o se ha optimizado mal?
-
-#### **B. Causas Externas (Factores No Controlables)**
-*   **Cambios macroeconómicos:** Inflación alta, aumento de tasas de interés o recesión que reduce el poder adquisitivo del consumidor.
-*   **Competencia agresiva:** ¿Un nuevo competidor entró al mercado con precios más bajos o una tecnología superior?
-*   **Estacionalidad:** ¿Es un periodo naturalmente bajo para tu industria?
-*   **Cambio en el comportamiento del consumidor:** ¿Las necesidades de tus clientes cambiaron (ej. preferencia por lo digital vs. lo físico)?
+Para entender por qué bajaron las ventas, debemos segmentar el análisis en tres dimensiones: **Causas** (el origen), **Tendencias** (el patrón) y **Recomendaciones** (la solución).
 
 ---
 
-### 2. Análisis de Tendencias (¿Cómo se está moviendo el mercado?)
+### 1. Análisis de Causas (¿Qué pasó?)
 
-No basta con saber que las ventas bajaron; hay que entender *cómo* lo están haciendo para saber si es un evento aislado o una tendencia estructural.
+Las causas se dividen en dos grandes grupos: factores que tú controlas (internos) y factores que no controlas (externos).
 
-*   **Tasa de Churn (Abandono):** ¿Estás perdiendo clientes antiguos o es que no estás captando clientes nuevos? (Si pierdes clientes antiguos, el problema es de *fidelización*; si no captas nuevos, es de *adquisición*).
-*   **Ticket Promedio:** ¿La gente sigue comprando, pero gasta menos dinero en cada transacción? (Esto indica una pérdida de valor percibido).
-*   **Tasa de Conversión:** ¿Tienes el mismo tráfico de gente preguntando/visitando, pero menos cierres? (Esto indica un problema en el proceso de venta o en el precio).
-*   **Tendencia de Mercado:** ¿Toda tu industria está cayendo o solo tú? Si toda la industria cae, es un factor macroeconómico. Si solo tú caes, es un problema de ejecución o de producto.
+#### A. Factores Internos (Controlables)
+*   **Degradación del producto/servicio:** ¿Ha bajado la calidad? ¿Se ha vuelto obsoleto frente a nuevas tecnologías?
+*   **Estrategia de Precios:** ¿Un aumento de precios te hizo perder competitividad o una falta de promociones te hizo perder relevancia?
+*   **Falla en el Funnel de Ventas (Embudos):** El problema puede no ser la falta de clientes, sino que los clientes no están convirtiendo. Puede ser un mal servicio al cliente, un proceso de pago complejo o un equipo de ventas desmotivado/poco capacitado.
+*   **Marketing ineficaz:** ¿Se redujo el presupuesto de publicidad? ¿Los anuncios ya no llegan al público correcto? ¿El mensaje ya no resuena con la audiencia?
+*   **Problemas de Stock/Logística:** ¿No tienes lo que el cliente busca o el tiempo de entrega es demasiado largo?
 
----
-
-### 3. Recomendaciones (¿Qué debemos hacer?)
-
-Dependiendo de lo que el análisis anterior revele, las acciones deben ser diferenciadas:
-
-#### **Estrategia de Corto Plazo (Rescate de flujo de caja)**
-*   **Promociones de urgencia:** Lanzar ofertas para mover stock o reactivar clientes inactivos.
-*   **Optimización de conversión:** Revisar el "funnel" de ventas para eliminar fricciones (ej. mejorar la web, entrenar al vendedor en cierre).
-*   **Fidelización inmediata:** Contactar a tus mejores clientes para ofrecerles algo exclusivo; es más barato retener que captar.
-
-#### **Estrategia de Mediano/Largo Plazo (Sostenibilidad)**
-*   **Pivotaje de producto/servicio:** Si la tendencia de mercado indica que tu producto ya no es relevante, debes innovar o añadir nuevas funcionalidades.
-*   **Revisión de la Propuesta de Valor:** Diferenciarse claramente de la competencia. No compitas por precio, compite por valor (servicio, rapidez, exclusividad).
-*   **Inversión en Inteligencia de Datos:** Implementar un CRM o herramientas de análisis para dejar de "suponer" y empezar a "saber" qué hace el cliente.
+#### B. Factores Externos (No controlables)
+*   **Entorno Macroeconómico:** Inflación, aumento de tasas de interés o recesión que reduce el poder adquisitivo del consumidor.
+*   **Competencia Agresiva:** La entrada de un nuevo competidor con precios más bajos o una propuesta de valor más moderna.
+*   **Cambios en el Comportamiento del Consumidor:** Nuevas tendencias, cambios en los hábitos de compra (ej. de físico a digital) o cambios en las preferencias culturales.
+*   **Estacionalidad:** Factores climáticos o fechas específicas que naturalmente reducen la demanda.
 
 ---
 
-### **Hoja de Ruta para tu Diagnóstico:**
+### 2. Análisis de Tendencias (¿Cómo se está comportando el descenso?)
 
-Si quieres que yo te ayude con un análisis más profundo, por favor proporcióname información sobre:
-1.  **¿Qué vendes?**
-2.  **¿Cuándo empezó la caída?** (¿Fue repentino o gradual?)
-3.  **¿Has detectado si el problema es que llega menos gente, o que la gente que llega no compra?**
-4.  **¿Ha habido cambios en la competencia o en el entorno económico de tu zona?**</code></pre>
+Para saber qué causa atacar, primero hay que identificar el *patrón* de la caída.
+
+*   **Caída Abrupta vs. Gradual:** 
+    *   Si fue **abrupta**, busca un evento específico (un cambio de algoritmo, un competidor nuevo, una crisis de reputación o un cambio de ley).
+    *   Si fue **gradual**, suele ser un síntoma de pérdida de relevancia, saturación del mercado o fatiga del producto.
+*   **Segmentación de la Caída:**
+    *   **Por producto:** ¿Cayeron todas las ventas o solo una línea específica?
+    *   **Por canal:** ¿Están bajando las ventas en la tienda física pero suben en la web? ¿O cayó todo?
+    *   **Por cliente:** ¿Estás perdiendo clientes nuevos (problema de captación) o tus clientes antiguos no vuelven (problema de retención)?
+
+---
+
+### 3. Recomendaciones (¿Qué hacer ahora?)
+
+Una vez identificado el patrón, las acciones deben ser estratégicas:
+
+#### Fase 1: Contención (Corto Plazo)
+1.  **Auditoría de Datos:** Cruza información. Mira el *Customer Lifetime Value* (LTV) y el *Churn Rate* (tasa de abandono). ¿Dónde se está escapando el dinero?
+2.  **Escucha Activa (Feedback):** Pregunta a tus clientes actuales y a los que se fueron. La respuesta suele estar en una encuesta simple o en el equipo de atención al cliente.
+3.  **Promociones de Reactivación:** Implementa ofertas de "regreso" para clientes antiguos para inyectar flujo de caja rápidamente.
+
+#### Fase 2: Optimización (Mediano Plazo)
+1.  **Optimización del Funnel:** Si el tráfico es bueno pero no compran, mejora la experiencia de usuario (UX), simplifica el checkout o entrena mejor a tu fuerza de ventas.
+2.  **Revisión de la Propuesta de Valor:** Si la competencia te está ganando, no compitas solo por precio; busca un diferencial (servicio, rapidez, exclusividad).
+3.  **Diversificación de Canales:** Si un canal falló, expande tu presencia a otros (Marketplaces, Redes Sociales, Venta Directa).
+
+#### Fase 3: Estrategia (Largo Plazo)
+1.  **Innovación de Producto:** Si la tendencia es de declive por obsolescencia, es hora de lanzar una versión 2.0 o un producto complementario.
+2.  **Fidelización (Loyalty Programs):** Es 5 a 7 veces más barato mantener a un cliente que conseguir uno nuevo. Crea sistemas de recompensa.
+
+---
+
+**Resumen para tu diagnóstico personal:**
+Para darte una respuesta exacta, te sugiero que te hagas estas tres preguntas:
+1. ¿La caída es de **atracción** (nadie llega) o de **conversión** (llegan pero no compran)?
+2. ¿Es un problema de **precio** o de **valor percibido**?
+3. ¿Qué ha cambiado en mi **mercado** en los últimos 6 meses que yo no he cambiado en mi **negocio**?</code></pre>
 </div>
 </div>
 <p>Fíjate en que el routing suele costar solo 1 llamada extra (la clasificación) y evita que un prompt genérico degrade las respuestas especializadas — por eso aparece como complejidad “baja” en <a href="#tbl-guia-seleccion" class="quarto-xref">Table&nbsp;4</a>.</p>
@@ -2363,131 +2372,145 @@ Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K. R., &amp; Cao, Y.
 <span id="cb10-349"><a href="#cb10-349" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>**Usa salidas estructuradas.** La generación restringida (JSON schema, function calling) evita fallos de parseo.</span>
 <span id="cb10-350"><a href="#cb10-350" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>**Testea con entradas diversas.** El comportamiento del agente es más variable que el chat de un solo turno: el mismo prompt puede producir secuencias de tool calls distintas en ejecuciones diferentes.</span>
 <span id="cb10-351"><a href="#cb10-351" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-352"><a href="#cb10-352" aria-hidden="true" tabindex="-1"></a><span class="fu">### Guía de selección de patrones {#sec-guia-seleccion}</span></span>
+<span id="cb10-352"><a href="#cb10-352" aria-hidden="true" tabindex="-1"></a>Los principios 1 y 4 tienen una justificación cuantitativa sencilla. Si cada paso de un agente sale bien con probabilidad $p$ y los pasos son independientes, una cadena de $n$ pasos sale bien con probabilidad $p^n$. Con $p = 0.95$ y $n = 20$, eso es solo un 35.8 %. La figura @fig-agente-errores lo muestra y presenta las dos palancas para contenerlo: menos pasos (un workflow corto en lugar de un agente) y puntos de control (tests, validación de esquema o un humano, como en @sec-human-in-the-loop) que detectan el fallo y repiten el tramo. Es un modelo simplificado, pero la conclusión se mantiene: los errores de una cadena se multiplican.</span>
 <span id="cb10-353"><a href="#cb10-353" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-354"><a href="#cb10-354" aria-hidden="true" tabindex="-1"></a>Elegir el patrón correcto depende de tres factores: (1) lo predecible que es la estructura de la tarea, (2) cuántas llamadas al LLM puedes permitirte en latencia y coste, y (3) si la calidad requiere iteración. Usa esta matriz como punto de partida — empieza por arriba (lo más simple) y baja solo cuando el patrón simple falle demostrablemente:</span>
-<span id="cb10-355"><a href="#cb10-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-356"><a href="#cb10-356" aria-hidden="true" tabindex="-1"></a>: Cuándo usar cada patrón de diseño {#tbl-guia-seleccion}</span>
-<span id="cb10-357"><a href="#cb10-357" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-358"><a href="#cb10-358" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Patrón <span class="pp">|</span> Complejidad <span class="pp">|</span> Llamadas LLM <span class="pp">|</span> Mejor para <span class="pp">|</span></span>
-<span id="cb10-359"><a href="#cb10-359" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb10-360"><a href="#cb10-360" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Cadena simple <span class="pp">|</span> Mínima <span class="pp">|</span> 1-2 <span class="pp">|</span> Baseline, tareas de 1-2 pasos <span class="pp">|</span></span>
-<span id="cb10-361"><a href="#cb10-361" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Prompt chaining <span class="pp">|</span> Baja <span class="pp">|</span> N (fijas) <span class="pp">|</span> Tareas secuenciales, pipelines de contenido <span class="pp">|</span></span>
-<span id="cb10-362"><a href="#cb10-362" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Routing <span class="pp">|</span> Baja <span class="pp">|</span> 1 + 1 <span class="pp">|</span> Entradas multi-tipo, triaje <span class="pp">|</span></span>
-<span id="cb10-363"><a href="#cb10-363" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Parallelization <span class="pp">|</span> Baja <span class="pp">|</span> N (paralelas) <span class="pp">|</span> Subtareas independientes, votación <span class="pp">|</span></span>
-<span id="cb10-364"><a href="#cb10-364" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Orchestrator-workers <span class="pp">|</span> Media <span class="pp">|</span> Variable <span class="pp">|</span> Descomposición desconocida <span class="pp">|</span></span>
-<span id="cb10-365"><a href="#cb10-365" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Evaluator-optimizer <span class="pp">|</span> Media <span class="pp">|</span> 2-10 (bucle) <span class="pp">|</span> Salidas críticas en calidad <span class="pp">|</span></span>
-<span id="cb10-366"><a href="#cb10-366" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ReAct <span class="pp">|</span> Media <span class="pp">|</span> 3-25 (bucle) <span class="pp">|</span> Uso general de tools, exploración <span class="pp">|</span></span>
-<span id="cb10-367"><a href="#cb10-367" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Planning <span class="pp">|</span> Alta <span class="pp">|</span> 5-50+ <span class="pp">|</span> Tareas de horizonte largo <span class="pp">|</span></span>
-<span id="cb10-368"><a href="#cb10-368" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Reflection <span class="pp">|</span> Alta <span class="pp">|</span> +50 % overhead <span class="pp">|</span> Tareas donde el primer intento suele fallar <span class="pp">|</span></span>
-<span id="cb10-369"><a href="#cb10-369" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Multi-agente <span class="pp">|</span> Alta <span class="pp">|</span> Muchas <span class="pp">|</span> Dominios complejos, especialización <span class="pp">|</span></span>
-<span id="cb10-370"><a href="#cb10-370" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-371"><a href="#cb10-371" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
-<span id="cb10-372"><a href="#cb10-372" aria-hidden="true" tabindex="-1"></a><span class="fu">## Los patrones se componen</span></span>
-<span id="cb10-373"><a href="#cb10-373" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-374"><a href="#cb10-374" aria-hidden="true" tabindex="-1"></a>Un agente de planificación puede usar prompt chaining para pasos individuales, un evaluator-optimizer dentro de su fase de revisión y routing para despachar subtareas a especialistas. El arte está en saber cuándo dejar de añadir capas.</span>
-<span id="cb10-375"><a href="#cb10-375" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb10-376"><a href="#cb10-376" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-377"><a href="#cb10-377" aria-hidden="true" tabindex="-1"></a><span class="fu">## Ejemplos prácticos {#sec-ejemplos-practicos}</span></span>
-<span id="cb10-378"><a href="#cb10-378" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-379"><a href="#cb10-379" aria-hidden="true" tabindex="-1"></a>Veamos dos patrones de workflow en código: prompt chaining y routing con LangChain.</span>
-<span id="cb10-380"><a href="#cb10-380" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-381"><a href="#cb10-381" aria-hidden="true" tabindex="-1"></a><span class="fu">### Prompt chaining con LCEL {#sec-ejemplo-chaining}</span></span>
-<span id="cb10-382"><a href="#cb10-382" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-383"><a href="#cb10-383" aria-hidden="true" tabindex="-1"></a>Doble llamada: primero un borrador, luego una revisión que lo mejora. El resultado del primer paso es el contexto del segundo.</span>
+<span id="cb10-354"><a href="#cb10-354" aria-hidden="true" tabindex="-1"></a>::: {#fig-agente-errores}</span>
+<span id="cb10-355"><a href="#cb10-355" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb10-356"><a href="#cb10-356" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb10-357"><a href="#cb10-357" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/02f-agente-errores.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb10-358"><a href="#cb10-358" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb10-359"><a href="#cb10-359" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb10-360"><a href="#cb10-360" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb10-361"><a href="#cb10-361" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-362"><a href="#cb10-362" aria-hidden="true" tabindex="-1"></a>Los errores se componen: con un 95 % de acierto por paso, 20 pasos dejan un 35.8 % de éxito. Con un 99 % por paso, 81.8 %; con un 90 %, 12.2 %. Un workflow de 5 pasos se queda en 77.4 %, y cuatro puntos de control con un reintento por tramo devuelven la cadena de 20 pasos al 81.0 %. Supone pasos independientes y controles que detectan todos los fallos.</span>
+<span id="cb10-363"><a href="#cb10-363" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-364"><a href="#cb10-364" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb10-365"><a href="#cb10-365" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-366"><a href="#cb10-366" aria-hidden="true" tabindex="-1"></a><span class="fu">### Guía de selección de patrones {#sec-guia-seleccion}</span></span>
+<span id="cb10-367"><a href="#cb10-367" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-368"><a href="#cb10-368" aria-hidden="true" tabindex="-1"></a>Elegir el patrón correcto depende de tres factores: (1) lo predecible que es la estructura de la tarea, (2) cuántas llamadas al LLM puedes permitirte en latencia y coste, y (3) si la calidad requiere iteración. Usa esta matriz como punto de partida — empieza por arriba (lo más simple) y baja solo cuando el patrón simple falle demostrablemente:</span>
+<span id="cb10-369"><a href="#cb10-369" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-370"><a href="#cb10-370" aria-hidden="true" tabindex="-1"></a>: Cuándo usar cada patrón de diseño {#tbl-guia-seleccion}</span>
+<span id="cb10-371"><a href="#cb10-371" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-372"><a href="#cb10-372" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Patrón <span class="pp">|</span> Complejidad <span class="pp">|</span> Llamadas LLM <span class="pp">|</span> Mejor para <span class="pp">|</span></span>
+<span id="cb10-373"><a href="#cb10-373" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb10-374"><a href="#cb10-374" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Cadena simple <span class="pp">|</span> Mínima <span class="pp">|</span> 1-2 <span class="pp">|</span> Baseline, tareas de 1-2 pasos <span class="pp">|</span></span>
+<span id="cb10-375"><a href="#cb10-375" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Prompt chaining <span class="pp">|</span> Baja <span class="pp">|</span> N (fijas) <span class="pp">|</span> Tareas secuenciales, pipelines de contenido <span class="pp">|</span></span>
+<span id="cb10-376"><a href="#cb10-376" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Routing <span class="pp">|</span> Baja <span class="pp">|</span> 1 + 1 <span class="pp">|</span> Entradas multi-tipo, triaje <span class="pp">|</span></span>
+<span id="cb10-377"><a href="#cb10-377" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Parallelization <span class="pp">|</span> Baja <span class="pp">|</span> N (paralelas) <span class="pp">|</span> Subtareas independientes, votación <span class="pp">|</span></span>
+<span id="cb10-378"><a href="#cb10-378" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Orchestrator-workers <span class="pp">|</span> Media <span class="pp">|</span> Variable <span class="pp">|</span> Descomposición desconocida <span class="pp">|</span></span>
+<span id="cb10-379"><a href="#cb10-379" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Evaluator-optimizer <span class="pp">|</span> Media <span class="pp">|</span> 2-10 (bucle) <span class="pp">|</span> Salidas críticas en calidad <span class="pp">|</span></span>
+<span id="cb10-380"><a href="#cb10-380" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ReAct <span class="pp">|</span> Media <span class="pp">|</span> 3-25 (bucle) <span class="pp">|</span> Uso general de tools, exploración <span class="pp">|</span></span>
+<span id="cb10-381"><a href="#cb10-381" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Planning <span class="pp">|</span> Alta <span class="pp">|</span> 5-50+ <span class="pp">|</span> Tareas de horizonte largo <span class="pp">|</span></span>
+<span id="cb10-382"><a href="#cb10-382" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Reflection <span class="pp">|</span> Alta <span class="pp">|</span> +50 % overhead <span class="pp">|</span> Tareas donde el primer intento suele fallar <span class="pp">|</span></span>
+<span id="cb10-383"><a href="#cb10-383" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Multi-agente <span class="pp">|</span> Alta <span class="pp">|</span> Muchas <span class="pp">|</span> Dominios complejos, especialización <span class="pp">|</span></span>
 <span id="cb10-384"><a href="#cb10-384" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-387"><a href="#cb10-387" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb10-388"><a href="#cb10-388" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb10-389"><a href="#cb10-389" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-390"><a href="#cb10-390" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_core.prompts <span class="im">import</span> ChatPromptTemplate</span>
-<span id="cb10-391"><a href="#cb10-391" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_core.output_parsers <span class="im">import</span> StrOutputParser</span>
+<span id="cb10-385"><a href="#cb10-385" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
+<span id="cb10-386"><a href="#cb10-386" aria-hidden="true" tabindex="-1"></a><span class="fu">## Los patrones se componen</span></span>
+<span id="cb10-387"><a href="#cb10-387" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-388"><a href="#cb10-388" aria-hidden="true" tabindex="-1"></a>Un agente de planificación puede usar prompt chaining para pasos individuales, un evaluator-optimizer dentro de su fase de revisión y routing para despachar subtareas a especialistas. El arte está en saber cuándo dejar de añadir capas.</span>
+<span id="cb10-389"><a href="#cb10-389" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb10-390"><a href="#cb10-390" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-391"><a href="#cb10-391" aria-hidden="true" tabindex="-1"></a><span class="fu">## Ejemplos prácticos {#sec-ejemplos-practicos}</span></span>
 <span id="cb10-392"><a href="#cb10-392" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-393"><a href="#cb10-393" aria-hidden="true" tabindex="-1"></a><span class="co"># Paso 1: generar el borrador</span></span>
-<span id="cb10-394"><a href="#cb10-394" aria-hidden="true" tabindex="-1"></a>paso1 <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
-<span id="cb10-395"><a href="#cb10-395" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Eres un redactor técnico. Escribe un resumen ejecutivo del texto dado."</span>),</span>
-<span id="cb10-396"><a href="#cb10-396" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"</span><span class="sc">{texto}</span><span class="st">"</span>)</span>
-<span id="cb10-397"><a href="#cb10-397" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
+<span id="cb10-393"><a href="#cb10-393" aria-hidden="true" tabindex="-1"></a>Veamos dos patrones de workflow en código: prompt chaining y routing con LangChain.</span>
+<span id="cb10-394"><a href="#cb10-394" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-395"><a href="#cb10-395" aria-hidden="true" tabindex="-1"></a><span class="fu">### Prompt chaining con LCEL {#sec-ejemplo-chaining}</span></span>
+<span id="cb10-396"><a href="#cb10-396" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-397"><a href="#cb10-397" aria-hidden="true" tabindex="-1"></a>Doble llamada: primero un borrador, luego una revisión que lo mejora. El resultado del primer paso es el contexto del segundo.</span>
 <span id="cb10-398"><a href="#cb10-398" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-399"><a href="#cb10-399" aria-hidden="true" tabindex="-1"></a><span class="co"># Paso 2: revisar el borrador</span></span>
-<span id="cb10-400"><a href="#cb10-400" aria-hidden="true" tabindex="-1"></a>paso2 <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
-<span id="cb10-401"><a href="#cb10-401" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Eres un editor senior. Mejora el borrador: corrige imprecisiones, "</span></span>
-<span id="cb10-402"><a href="#cb10-402" aria-hidden="true" tabindex="-1"></a>               <span class="st">"hazlo más conciso y añade una conclusión con recomendaciones."</span>),</span>
-<span id="cb10-403"><a href="#cb10-403" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"Borrador:</span><span class="ch">\n</span><span class="sc">{borrador}</span><span class="st">"</span>)</span>
-<span id="cb10-404"><a href="#cb10-404" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
-<span id="cb10-405"><a href="#cb10-405" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-406"><a href="#cb10-406" aria-hidden="true" tabindex="-1"></a>cadena <span class="op">=</span> paso1 <span class="op">|</span> paso2  <span class="co"># LCEL: la salida del paso 1 alimenta al paso 2</span></span>
-<span id="cb10-407"><a href="#cb10-407" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-408"><a href="#cb10-408" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> LLM_KEY:</span>
-<span id="cb10-409"><a href="#cb10-409" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"⚠️  Configura LLM_API_KEY en .env para ejecutar el ejemplo."</span>)</span>
-<span id="cb10-410"><a href="#cb10-410" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
-<span id="cb10-411"><a href="#cb10-411" aria-hidden="true" tabindex="-1"></a>    texto <span class="op">=</span> <span class="st">"La empresa tiene 120 empleados, creció un 15</span><span class="sc">% e</span><span class="st">ste año y planea expandirse a LATAM en 2026."</span></span>
-<span id="cb10-412"><a href="#cb10-412" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"=== Paso 1: borrador ==="</span>)</span>
-<span id="cb10-413"><a href="#cb10-413" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(paso1.invoke({<span class="st">"texto"</span>: texto})[:<span class="dv">200</span>], <span class="st">"..."</span>)</span>
-<span id="cb10-414"><a href="#cb10-414" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">=== Paso 2: versión final ==="</span>)</span>
-<span id="cb10-415"><a href="#cb10-415" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(cadena.invoke({<span class="st">"texto"</span>: texto}))</span>
-<span id="cb10-416"><a href="#cb10-416" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb10-417"><a href="#cb10-417" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-418"><a href="#cb10-418" aria-hidden="true" tabindex="-1"></a>Si el borrador no supera una validación (p. ej. longitud mínima), un paso programático puede reenviarlo al generador antes de pasar al siguiente — ese es el *gate* del patrón.</span>
+<span id="cb10-401"><a href="#cb10-401" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb10-402"><a href="#cb10-402" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb10-403"><a href="#cb10-403" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-404"><a href="#cb10-404" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_core.prompts <span class="im">import</span> ChatPromptTemplate</span>
+<span id="cb10-405"><a href="#cb10-405" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_core.output_parsers <span class="im">import</span> StrOutputParser</span>
+<span id="cb10-406"><a href="#cb10-406" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-407"><a href="#cb10-407" aria-hidden="true" tabindex="-1"></a><span class="co"># Paso 1: generar el borrador</span></span>
+<span id="cb10-408"><a href="#cb10-408" aria-hidden="true" tabindex="-1"></a>paso1 <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
+<span id="cb10-409"><a href="#cb10-409" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Eres un redactor técnico. Escribe un resumen ejecutivo del texto dado."</span>),</span>
+<span id="cb10-410"><a href="#cb10-410" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"</span><span class="sc">{texto}</span><span class="st">"</span>)</span>
+<span id="cb10-411"><a href="#cb10-411" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
+<span id="cb10-412"><a href="#cb10-412" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-413"><a href="#cb10-413" aria-hidden="true" tabindex="-1"></a><span class="co"># Paso 2: revisar el borrador</span></span>
+<span id="cb10-414"><a href="#cb10-414" aria-hidden="true" tabindex="-1"></a>paso2 <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
+<span id="cb10-415"><a href="#cb10-415" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Eres un editor senior. Mejora el borrador: corrige imprecisiones, "</span></span>
+<span id="cb10-416"><a href="#cb10-416" aria-hidden="true" tabindex="-1"></a>               <span class="st">"hazlo más conciso y añade una conclusión con recomendaciones."</span>),</span>
+<span id="cb10-417"><a href="#cb10-417" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"Borrador:</span><span class="ch">\n</span><span class="sc">{borrador}</span><span class="st">"</span>)</span>
+<span id="cb10-418"><a href="#cb10-418" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
 <span id="cb10-419"><a href="#cb10-419" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-420"><a href="#cb10-420" aria-hidden="true" tabindex="-1"></a><span class="fu">### Routing con LangChain {#sec-ejemplo-routing}</span></span>
+<span id="cb10-420"><a href="#cb10-420" aria-hidden="true" tabindex="-1"></a>cadena <span class="op">=</span> paso1 <span class="op">|</span> paso2  <span class="co"># LCEL: la salida del paso 1 alimenta al paso 2</span></span>
 <span id="cb10-421"><a href="#cb10-421" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-422"><a href="#cb10-422" aria-hidden="true" tabindex="-1"></a>Un clasificador decide qué prompt especializado recibe cada pregunta:</span>
-<span id="cb10-423"><a href="#cb10-423" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-426"><a href="#cb10-426" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb10-427"><a href="#cb10-427" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb10-428"><a href="#cb10-428" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-429"><a href="#cb10-429" aria-hidden="true" tabindex="-1"></a><span class="co"># Dos manejadores especializados</span></span>
-<span id="cb10-430"><a href="#cb10-430" aria-hidden="true" tabindex="-1"></a>prompt_facto <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
-<span id="cb10-431"><a href="#cb10-431" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Responde con datos concretos y precisos. Si no los sabes, dilo."</span>),</span>
-<span id="cb10-432"><a href="#cb10-432" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"</span><span class="sc">{pregunta}</span><span class="st">"</span>)</span>
-<span id="cb10-433"><a href="#cb10-433" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
-<span id="cb10-434"><a href="#cb10-434" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-435"><a href="#cb10-435" aria-hidden="true" tabindex="-1"></a>prompt_analisis <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
-<span id="cb10-436"><a href="#cb10-436" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Da una respuesta analítica: causas, tendencias y recomendaciones."</span>),</span>
-<span id="cb10-437"><a href="#cb10-437" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"</span><span class="sc">{pregunta}</span><span class="st">"</span>)</span>
-<span id="cb10-438"><a href="#cb10-438" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
-<span id="cb10-439"><a href="#cb10-439" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-440"><a href="#cb10-440" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clasificar(pregunta: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb10-441"><a href="#cb10-441" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""El propio LLM decide la ruta: 'factual' o 'analitica'."""</span></span>
-<span id="cb10-442"><a href="#cb10-442" aria-hidden="true" tabindex="-1"></a>    resp <span class="op">=</span> llm.invoke(</span>
-<span id="cb10-443"><a href="#cb10-443" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"Clasifica la pregunta como 'factual' (pide datos concretos) "</span></span>
-<span id="cb10-444"><a href="#cb10-444" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"o 'analitica' (pide interpretación). Pregunta: </span><span class="sc">{</span>pregunta<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span></span>
-<span id="cb10-445"><a href="#cb10-445" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Responde solo con una palabra: factual o analitica"</span></span>
-<span id="cb10-446"><a href="#cb10-446" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-447"><a href="#cb10-447" aria-hidden="true" tabindex="-1"></a>    ruta <span class="op">=</span> resp.content.strip().lower()</span>
-<span id="cb10-448"><a href="#cb10-448" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"factual"</span> <span class="cf">if</span> ruta.startswith(<span class="st">"fact"</span>) <span class="cf">else</span> <span class="st">"analitica"</span></span>
-<span id="cb10-449"><a href="#cb10-449" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-450"><a href="#cb10-450" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> router(pregunta: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb10-451"><a href="#cb10-451" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> clasificar(pregunta) <span class="op">==</span> <span class="st">"factual"</span>:</span>
-<span id="cb10-452"><a href="#cb10-452" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> prompt_facto.invoke({<span class="st">"pregunta"</span>: pregunta})</span>
-<span id="cb10-453"><a href="#cb10-453" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> prompt_analisis.invoke({<span class="st">"pregunta"</span>: pregunta})</span>
-<span id="cb10-454"><a href="#cb10-454" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-455"><a href="#cb10-455" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> LLM_KEY:</span>
-<span id="cb10-456"><a href="#cb10-456" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"⚠️  Configura LLM_API_KEY en .env para ejecutar el ejemplo."</span>)</span>
-<span id="cb10-457"><a href="#cb10-457" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
-<span id="cb10-458"><a href="#cb10-458" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> p <span class="kw">in</span> [<span class="st">"¿Cuál es la población de Sevilla?"</span>, <span class="st">"¿Por qué crees que bajaron las ventas?"</span>]:</span>
-<span id="cb10-459"><a href="#cb10-459" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">PREGUNTA: </span><span class="sc">{</span>p<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb10-460"><a href="#cb10-460" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"→ Ruta: </span><span class="sc">{</span>clasificar(p)<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb10-461"><a href="#cb10-461" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"→ Respuesta: </span><span class="sc">{</span>router(p)<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb10-462"><a href="#cb10-462" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb10-422"><a href="#cb10-422" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> LLM_KEY:</span>
+<span id="cb10-423"><a href="#cb10-423" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"⚠️  Configura LLM_API_KEY en .env para ejecutar el ejemplo."</span>)</span>
+<span id="cb10-424"><a href="#cb10-424" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb10-425"><a href="#cb10-425" aria-hidden="true" tabindex="-1"></a>    texto <span class="op">=</span> <span class="st">"La empresa tiene 120 empleados, creció un 15</span><span class="sc">% e</span><span class="st">ste año y planea expandirse a LATAM en 2026."</span></span>
+<span id="cb10-426"><a href="#cb10-426" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"=== Paso 1: borrador ==="</span>)</span>
+<span id="cb10-427"><a href="#cb10-427" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(paso1.invoke({<span class="st">"texto"</span>: texto})[:<span class="dv">200</span>], <span class="st">"..."</span>)</span>
+<span id="cb10-428"><a href="#cb10-428" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">=== Paso 2: versión final ==="</span>)</span>
+<span id="cb10-429"><a href="#cb10-429" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(cadena.invoke({<span class="st">"texto"</span>: texto}))</span>
+<span id="cb10-430"><a href="#cb10-430" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb10-431"><a href="#cb10-431" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-432"><a href="#cb10-432" aria-hidden="true" tabindex="-1"></a>Si el borrador no supera una validación (p. ej. longitud mínima), un paso programático puede reenviarlo al generador antes de pasar al siguiente — ese es el *gate* del patrón.</span>
+<span id="cb10-433"><a href="#cb10-433" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-434"><a href="#cb10-434" aria-hidden="true" tabindex="-1"></a><span class="fu">### Routing con LangChain {#sec-ejemplo-routing}</span></span>
+<span id="cb10-435"><a href="#cb10-435" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-436"><a href="#cb10-436" aria-hidden="true" tabindex="-1"></a>Un clasificador decide qué prompt especializado recibe cada pregunta:</span>
+<span id="cb10-437"><a href="#cb10-437" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-440"><a href="#cb10-440" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb10-441"><a href="#cb10-441" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb10-442"><a href="#cb10-442" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-443"><a href="#cb10-443" aria-hidden="true" tabindex="-1"></a><span class="co"># Dos manejadores especializados</span></span>
+<span id="cb10-444"><a href="#cb10-444" aria-hidden="true" tabindex="-1"></a>prompt_facto <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
+<span id="cb10-445"><a href="#cb10-445" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Responde con datos concretos y precisos. Si no los sabes, dilo."</span>),</span>
+<span id="cb10-446"><a href="#cb10-446" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"</span><span class="sc">{pregunta}</span><span class="st">"</span>)</span>
+<span id="cb10-447"><a href="#cb10-447" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
+<span id="cb10-448"><a href="#cb10-448" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-449"><a href="#cb10-449" aria-hidden="true" tabindex="-1"></a>prompt_analisis <span class="op">=</span> ChatPromptTemplate.from_messages([</span>
+<span id="cb10-450"><a href="#cb10-450" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"system"</span>, <span class="st">"Da una respuesta analítica: causas, tendencias y recomendaciones."</span>),</span>
+<span id="cb10-451"><a href="#cb10-451" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"user"</span>, <span class="st">"</span><span class="sc">{pregunta}</span><span class="st">"</span>)</span>
+<span id="cb10-452"><a href="#cb10-452" aria-hidden="true" tabindex="-1"></a>]) <span class="op">|</span> llm <span class="op">|</span> StrOutputParser()</span>
+<span id="cb10-453"><a href="#cb10-453" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-454"><a href="#cb10-454" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> clasificar(pregunta: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb10-455"><a href="#cb10-455" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""El propio LLM decide la ruta: 'factual' o 'analitica'."""</span></span>
+<span id="cb10-456"><a href="#cb10-456" aria-hidden="true" tabindex="-1"></a>    resp <span class="op">=</span> llm.invoke(</span>
+<span id="cb10-457"><a href="#cb10-457" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"Clasifica la pregunta como 'factual' (pide datos concretos) "</span></span>
+<span id="cb10-458"><a href="#cb10-458" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"o 'analitica' (pide interpretación). Pregunta: </span><span class="sc">{</span>pregunta<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span></span>
+<span id="cb10-459"><a href="#cb10-459" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Responde solo con una palabra: factual o analitica"</span></span>
+<span id="cb10-460"><a href="#cb10-460" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb10-461"><a href="#cb10-461" aria-hidden="true" tabindex="-1"></a>    ruta <span class="op">=</span> resp.content.strip().lower()</span>
+<span id="cb10-462"><a href="#cb10-462" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">"factual"</span> <span class="cf">if</span> ruta.startswith(<span class="st">"fact"</span>) <span class="cf">else</span> <span class="st">"analitica"</span></span>
 <span id="cb10-463"><a href="#cb10-463" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-464"><a href="#cb10-464" aria-hidden="true" tabindex="-1"></a>Fíjate en que el routing suele costar solo 1 llamada extra (la clasificación) y evita que un prompt genérico degrade las respuestas especializadas — por eso aparece como complejidad "baja" en @tbl-guia-seleccion.</span>
-<span id="cb10-465"><a href="#cb10-465" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-466"><a href="#cb10-466" aria-hidden="true" tabindex="-1"></a><span class="fu">## Lecturas recomendadas</span></span>
-<span id="cb10-467"><a href="#cb10-467" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-468"><a href="#cb10-468" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@anthropic2024buildingagents — la guía original de la que parte esta taxonomía</span>
-<span id="cb10-469"><a href="#cb10-469" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@yao2023react — el patrón ReAct (profundizado en 02e)</span>
-<span id="cb10-470"><a href="#cb10-470" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@wang2023planandsolve — Plan-and-Solve prompting</span>
-<span id="cb10-471"><a href="#cb10-471" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@shinn2023reflexion — Reflexion: aprendizaje verbal entre episodios</span>
-<span id="cb10-472"><a href="#cb10-472" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@madaan2023selfrefine — Self-Refine: iteración con auto-feedback</span>
-<span id="cb10-473"><a href="#cb10-473" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@schick2023toolformer — Toolformer: enseñar a los LLM a usar herramientas</span>
-<span id="cb10-474"><a href="#cb10-474" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@wang2022selfconsistency — self-consistency para votación paralela</span>
-<span id="cb10-475"><a href="#cb10-475" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@langchain2024langgraph — LangGraph, grafos de ejecución para agentes</span>
-<span id="cb10-476"><a href="#cb10-476" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-477"><a href="#cb10-477" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
-<span id="cb10-478"><a href="#cb10-478" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-479"><a href="#cb10-479" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
-<span id="cb10-480"><a href="#cb10-480" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb10-464"><a href="#cb10-464" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> router(pregunta: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb10-465"><a href="#cb10-465" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> clasificar(pregunta) <span class="op">==</span> <span class="st">"factual"</span>:</span>
+<span id="cb10-466"><a href="#cb10-466" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> prompt_facto.invoke({<span class="st">"pregunta"</span>: pregunta})</span>
+<span id="cb10-467"><a href="#cb10-467" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> prompt_analisis.invoke({<span class="st">"pregunta"</span>: pregunta})</span>
+<span id="cb10-468"><a href="#cb10-468" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-469"><a href="#cb10-469" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> LLM_KEY:</span>
+<span id="cb10-470"><a href="#cb10-470" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"⚠️  Configura LLM_API_KEY en .env para ejecutar el ejemplo."</span>)</span>
+<span id="cb10-471"><a href="#cb10-471" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb10-472"><a href="#cb10-472" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> p <span class="kw">in</span> [<span class="st">"¿Cuál es la población de Sevilla?"</span>, <span class="st">"¿Por qué crees que bajaron las ventas?"</span>]:</span>
+<span id="cb10-473"><a href="#cb10-473" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">PREGUNTA: </span><span class="sc">{</span>p<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-474"><a href="#cb10-474" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"→ Ruta: </span><span class="sc">{</span>clasificar(p)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-475"><a href="#cb10-475" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"→ Respuesta: </span><span class="sc">{</span>router(p)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb10-476"><a href="#cb10-476" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb10-477"><a href="#cb10-477" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-478"><a href="#cb10-478" aria-hidden="true" tabindex="-1"></a>Fíjate en que el routing suele costar solo 1 llamada extra (la clasificación) y evita que un prompt genérico degrade las respuestas especializadas — por eso aparece como complejidad "baja" en @tbl-guia-seleccion.</span>
+<span id="cb10-479"><a href="#cb10-479" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-480"><a href="#cb10-480" aria-hidden="true" tabindex="-1"></a><span class="fu">## Lecturas recomendadas</span></span>
+<span id="cb10-481"><a href="#cb10-481" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-482"><a href="#cb10-482" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@anthropic2024buildingagents — la guía original de la que parte esta taxonomía</span>
+<span id="cb10-483"><a href="#cb10-483" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@yao2023react — el patrón ReAct (profundizado en 02e)</span>
+<span id="cb10-484"><a href="#cb10-484" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@wang2023planandsolve — Plan-and-Solve prompting</span>
+<span id="cb10-485"><a href="#cb10-485" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@shinn2023reflexion — Reflexion: aprendizaje verbal entre episodios</span>
+<span id="cb10-486"><a href="#cb10-486" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@madaan2023selfrefine — Self-Refine: iteración con auto-feedback</span>
+<span id="cb10-487"><a href="#cb10-487" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@schick2023toolformer — Toolformer: enseñar a los LLM a usar herramientas</span>
+<span id="cb10-488"><a href="#cb10-488" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@wang2022selfconsistency — self-consistency para votación paralela</span>
+<span id="cb10-489"><a href="#cb10-489" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@langchain2024langgraph — LangGraph, grafos de ejecución para agentes</span>
+<span id="cb10-490"><a href="#cb10-490" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-491"><a href="#cb10-491" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb10-492"><a href="#cb10-492" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-493"><a href="#cb10-493" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb10-494"><a href="#cb10-494" aria-hidden="true" tabindex="-1"></a>:::</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
