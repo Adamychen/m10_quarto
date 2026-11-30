@@ -206,6 +206,17 @@ graph TD
 
 La idea es que los cambios necesarios para adaptar el modelo son de "bajo rango": no necesitas modificar los millones de pesos de W, solo unas pocas direcciones principales. Las matrices A y B capturan esas direcciones con una fracción de los parámetros.
 
+::: {#fig-lora-animacion}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/03c-lora.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+LoRA de principio a fin: por qué el fine-tuning completo no cabe, el cambio de rango bajo ΔW = B·A, el forward con α/r, la fusión con W y QLoRA. Son reales las formas y el total de parámetros de `Qwen/Qwen3-0.6B`, los parámetros entrenables con r = 8 en `q_proj` y `v_proj` (los cuenta `peft`) y la comprobación de que `peft` inicializa B a cero. Las memorias de un modelo 7B son las estimaciones de @tbl-qlora-vram. Los valores de las cuadrículas W, A y B son ilustración, pero el producto B·A que se dibuja está calculado. Todo se genera con `scripts/build_lora_anim_data.py`.
+:::
+
 #### Intuición del rango bajo {#sec-rango-bajo}
 
 Imagina una imagen de 1000×1000 píxeles (1 millón de valores). Si la describes con 10 factores principales (rango 10), solo necesitas 1000×10 + 10×1000 = 20.000 valores. Has comprimido 50× sin perder la esencia.
