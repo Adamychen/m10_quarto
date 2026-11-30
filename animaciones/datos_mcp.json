@@ -1,0 +1,214 @@
+{
+ "pregunta": "¿Quién es el cliente 1 y cuánto ha gastado?",
+ "initialize": {
+  "protocolVersion": "2025-11-25",
+  "serverInfo": {
+   "name": "Servidor Facturación Chinook",
+   "version": "1.0"
+  },
+  "capabilities": {
+   "experimental": {},
+   "logging": {},
+   "prompts": {
+    "listChanged": true
+   },
+   "resources": {
+    "subscribe": false,
+    "listChanged": true
+   },
+   "tools": {
+    "listChanged": true
+   },
+   "extensions": {
+    "io.modelcontextprotocol/ui": {}
+   }
+  }
+ },
+ "tools": [
+  {
+   "name": "consultar_sql",
+   "description": "Ejecuta una consulta SELECT de solo lectura sobre la base de datos Chinook.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "cliente_por_id",
+   "description": "Busca un cliente por su ID y devuelve su ficha básica y un resumen de compras.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id_cliente": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id_cliente"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "resumen_album",
+   "description": "Devuelve título, artista, pistas, unidades vendidas e ingresos de un álbum.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "id_album": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id_album"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "call": {
+  "request": {
+   "name": "cliente_por_id",
+   "arguments": {
+    "id_cliente": 1
+   }
+  },
+  "text": "Luís Gonçalves | Brazil | São José dos Campos | 7 facturas | 39.62 total",
+  "isError": false
+ },
+ "bloqueo": {
+  "request": {
+   "name": "consultar_sql",
+   "arguments": {
+    "query": "DROP TABLE Customer"
+   }
+  },
+  "text": "Consulta bloqueada: DROP no está permitido (solo SELECT).",
+  "isError": false
+ },
+ "tools_llm": [
+  {
+   "type": "function",
+   "function": {
+    "name": "consultar_sql",
+    "description": "Ejecuta una consulta SELECT de solo lectura sobre la base de datos Chinook.",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "query": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "query"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "cliente_por_id",
+    "description": "Busca un cliente por su ID y devuelve su ficha básica y un resumen de compras.",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "id_cliente": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "id_cliente"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "resumen_album",
+    "description": "Devuelve título, artista, pistas, unidades vendidas e ingresos de un álbum.",
+    "parameters": {
+     "additionalProperties": false,
+     "properties": {
+      "id_album": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "id_album"
+     ],
+     "type": "object"
+    }
+   }
+  }
+ ],
+ "sql_directo": {
+  "nombre": "Luís Gonçalves",
+  "pais": "Brazil",
+  "ciudad": "São José dos Campos",
+  "facturas": 7,
+  "total": 39.62
+ },
+ "papeles": {
+  "initialize": [
+   "{\"id\": 1, \"method\": \"initialize\",",
+   " \"params\": {",
+   "  \"protocolVersion\": \"2025-11-25\", …}}"
+  ],
+  "initialize_res": [
+   "{\"id\": 1, \"result\": {",
+   " \"serverInfo\": {\"name\":",
+   "  \"Servidor Facturación Chinook\", …},",
+   " \"capabilities\": {",
+   "  \"tools\": {…}, \"resources\": {…},",
+   "  \"prompts\": {…}}}}"
+  ],
+  "tools_list": [
+   "{\"id\": 2, \"method\": \"tools/list\"}"
+  ],
+  "tools_list_res": [
+   "{\"id\": 2, \"result\": {\"tools\": [",
+   "  consultar_sql(query: string)",
+   "  cliente_por_id(id_cliente: integer)",
+   "  resumen_album(id_album: integer)",
+   "]}}"
+  ],
+  "call": [
+   "{\"id\": 3, \"method\": \"tools/call\",",
+   " \"params\": {\"name\": \"cliente_por_id\",",
+   "  \"arguments\": {\"id_cliente\": 1}}}"
+  ],
+  "call_res": [
+   "{\"id\": 3, \"result\": {\"content\": [",
+   " {\"type\": \"text\", \"text\":",
+   "  \"Luís Gonçalves | Brazil |",
+   "  São José dos Campos | 7 facturas |",
+   "  39.62 total\"}],",
+   " \"isError\": false}}"
+  ],
+  "bloqueo": [
+   "{\"id\": 4, \"method\": \"tools/call\",",
+   " \"params\": {\"name\": \"consultar_sql\",",
+   "  \"arguments\": {\"query\":",
+   "   \"DROP TABLE Customer\"}}}"
+  ],
+  "bloqueo_res": [
+   "{\"id\": 4, \"result\": {\"content\": [",
+   " {\"type\": \"text\", \"text\":",
+   "  \"Consulta bloqueada: DROP no está",
+   "  permitido (solo SELECT).\"}],",
+   " \"isError\": false}}"
+  ]
+ }
+}

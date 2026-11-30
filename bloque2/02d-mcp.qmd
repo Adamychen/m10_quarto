@@ -127,6 +127,17 @@ graph LR
 ```
 :::
 
+::: {#fig-mcp-animacion}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/02d-mcp.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+MCP de principio a fin: las herramientas salen de tu app a un servidor, el cliente las descubre con `tools/list`, las traduce al formato de herramientas del LLM y reenvía cada petición con `tools/call`; después, otra app enchufa el mismo servidor y el servidor se defiende de un `DROP TABLE`. Son reales los mensajes `initialize`, `tools/list` y `tools/call` de un servidor FastMCP con las tools del HPD 4 sobre Chinook (solo lectura), el resultado del cliente 1 y el bloqueo del sanitizador. Se capturaron con el cliente en memoria de FastMCP (el vídeo dibuja el transporte stdio del curso) y se muestran recortados a los campos relevantes, con su anidamiento real. Son ilustración las otras apps (Cursor, Claude Desktop), el servidor CSV, los recursos del cajón Resources (los del HPD 4, que el servidor de la captura no registra), la respuesta del LLM, redactada con el dato real sin llamar a ningún modelo, y la disposición. Todo se genera con `scripts/build_mcp_anim_data.py`.
+:::
+
 ### Transporte: stdio vs HTTP {#sec-mcp-transporte}
 
 : Transportes disponibles en MCP y cuándo usar cada uno {#tbl-mcp-transportes}
