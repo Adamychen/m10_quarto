@@ -264,6 +264,19 @@ $$
 
 Un documento que aparece arriba en **los dos** rankings gana; uno que solo aparece en uno, queda en medio.
 
+La figura @fig-hibrida sigue tres consultas del FAQ a través de BM25, de los embeddings y de la fusión: un código (`E-4012`), un nombre propio (`Euríbor`) y una paráfrasis («clave de acceso»).
+
+::: {#fig-hibrida}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/01e-hibrida.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Búsqueda híbrida paso a paso. BM25 puntúa por términos (IDF y suma de aportaciones) y acierta con `E-4012` y `Euríbor`, pero devuelve una lista vacía con «clave de acceso». Los embeddings aciertan la paráfrasis, pero confunden `E-4012` con `E-4021` y dejan `Euríbor` en el quinto puesto. RRF suma $1/(60 + \text{posición})$ y acierta dos de tres; con `E-4012` los dos rankings se contradicen y queda un empate exacto, que el código de esta página deshace solo por el orden de la suma. Al final, hit@1, hit@3 y MRR sobre las 12 preguntas de prueba. Todos los números son reales (mismo FAQ, BM25 con $k_1 = 1.5$ y $b = 0.75$, y `paraphrase-multilingual-MiniLM-L12-v2`), calculados con `scripts/build_hibrida_anim_data.py`.
+:::
+
 > **Demo interactiva:** [búsqueda híbrida](../demos/hibrida.qmd). Compara las tres columnas (palabras, significado y fusión) sobre este mismo FAQ y comprueba cuál acierta más veces, y cuándo falla la fusión.
 
 ```{python}
