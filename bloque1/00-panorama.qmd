@@ -16,6 +16,51 @@ lang: es
 Un sistema de IA no puede trabajar directamente con el significado humano de una frase. Necesita una representación que pueda comparar, transformar y utilizar para predecir. La historia que conduce a los modelos actuales es, en buena medida, la historia de mejorar esa representación.
 :::
 
+## Vídeo: del texto a los agentes {#sec-video-historia}
+
+Antes de entrar en el detalle, este vídeo recorre en unos once minutos toda la historia que desarrolla el módulo: cómo se pasó de contar palabras a los embeddings, de predecir la siguiente palabra a los LLM, y por qué las dos líneas se unen hoy en RAG y en los agentes. No hace falta ningún conocimiento previo.
+
+::: {#fig-historia}
+```{=html}
+<video id="video-historia" controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/00-historia.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Del texto a los agentes, en doce paradas. Las similitudes de los capítulos 1 y 6 son reales: se calculan con las tres frases de esta página, con TF-IDF y con el modelo `paraphrase-multilingual-MiniLM-L12-v2`. Los planos, los puntos y las tablas de recuento son ilustraciones. Los años del vídeo son los de primera aparición (a menudo como preprint); las referencias citan la versión publicada, que puede ser un año posterior. Paradas: @sparckjones1972statistical; @harris1954distributional; @mikolov2013word2vec; @shannon1948mathematical; @hochreiter1997lstm; @bahdanau2014attention; @vaswani2017attention; @devlin2019bert; @radford2018gpt; @reimers2019sbert; @brown2020gpt3; @ouyang2022training; @lewis2020rag; @yao2023react.
+:::
+
+**Capítulos** (pulsa para saltar):
+
+```{=html}
+<ol class="capitulos-video" style="list-style:none;padding-left:0;columns:2">
+  <li><a href="#video-historia" data-t="0.0">0:00 · 0. La pregunta</a></li>
+  <li><a href="#video-historia" data-t="60.9">1:00 · 1. Contar palabras</a></li>
+  <li><a href="#video-historia" data-t="139.8">2:19 · 2. La compañía de las palabras</a></li>
+  <li><a href="#video-historia" data-t="188.6">3:08 · 3. Embeddings densos</a></li>
+  <li><a href="#video-historia" data-t="246.1">4:06 · 4. Generar lenguaje</a></li>
+  <li><a href="#video-historia" data-t="310.0">5:10 · 5. Transformer: el cruce</a></li>
+  <li><a href="#video-historia" data-t="375.2">6:15 · 6. De palabras a frases</a></li>
+  <li><a href="#video-historia" data-t="436.7">7:16 · 7. Escalar</a></li>
+  <li><a href="#video-historia" data-t="487.6">8:07 · 8. Seguir instrucciones</a></li>
+  <li><a href="#video-historia" data-t="532.9">8:52 · 9. Las vías se unen: RAG</a></li>
+  <li><a href="#video-historia" data-t="579.6">9:39 · 10. Herramientas y agentes</a></li>
+  <li><a href="#video-historia" data-t="621.9">10:21 · 11. Mapa del módulo</a></li>
+</ol>
+<script>
+document.querySelectorAll(".capitulos-video a").forEach(function (a) {
+  a.addEventListener("click", function (e) {
+    e.preventDefault();
+    var v = document.getElementById("video-historia");
+    v.currentTime = parseFloat(a.dataset.t);
+    v.play();
+    v.scrollIntoView({behavior: "smooth", block: "center"});
+  });
+});
+</script>
+```
+
 ## Objetivos de esta introducción {#sec-panorama-objetivos}
 
 Al terminar este panorama deberías poder:
@@ -82,9 +127,9 @@ Esta línea intenta que textos relacionados ocupen posiciones próximas en un es
 ### Línea B: generar lenguaje
 
 ```text
-modelos simbolicos -> RNN / LSTM -> Transformer
-                   -> preentrenamiento causal -> LLM
-                   -> instrucciones -> herramientas -> agentes
+n-gramas -> RNN / LSTM -> seq2seq y atención -> Transformer
+         -> preentrenamiento causal (GPT) -> LLM
+         -> instrucciones -> herramientas -> agentes
 ```
 
 Esta línea intenta modelar una distribución de probabilidad para producir el siguiente token y, a partir de esa operación repetida, generar texto. Su pregunta principal es: ¿qué token puede venir a continuación dado el contexto?
@@ -442,18 +487,31 @@ Continúa con:
 
 ## Referencias históricas {#sec-referencias-panorama}
 
-- @bengio2003neural
+- @shannon1948mathematical
+- @harris1954distributional
 - @firth1957synopsis
+- @sparckjones1972statistical
 - @salton1988termweighting
+- @hochreiter1997lstm
+- @bengio2003neural
 - @mikolov2013word2vec
 - @pennington2014glove
-- @peters2018deep
+- @sutskever2014seq2seq
+- @bahdanau2014attention
 - @vaswani2017attention
+- @peters2018deep
+- @radford2018gpt
 - @devlin2019bert
+- @radford2019gpt2
 - @reimers2019sbert
+- @brown2020gpt3
 - @karpukhin2020dpr
 - @lewis2020rag
+- @ouyang2022training
+- @openai2022chatgpt
 - @wang2022e5
+- @yao2023react
+- @mcp
 
 # References
 
