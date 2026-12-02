@@ -261,6 +261,26 @@ Del tronco a las cabezas, y de SFT a PPO y DPO, con `Qwen/Qwen3-0.6B`. Son reale
 La *value head* y la *reward head* son capas $d \to 1$ recién creadas y sin entrenar, aplicadas a los estados reales: solo importa la forma de su salida. El bucle de PPO es ilustración. Todo se genera con `scripts/build_cabezas_anim_data.py`.
 :::
 
+La figura @fig-perdida-dpo entra en detalle en las dos pérdidas de preferencia de esta página, la de Bradley-Terry y la de DPO, y en su hiperparámetro $\beta$.
+
+::: {#fig-perdida-dpo}
+```{=html}
+<video controls playsinline preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/03c-perdida-dpo.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+```
+
+Funciones de pérdida (3 de 3): Bradley-Terry, DPO y $\beta$. Las dos son $-\log\sigma$ de un margen, es decir, una entropía cruzada con dos opciones. Las curvas $-\log\sigma(\beta m)$ son cálculo exacto.
+
+Son reales tres entrenamientos DPO con `Qwen/Qwen3-0.6B`, el prompt de 03c y el par «NEGATIVO» / «POSITIVO». Usan LoRA $r = 8$ y lr = 1e-4, y solo cambia $\beta$ (0.02, 0.1 y 0.5).
+
+- **Margen.** Con $\beta = 0.5$, la pérdida se satura y el margen se para en 17 nats. Con valores pequeños, sigue creciendo.
+- **Deriva.** Mide cuánto baja la log-probabilidad de la respuesta correcta en cuatro reseñas que DPO no ve. Primero mejora en los tres casos. Después empeora con $\beta$ pequeña (4.7 nats con 0.1 y 7.7 con 0.02), mientras que con 0.5 no empeora.
+
+Todo se genera con `scripts/build_perdida_dpo_anim_data.py`. Los vídeos 1 y 2 de la serie están en [03c](03c-fine-tuning.qmd) y [01c](../bloque1/01c-embeddings.qmd).
+:::
+
 ## 7. Dónde encaja LoRA {#sec-cabezas-y-lora}
 
 El ajuste eficiente de parámetros introduce otra distinción. LoRA (*Low-Rank Adaptation*) no significa necesariamente entrenar solo la cabeza de salida. Lo habitual es añadir matrices de bajo rango en módulos seleccionados del *backbone*, por ejemplo en las proyecciones de consulta y valor de la atención [@hu2022lora].
