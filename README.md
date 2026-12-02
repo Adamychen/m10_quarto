@@ -19,19 +19,14 @@ Cada página tiene un badge Open in Colab en la parte superior. Si es la primera
 
 Como alternativa: **File → Open Notebook → GitHub**, busca `Adamychen/m10_quarto` y selecciona el notebook de la carpeta `notebooks/`.
 
-### Entregables
+### Evaluación: solo el proyecto final
 
-Todos los entregables (HPD 1-5) comparten un único contexto de aplicación: análisis financiero.
-El proyecto final es libre.
+La única actividad evaluable es el **proyecto final** (`evaluables/proyecto-final.qmd`):
+tema libre, aplicando los conceptos vistos en el curso, con entrega hasta el final
+del curso del máster. Su nota es la nota del módulo.
 
-| HPD | Entregable | Peso |
-|---|---|---|
-| HPD 1 — Pipeline de embeddings | `evaluables/hpd1-entregable.qmd` | 7.5 % |
-| HPD 2 — Agente Tool Calling | `evaluables/hpd2-entregable.qmd` | 7.5 % |
-| HPD 3 — Workflows LangGraph | Taller (no evaluable) | — |
-| HPD 4 — Servidor MCP | `evaluables/hpd4-entregable.qmd` | 7.5 % |
-| HPD 5 — RAG con evaluación | `evaluables/hpd5-entregable.qmd` | 7.5 % |
-| — | **Proyecto integrador final** (`evaluables/proyecto-final.qmd`) | 60 % |
+Los HPD son prácticas guiadas en clase (no se entregan ni puntúan). Las páginas
+`evaluables/hpdN-entregable.qmd` contienen ejercicios complementarios de cada HPD.
 
 Los talleres presenciales están en `bloque1/`, `bloque2/` y `bloque3/`.
 
@@ -102,14 +97,13 @@ m10_quarto/
 │   └── 03c-fine-tuning.qmd
 ├── bloque4/                     # Despliegue y gobernanza
 │   └── 04-gobernanza.qmd
-├── evaluables/                  # Entregables y proyecto (6 ficheros)
+├── evaluables/                  # Ejercicios HPD y proyecto final (6 ficheros)
 │   ├── hpd1-entregable.qmd
 │   ├── hpd2-entregable.qmd
 │   ├── hpd4-entregable.qmd
 │   ├── hpd5-rag-mixto.qmd
 │   ├── hpd5-entregable.qmd
 │   └── proyecto-final.qmd
-├── 05-evaluacion.qmd            # Evaluación y proyecto
 ├── 06-herramientas.qmd          # Herramientas y stack recomendado
 ├── 07-bibliografia.qmd          # Bibliografía y recursos
 ├── images/                      # Imágenes del sitio

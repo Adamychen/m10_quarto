@@ -110,48 +110,40 @@ Cada bloque dispone de presentaciones organizadas en píldoras temáticas que in
 
 ## 4.2 Talleres prácticos guiados (HPD)
 
-Los talleres prácticos siguen el hilo conductor del proyecto integrador que supone el porcentaje mayor de la evaluación. Cada taller entrega un componente que el alumno incorporará a su proyecto final:
+Los talleres prácticos son prácticas guiadas en clase: no se entregan ni puntúan. Cada taller construye un componente técnico que el alumno puede reutilizar en su proyecto final:
 
-| **HPD** | **Título**                                     | **Entregable parcial**                            |
+| **HPD** | **Título**                                     | **Qué se construye en clase**                     |
 | ------- | ---------------------------------------------- | ------------------------------------------------- |
 | **1**   | Pipeline de embeddings y búsqueda semántica    | Notebook con índice vectorial y métricas recall@k |
-| **2**   | Agente analítico con Tool Calling              | Script del agente con al menos 2 herramientas     |
-| **3**   | Workflows y agentes con LangGraph              | Taller (no evaluable)                             |
+| **2**   | Agente analítico con Tool Calling              | Agente con al menos 2 herramientas                |
+| **3**   | Workflows y agentes con LangGraph              | Workflows y agentes como grafos de ejecución      |
 | **4**   | Servidor MCP y conexión segura a datos locales | Servidor MCP funcional + análisis de riesgos      |
-| **5**   | Sistema RAG sobre datos mixtos con evaluación  | Pipeline RAG evaluado con RAGAS (score > 0,6)     |
+| **5**   | Sistema RAG sobre datos mixtos con evaluación  | Pipeline RAG evaluado con RAGAS                   |
 
 ## 4.3 Foro de evolución del ecosistema
 
-Actividad asíncrona quincenal. Se publicará una lectura corta (post técnico, paper, anuncio de modelo) y el alumno deberá aportar un comentario argumentado (mínimo 150 palabras) conectando el contenido con algún bloque del módulo. Se valora la capacidad crítica sobre limitaciones y el impacto en flujos de trabajo reales de Data Science.
+Actividad asíncrona voluntaria (no evaluable). Se publicará una lectura corta (post técnico, paper, anuncio de modelo) para comentar, conectando el contenido con algún bloque del módulo. Se anima a reflexionar sobre limitaciones e impacto en flujos de trabajo reales de Data Science.
 
-# 5\. Evaluación
+# 5\. Evaluación: proyecto final
 
-## 5.1 Estructura de la evaluación
+La única actividad evaluable del módulo es un **proyecto final**, y su nota es la nota del módulo (aprobado con 5,0 / 10).
 
-| **Instrumento**                        | **Peso** | **Nota mínima**              | **Vinculación**            |
-| -------------------------------------- | -------- | ---------------------------- | -------------------------- |
-| Entregas prácticas parciales (HPD 1, 2, 4 y 5) | 30 %     | 5,0 / 10                     | CE-1, CE-2, CE-3, CE-4     |
-| Participación en foros (mínimo 3 de 4) | 10 %     | Participado / No participado | CE-6 (pensamiento crítico) |
-| Proyecto integrador final              | 60 %     | 5,0 / 10                     | CE-1 a CE-6                |
-
-## 5.2 Proyecto integrador final
-
-El proyecto consiste en el diseño e implementación de un sistema de Inteligencia de Negocio conversacional orientado a datos corporativos. El alumno debe integrar todos los componentes construidos durante el módulo:
-
-- Un pipeline de embeddings sobre un corpus propio (mínimo 50 documentos o 10.000 filas tabulares).
-- Un sistema RAG avanzado con al menos una técnica de mejora (re-ranking, query expansion o HyDE).
-- Un agente con al menos dos herramientas (p. ej., búsqueda semántica + ejecución de consultas SQL o código Python).
-- Opcionalmente: conexión segura mediante servidor MCP o fine-tuning ligero de un componente del pipeline.
-- Un informe de evaluación con métricas RAGAS y análisis de al menos un riesgo ético / de gobernanza.
+- **Tema libre**: cada alumno elige el problema que quiere resolver, en cualquier dominio.
+- **Contenido**: el proyecto debe aplicar los conceptos vistos en el curso (embeddings y búsqueda semántica, prompt engineering, agentes y patrones de orquestación, MCP, RAG, datos sintéticos, fine-tuning, evaluación y gobernanza), elegidos y justificados según el problema.
+- **Plazo**: se puede entregar en cualquier momento hasta el final del curso del máster.
 
 **Rúbrica de evaluación del proyecto:**
 
-| **Dimensión**             | **Insuficiente (< 5)**                               | **Suficiente (5-6,9)**                 | **Notable (7-8,9)**                         | **Sobresaliente (9-10)**                      |
-| ------------------------- | ---------------------------------------------------- | -------------------------------------- | ------------------------------------------- | --------------------------------------------- |
-| **Funcionalidad técnica** | El sistema no ejecuta o falla en el flujo principal. | Flujo básico RAG + agente funcionando. | Integración robusta con manejo de errores.  | Pipeline óptimo, modular y reproducible.      |
-| **Calidad del RAG**       | Sin evaluación cuantitativa.                         | RAGAS ejecutado, score > 0,5.          | Score > 0,65 con análisis de componentes.   | Score > 0,75, iteración documentada.          |
-| **Gobernanza y ética**    | No se aborda.                                        | Se identifica un riesgo.               | Riesgo identificado y mitigación propuesta. | Análisis de múltiples riesgos con evidencias. |
-| **Documentación**         | Código sin comentarios, sin README.                  | README básico y código legible.        | Docstrings, diagrama de arquitectura.       | Documentación completa tipo producción.       |
+| **Dimensión**             | **Peso** | **Insuficiente (< 5)**                          | **Suficiente (5-6,9)**                       | **Notable (7-8,9)**                                  | **Sobresaliente (9-10)**                                       |
+| ------------------------- | -------- | ----------------------------------------------- | -------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------- |
+| **Propuesta y datos**     | 15 %     | Sin propuesta o sin criterios de éxito.         | Problema y criterios básicos.                | Criterios medibles y ruta de datos justificada.      | Criterios medibles, riesgos anticipados y datos validados.     |
+| **Diseño técnico**        | 20 %     | No aplica conceptos del curso o sin criterio.   | Técnicas del curso aplicadas correctamente.  | Elección justificada y comparada con alternativas.   | Justificación rigurosa y aportación propia.                    |
+| **Solución del problema** | 25 %     | No resuelve el problema o falla el flujo principal. | Resuelve el caso principal.              | Robusto, con manejo de errores y reproducible.       | Modular, eficiente y con decisiones documentadas.              |
+| **Evaluación**            | 15 %     | Sin evaluación cuantitativa.                    | Métricas de la tarea reportadas.             | Métricas + comparativa contra baseline.              | Comparativa rigurosa con iteración documentada.                |
+| **Gobernanza y ética**    | 10 %     | No se aborda.                                   | Se identifica un riesgo.                     | Riesgo identificado y mitigación propuesta.          | Análisis de múltiples riesgos con evidencias.                  |
+| **Documentación**         | 15 %     | Código sin comentarios, sin README.             | README básico y código legible.              | Docstrings, diagrama de arquitectura.                | Documentación completa tipo producción.                        |
+
+Los detalles (propuesta, rutas de datos, problemas de ejemplo y formato de entrega) están en la página del [Proyecto final](evaluables/proyecto-final.qmd).
 
 # 6\. Herramientas y entorno tecnológico recomendado
 

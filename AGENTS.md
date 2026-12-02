@@ -42,14 +42,13 @@ m10_quarto/
 │   ├── 04d-sesgo.qmd            # Tipos + auditoría de sesgo
 │   ├── 04e-documentacion.qmd    # Model Card + System Card
 │   └── 04f-despliegue.qmd       # On-prem + observabilidad + caching
-├── evaluables/                  # Entregables y proyecto (6 ficheros)
-│   ├── hpd1-entregable.qmd          # HPD 1 — Entregable: Pipeline de embeddings
-│   ├── hpd2-entregable.qmd          # HPD 2 — Entregable: Agente analítico con Tool Calling
-│   ├── hpd4-entregable.qmd          # HPD 4 — Entregable: Servidor MCP
+├── evaluables/                  # Ejercicios HPD y proyecto final (6 ficheros)
+│   ├── hpd1-entregable.qmd          # HPD 1 — Ejercicios: Pipeline de embeddings (no evaluable)
+│   ├── hpd2-entregable.qmd          # HPD 2 — Ejercicios: Agente analítico con Tool Calling (no evaluable)
+│   ├── hpd4-entregable.qmd          # HPD 4 — Ejercicios: Servidor MCP (no evaluable)
 │   ├── hpd5-rag-mixto.qmd           # HPD 5 — Taller: RAG mixto (no evaluable)
-│   ├── hpd5-entregable.qmd          # HPD 5 — Entregable: RAG con evaluación
-│   └── proyecto-final.qmd           # Proyecto integrador final
-├── 05-evaluacion.qmd            # Evaluación y proyecto integrador
+│   ├── hpd5-entregable.qmd          # HPD 5 — Ejercicios: RAG con evaluación (no evaluable)
+│   └── proyecto-final.qmd           # Proyecto final (única actividad evaluable)
 ├── 06-herramientas.qmd          # Herramientas y stack recomendado
 ├── 07-bibliografia.qmd          # Bibliografía y recursos
 ├── images/                      # Imágenes del sitio
@@ -78,7 +77,7 @@ m10_quarto/
 | **Bloque 2 — Orquestación** | `bloque2/02-orquestacion.qmd`, `02a-prompt-engineering.qmd`, `02b-langchain.qmd`, `02c-llamaindex.qmd`, `02d-mcp.qmd`, `02e-agentes.qmd`, `02f-patrones-agentes.qmd`, `bloque2/hpd2-agente-tool-calling.qmd`, `evaluables/hpd2-entregable.qmd`, `bloque2/hpd3-workflows-langgraph.qmd`, `bloque2/hpd4-servidor-mcp.qmd`, `evaluables/hpd4-entregable.qmd` |
 | **Bloque 3 — Aplicaciones** | `bloque3/03-aplicaciones.qmd`, `03b-rag-avanzado.qmd`, `03a-datos-sinteticos.qmd`, `03c-previo-cabezas.qmd`, `03c-fine-tuning.qmd`, `evaluables/hpd5-rag-mixto.qmd`, `evaluables/hpd5-entregable.qmd` |
 | **Bloque 4 — Gobernanza** | `bloque4/04-gobernanza.qmd`, `04a-evaluacion.qmd`, `04b-alucinaciones.qmd`, `04c-privacidad.qmd`, `04d-sesgo.qmd`, `04e-documentacion.qmd`, `04f-despliegue.qmd` |
-| **Evaluación** | `05-evaluacion.qmd`, `evaluables/proyecto-final.qmd` |
+| **Proyecto final** | `evaluables/proyecto-final.qmd` |
 | **Recursos** | `06-herramientas.qmd`, `07-bibliografia.qmd` |
 
 > La fuente de verdad del sidebar es `_quarto.yml` (líneas 12-99). Si este fichero y `_quarto.yml` divergen, prioriza `_quarto.yml`.
@@ -388,6 +387,7 @@ else:
 - El grid del sitio está configurado en `_quarto.yml` (sidebar 260px, body 850px, margin 0px).
 - Footer con créditos en todas las páginas.
 - `solutions/` y `guias/` están en `.gitignore` y excluidos del render (`scripts/` sí se versiona). La corrección se apoya en `solutions/corregir.py <hpd> <cuaderno.ipynb>`, que hace un análisis estático del cuaderno entregado (variables `eval*` sin rellenar, stubs, errores, longitud y palabras clave de los textos) y marca dónde revisar; no pone nota ni ejecuta nada. Admite `--csv` para resumir una tanda de entregas.
+- **Evaluación:** la única actividad evaluable es el proyecto final (tema libre, conceptos del curso, entrega hasta el final del curso del máster). Los HPD son prácticas guiadas en clase y las páginas `evaluables/hpdN-entregable.qmd` son ejercicios complementarios sin nota.
 - `mod10.md` (raíz) es la guía docente pública del módulo: se renderiza (`*.md` en `_quarto.yml`) y aparece en el sidebar bajo "Inicio".
 - Autoría: Adam Leiyi Chen Abolacio, Fernando Sancho Caparrini (Universidad de Sevilla).
 
