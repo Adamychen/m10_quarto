@@ -172,7 +172,20 @@ $$
 \operatorname{BM25}(q, d) = \sum_{t \in q} \operatorname{IDF}(t) \cdot \frac{f(t,d)\,(k_1+1)}{f(t,d) + k_1\left(1 - b + b\,\frac{|d|}{\text{avgdl}}\right)}
 $$
 
-donde $f(t,d)$ es cuántas veces aparece el término $t$ en el documento $d$, $|d|$ su longitud y $\text{avgdl}$ la longitud media. Son 15 líneas de Python:
+donde:
+
+- $q$ es la consulta y la suma recorre cada término $t$ de la consulta (los términos de $d$ que no están en $q$ no suman nada);
+- $f(t,d)$ es cuántas veces aparece $t$ en el documento $d$ (el TF de TF-IDF);
+- $|d|$ es la longitud de $d$ en palabras y $\text{avgdl}$ la longitud media de los documentos de la colección;
+- $k_1$ (típicamente entre 1.2 y 2) controla la saturación: con $k_1 = 0$ solo importa si el término aparece, no cuántas veces;
+- $b$ (típicamente 0.75) controla la penalización por longitud: con $b = 0$ no hay penalización, con $b = 1$ es completa;
+- $\operatorname{IDF}(t)$ es la variante de IDF que usa BM25, con $N$ documentos en la colección y $\operatorname{df}(t)$ el número de documentos que contienen $t$ (igual que en [TF-IDF](00-panorama.qmd#sec-tfidf)):
+
+$$
+\operatorname{IDF}(t) = \ln\left(1 + \frac{N - \operatorname{df}(t) + 0.5}{\operatorname{df}(t) + 0.5}\right)
+$$
+
+El $+0.5$ suaviza los casos extremos y el $1 +$ dentro del logaritmo garantiza que el IDF nunca sea negativo, aunque el término aparezca en más de la mitad de los documentos. Son 15 líneas de Python:
 
 ```{python}
 #| echo: true

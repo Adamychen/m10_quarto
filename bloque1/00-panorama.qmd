@@ -163,20 +163,70 @@ Una representación *Bag of Words* resume un documento contando cuántas veces a
 
 Su virtud fue convertir colecciones de documentos en matrices que podían analizarse con álgebra lineal y estadística. Su limitación es que trata las palabras como elementos independientes: `gato` y `felino` no tienen ninguna relación si no se introduce información adicional.
 
-### TF-IDF: dar más peso a lo informativo
+### TF-IDF: dar más peso a lo informativo {#sec-tfidf}
 
-TF-IDF combina dos ideas:
+El recuento de Bag of Words tiene un problema: `el`, `de` o `que` aparecen muchas veces en casi todos los documentos, así que dominan el vector sin decir nada sobre el tema. TF-IDF corrige esto multiplicando dos factores:
 
-- **TF:** Frecuencia de un término dentro de un documento
-- **IDF:** Rareza del término dentro de la colección completa
+- **TF (*term frequency*):** cuánto aparece el término en *este* documento. Si aparece mucho, probablemente habla de eso.
+- **IDF (*inverse document frequency*):** lo raro que es el término en *toda la colección*. Si aparece en todos los documentos, no sirve para distinguir unos de otros.
 
-Una forma habitual de escribirlo es:
+La notación es:
+
+- $D$: la colección (el corpus), con $N = |D|$ documentos.
+- $d$: un documento concreto de $D$ (una frase, un párrafo, una página…).
+- $t$: un término (normalmente una palabra) del vocabulario.
+
+Y la puntuación de $t$ en $d$ es [@salton1988termweighting]:
 
 $$
-\operatorname{tfidf}(t,d) = \operatorname{tf}(t,d) \, \log\left(\frac{N}{\operatorname{df}(t)}\right),
+\operatorname{tfidf}(t,d) = \operatorname{tf}(t,d) \cdot \operatorname{idf}(t)
 $$
 
-donde $N$ es el número de documentos y $\operatorname{df}(t)$ el número de documentos que contienen el término $t$ [@salton1988termweighting].
+**Cómo se calcula TF.** En su forma más simple, es el número de veces que $t$ aparece en $d$:
+
+$$
+\operatorname{tf}(t,d) = \operatorname{recuento}(t, d)
+$$
+
+Hay variantes: dividir por la longitud del documento ($\operatorname{recuento}(t,d)/|d|$, para que los documentos largos no ganen solo por ser largos) o usar $1 + \log \operatorname{recuento}(t,d)$, para que la décima aparición no pese diez veces más que la primera. Esta última idea, la saturación, es la que BM25 lleva más lejos (ver [Recuperación](01e-recuperacion.qmd#sec-bm25)).
+
+**Cómo se calcula IDF.** Primero se cuenta la *document frequency*: en cuántos documentos aparece $t$ al menos una vez (no cuántas veces en total):
+
+$$
+\operatorname{df}(t) = \left|\{\, d \in D : t \in d \,\}\right|
+\qquad\qquad
+\operatorname{idf}(t) = \log\frac{N}{\operatorname{df}(t)}
+$$
+
+Si $t$ aparece en todos los documentos, $\operatorname{df}(t) = N$ y $\operatorname{idf}(t) = \log 1 = 0$: el término se anula. Cuantos menos documentos lo contienen, mayor es su IDF. El logaritmo (aquí natural; la base solo cambia la escala) evita que un término que aparece en un único documento tenga un peso desorbitado.
+
+**Ejemplo a mano.** Colección de $N = 3$ documentos:
+
+- $d_1$: «el gato duerme»
+- $d_2$: «el perro duerme»
+- $d_3$: «el gato ve otro gato»
+
+| Término $t$ | $\operatorname{df}(t)$ | $\operatorname{idf}(t) = \ln(3/\operatorname{df})$ |
+|---|---|---|
+| el | 3 | $\ln 1 = 0$ |
+| gato, duerme | 2 | $\ln 1.5 \approx 0.41$ |
+| perro, ve, otro | 1 | $\ln 3 \approx 1.10$ |
+
+Multiplicando por el recuento de cada término en cada documento, los vectores TF-IDF quedan:
+
+| | el | gato | duerme | perro | ve | otro |
+|---|---|---|---|---|---|---|
+| $d_1$ | 0 | 0.41 | 0.41 | 0 | 0 | 0 |
+| $d_2$ | 0 | 0 | 0.41 | 1.10 | 0 | 0 |
+| $d_3$ | 0 | **0.81** ($= 2 \times 0.41$) | 0 | 0 | 1.10 | 1.10 |
+
+Fíjate en tres cosas: `el` desaparece de todos los vectores porque está en todos los documentos; `gato` pesa el doble en $d_3$ porque aparece dos veces (TF); y `perro` pesa más que `duerme` en $d_2$ porque es más raro en la colección (IDF). Para comparar dos documentos (o una consulta con un documento) se calcula la similitud coseno entre sus vectores.
+
+::: {.callout-note collapse="true"}
+## Por qué scikit-learn da números algo distintos
+
+`TfidfVectorizer`, que usa la demostración de @sec-demo-tfidf, aplica por defecto dos retoques: un IDF suavizado, $\operatorname{idf}(t) = \ln\frac{1 + N}{1 + \operatorname{df}(t)} + 1$, que evita dividir por cero y no anula del todo los términos presentes en todos los documentos; y una normalización L2 de cada vector (longitud 1), de modo que el producto escalar entre dos vectores ya es directamente su similitud coseno. La idea es la misma; solo cambian los valores concretos.
+:::
 
 TF-IDF mejora la representación porque reduce el peso de palabras que aparecen en todos los documentos y resalta términos característicos. Sin embargo, sigue basándose principalmente en coincidencia léxica.
 
