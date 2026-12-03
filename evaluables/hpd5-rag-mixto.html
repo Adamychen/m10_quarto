@@ -257,7 +257,7 @@ div.csl-indent {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd1-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 1 — Entregable: Pipeline de embeddings</span></a>
+ <span class="menu-text">HPD 1 — Ejercicios: Pipeline de embeddings</span></a>
   </div>
 </li>
       </ul>
@@ -322,7 +322,7 @@ div.csl-indent {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd2-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 2 — Entregable: Agente analítico con Tool Calling</span></a>
+ <span class="menu-text">HPD 2 — Ejercicios: Agente analítico con Tool Calling</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -340,7 +340,7 @@ div.csl-indent {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd4-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 4 — Entregable: Servidor MCP</span></a>
+ <span class="menu-text">HPD 4 — Ejercicios: Servidor MCP</span></a>
   </div>
 </li>
       </ul>
@@ -393,7 +393,7 @@ div.csl-indent {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd5-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 5 — Entregable: RAG con evaluación</span></a>
+ <span class="menu-text">HPD 5 — Ejercicios: RAG con evaluación</span></a>
   </div>
 </li>
       </ul>
@@ -537,7 +537,7 @@ div.csl-indent {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
- <span class="menu-text">Evaluación</span></a>
+ <span class="menu-text">Proyecto final</span></a>
           <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -545,14 +545,8 @@ div.csl-indent {
       <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../05-evaluacion.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Evaluación</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../evaluables/proyecto-final.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Proyecto integrador final</span></a>
+ <span class="menu-text">Proyecto final</span></a>
   </div>
 </li>
       </ul>
@@ -721,10 +715,10 @@ div.csl-indent {
 <p>Ejecuta <strong>ya</strong> la celda de instalación de más abajo y sigue leyendo mientras termina: tarda unos 2 minutos. Si al acabar aparece un aviso en rojo sobre <em>dependency conflicts</em> (<code>google-colab</code>, <code>requests</code>, <code>opentelemetry</code>), ignóralo: son paquetes que trae Colab y no afectan a este taller.</p>
 </div>
 </div>
-<div id="50dbe0e8" class="cell" data-execution_count="1">
+<div id="10528db1" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install <span class="op">-</span>q chromadb<span class="op">==</span><span class="fl">1.5.9</span> sentence<span class="op">-</span>transformers<span class="op">==</span><span class="fl">5.5.1</span> langchain<span class="op">==</span><span class="fl">1.3.2</span> langchain<span class="op">-</span>community<span class="op">==</span><span class="fl">0.3.31</span> langchain<span class="op">-</span>text<span class="op">-</span>splitters<span class="op">==</span><span class="fl">1.1.2</span> pypdf<span class="op">==</span><span class="fl">6.12.2</span> ragas<span class="op">==</span><span class="fl">0.4.3</span> datasets<span class="op">==</span><span class="fl">4.8.5</span> fpdf2<span class="op">==</span><span class="fl">2.8.7</span> <span class="st">"pandas&lt;3"</span> matplotlib scikit<span class="op">-</span>learn python<span class="op">-</span>dotenv<span class="op">==</span><span class="fl">1.2.2</span> flashrank<span class="op">==</span><span class="fl">0.2.10</span> langchain<span class="op">-</span>core<span class="op">==</span><span class="fl">1.4.0</span> langgraph<span class="op">==</span><span class="fl">1.2.2</span> openai<span class="op">==</span><span class="fl">2.38.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="84f389fc" class="cell" data-execution_count="2">
+<div id="f2763a6f" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os, tempfile, shutil, sqlite3</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">"""</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">Setup compartido para la API key de Llamus en todos los notebooks.</span></span>
@@ -786,7 +780,7 @@ div.csl-indent {
 Librerías cargadas correctamente.</code></pre>
 </div>
 </div>
-<div id="c1d694c6" class="cell" data-execution_count="3">
+<div id="9f6a924a" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_openai <span class="im">import</span> ChatOpenAI</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>LLM_KEY <span class="op">=</span> os.getenv(<span class="st">"LLM_API_KEY"</span>)</span>
@@ -801,7 +795,7 @@ Librerías cargadas correctamente.</code></pre>
 <pre><code>✅ LLM configurado (gemma4:26b).</code></pre>
 </div>
 </div>
-<div id="1e9831d9" class="cell" data-execution_count="4">
+<div id="82ab2bbb" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sentence_transformers <span class="im">import</span> SentenceTransformer</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> chromadb</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -820,12 +814,12 @@ Librerías cargadas correctamente.</code></pre>
 </div>
 <div class="cell-output cell-output-display">
 <script type="application/vnd.jupyter.widget-view+json">
-{"model_id":"0449d55998c5480280a0272bc1960c54","version_major":2,"version_minor":0,"quarto_mimetype":"application/vnd.jupyter.widget-view+json"}
+{"model_id":"9e1af99abb8c43068d4f5fe44e89d2f3","version_major":2,"version_minor":0,"quarto_mimetype":"application/vnd.jupyter.widget-view+json"}
 </script>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Modelo: intfloat/e5-small-v2 (384 dims)
-Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/corpus</code></pre>
+Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmpllz5t2cs/corpus</code></pre>
 </div>
 </div>
 <hr>
@@ -834,7 +828,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <p>Creamos un corpus corporativo con dos tipos de datos: - <strong>3 PDFs</strong> de informes trimestrales de ventas (generados con <code>fpdf2</code>) - <strong>1 tabla SQLite</strong> de productos con precios, márgenes y stock</p>
 <section id="sec-hpd5-1-1-pdfs" class="level2">
 <h2 class="anchored" data-anchor-id="sec-hpd5-1-1-pdfs">1.1 Generar los PDFs de informes trimestrales</h2>
-<div id="a3fbce30" class="cell" data-execution_count="5">
+<div id="e318f8fe" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> fpdf <span class="im">import</span> FPDF</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PDF(FPDF):</span>
@@ -927,7 +921,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <span id="cb9-90"><a href="#cb9-90" aria-hidden="true" tabindex="-1"></a>    size_kb <span class="op">=</span> os.path.getsize(os.path.join(CORPUS_DIR, nombre)) <span class="op">/</span> <span class="dv">1024</span></span>
 <span id="cb9-91"><a href="#cb9-91" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"   </span><span class="sc">{</span>nombre<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>size_kb<span class="sc">:.0f}</span><span class="ss"> KB"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>✅ 3 PDFs generados en /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/corpus
+<pre><code>✅ 3 PDFs generados en /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmpllz5t2cs/corpus
    informe_q1_2026.pdf: 2 KB
    informe_q2_2026.pdf: 2 KB
    informe_q3_2026.pdf: 2 KB</code></pre>
@@ -936,7 +930,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 </section>
 <section id="sec-hpd5-1-2-sql" class="level2">
 <h2 class="anchored" data-anchor-id="sec-hpd5-1-2-sql">1.2 Crear tabla SQLite de productos</h2>
-<div id="6ebd42b3" class="cell" data-execution_count="6">
+<div id="5f22849f" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>DB_PATH <span class="op">=</span> os.path.join(tempfile.mkdtemp(), <span class="st">"productos.db"</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>conn <span class="op">=</span> sqlite3.<span class="ex">connect</span>(DB_PATH)</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -998,7 +992,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
   Escritorio Ajustable                | stock: 18</code></pre>
 </div>
 </div>
-<div id="c5175d2d" class="cell" data-execution_count="7">
+<div id="35c27347" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Convertir cada fila de productos a texto (mismo patrón que HPD 1 tabular)</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>df_productos <span class="op">=</span> pd.DataFrame(</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    productos_data,</span>
@@ -1030,7 +1024,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <p>Indexamos ambas fuentes en collections separadas. Ya lo hiciste en el HPD 1.</p>
 <section id="sec-hpd5-2-1-cargar" class="level2">
 <h2 class="anchored" data-anchor-id="sec-hpd5-2-1-cargar">2.1 Cargar y trocear los PDFs</h2>
-<div id="17ab4424" class="cell" data-execution_count="8">
+<div id="dafe9845" class="cell" data-execution_count="8">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_community.document_loaders <span class="im">import</span> PyPDFLoader</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> langchain_text_splitters <span class="im">import</span> RecursiveCharacterTextSplitter</span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1069,7 +1063,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 </section>
 <section id="sec-hpd5-2-2-indexar-pdfs" class="level2">
 <h2 class="anchored" data-anchor-id="sec-hpd5-2-2-indexar-pdfs">2.2 Indexar PDFs en Chroma</h2>
-<div id="ccd879ad" class="cell" data-execution_count="9">
+<div id="4f763bdd" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>collection_pdf <span class="op">=</span> client.get_or_create_collection(</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">"hpd5_pdfs"</span>,</span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    metadata<span class="op">=</span>{<span class="st">"hnsw:space"</span>: <span class="st">"cosine"</span>}</span>
@@ -1092,7 +1086,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 </section>
 <section id="sec-hpd5-2-3-indexar-sql" class="level2">
 <h2 class="anchored" data-anchor-id="sec-hpd5-2-3-indexar-sql">2.3 Indexar productos SQL en Chroma</h2>
-<div id="5e4090c6" class="cell" data-execution_count="10">
+<div id="61dca552" class="cell" data-execution_count="10">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>collection_sql <span class="op">=</span> client.get_or_create_collection(</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    name<span class="op">=</span><span class="st">"hpd5_productos"</span>,</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    metadata<span class="op">=</span>{<span class="st">"hnsw:space"</span>: <span class="st">"cosine"</span>}</span>
@@ -1117,7 +1111,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <p>Implementamos un retriever para cada fuente y los combinamos. El retriever busca los k chunks más similares a la pregunta del usuario.</p>
 <section id="sec-hpd5-3-1-busqueda" class="level2">
 <h2 class="anchored" data-anchor-id="sec-hpd5-3-1-busqueda">3.1 Función de búsqueda unificada</h2>
-<div id="0e41a60b" class="cell" data-execution_count="11">
+<div id="3e5d3e51" class="cell" data-execution_count="11">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> buscar_en_coleccion(collection, query, k<span class="op">=</span><span class="dv">3</span>):</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Busca los k chunks más similares en una colección de Chroma.</span></span>
@@ -1167,7 +1161,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <section id="parte-4-re-ranker-con-cross-encoder" class="level1">
 <h1>Parte 4 — Re-ranker con cross-encoder</h1>
 <p>El retriever semántico (embeddings) es rápido pero impreciso ante los matices. El re-ranker con cross-encoder relee cada chunk junto a la query y asigna una puntuación de relevancia más fina. Es más lento pero más preciso. Lo aplicamos después del retriever para reordenar los top-K resultados.</p>
-<div id="8f366248" class="cell" data-execution_count="12">
+<div id="aa7ec5e2" class="cell" data-execution_count="12">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> shutil</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1206,7 +1200,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <pre><code>✅ Re-ranker configurado (FlashrankRerank, top_n=3).</code></pre>
 </div>
 </div>
-<div id="ebdf32b3" class="cell" data-execution_count="13">
+<div id="ecab4ff5" class="cell" data-execution_count="13">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Probar el re-ranker: comparar antes vs. después</span></span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>query_test <span class="op">=</span> <span class="st">"¿Qué productos de electrónica tienen mejor margen?"</span></span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>resultados_brutos <span class="op">=</span> buscar_combinada(query_test, k_pdf<span class="op">=</span><span class="dv">3</span>, k_sql<span class="op">=</span><span class="dv">3</span>)</span>
@@ -1246,7 +1240,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <section id="parte-5-pipeline-rag-completo" class="level1">
 <h1>Parte 5 — Pipeline RAG completo</h1>
 <p>Unimos todos los componentes: búsqueda combinada → re-ranker → prompt con contexto → LLM.</p>
-<div id="2a79e28b" class="cell" data-execution_count="14">
+<div id="93378c00" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ─── COMPLETAR: implementa el prompt del RAG ───</span></span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>SYSTEM_PROMPT_RAG <span class="op">=</span> <span class="st">"""</span></span>
 <span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="st">Eres un analista de negocio que responde preguntas basándose EXCLUSIVAMENTE</span></span>
@@ -1289,7 +1283,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <pre><code>✅ Pipeline RAG definido.</code></pre>
 </div>
 </div>
-<div id="344b3bdf" class="cell" data-execution_count="15">
+<div id="e62a8c37" class="cell" data-execution_count="15">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> LLM_KEY:</span>
 <span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"⚠️  Configura LLM_API_KEY en .env."</span>)</span>
 <span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
@@ -1319,7 +1313,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 </ul>
 <section id="sec-hpd5-6-1-dataset" class="level2">
 <h2 class="anchored" data-anchor-id="sec-hpd5-6-1-dataset">6.1 Crear dataset de preguntas anotadas</h2>
-<div id="37a9464f" class="cell" data-execution_count="16">
+<div id="51613cc4" class="cell" data-execution_count="16">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ─── COMPLETAR: crea tu dataset de evaluación ───</span></span>
 <span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Cada pregunta necesita:</span></span>
 <span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="co">#   - question: la pregunta en lenguaje natural</span></span>
@@ -1366,7 +1360,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <p>RAGAS usa un <strong>LLM juez</strong> (<code>llm</code>) y un <strong>modelo de embeddings</strong>. El juez puntúa <code>faithfulness</code>, <code>context_precision</code> y <code>answer_relevancy</code>; los embeddings solo los usa <code>answer_relevancy</code>. Un juez pequeño puede puntuar 0 una respuesta honesta del tipo “No tengo datos suficientes para responder a esta pregunta”, aunque sea correcta. Interpreta las puntuaciones con esa cautela.</p>
 </div>
 </div>
-<div id="d754c499" class="cell" data-execution_count="17">
+<div id="40ec7019" class="cell" data-execution_count="17">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> ragas <span class="im">import</span> evaluate</span>
 <span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> ragas.metrics <span class="im">import</span> faithfulness, answer_relevancy, context_precision</span>
 <span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> ragas.llms <span class="im">import</span> LangchainLLMWrapper</span>
@@ -1416,7 +1410,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <section id="parte-7-iteración-y-mejora" class="level1">
 <h1>Parte 7 — Iteración y mejora</h1>
 <p>La evaluación no es un trámite: es una herramienta para mejorar. Vamos a modificar componentes y medir el impacto.</p>
-<div id="1e6066db" class="cell" data-execution_count="18">
+<div id="99272dc7" class="cell" data-execution_count="18">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ─── COMPLETAR: tabla de iteraciones ───</span></span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Ejecuta tu RAG con al menos 2 configuraciones distintas y compara:</span></span>
 <span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1446,7 +1440,7 @@ Corpus temporal: /var/folders/5q/dq_s1n552d37rqhcc02ppsn00000gn/T/tmp2nydwxuk/co
 <section id="batería-de-pruebas" class="level1">
 <h1>Batería de pruebas</h1>
 <p>5 preguntas de dificultad creciente para validar tu pipeline completo.</p>
-<div id="6e54356f" class="cell" data-execution_count="19">
+<div id="473f9cdb" class="cell" data-execution_count="19">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>preguntas_prueba <span class="op">=</span> [</span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Nivel 1: respuesta en un solo tipo de fuente</span></span>
 <span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"¿Cuál es el margen del Monitor 4K?"</span>,</span>
@@ -1551,7 +1545,7 @@ PREGUNTA 5: Compara la evolución de la categoría Deportes a lo largo de los 3 
     subgraph "Evaluación"
         M --&gt; N[RAGAS&lt;br/&gt;faithfulness + relevancy + precision]
         N --&gt; O{Score &gt; 0.6?}
-        O --&gt;|Sí| P[✅ Entregable]
+        O --&gt;|Sí| P[✅ RAG validado]
         O --&gt;|No| Q[Iterar: chunk size, k, top_n, prompt]
         Q --&gt; H
     end
@@ -1588,7 +1582,7 @@ Figure&nbsp;1
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Estos ejercicios no se entregan, pero te preparan para las entregas HPD y el proyecto integrador.</p>
+<p>Estos ejercicios no se entregan, pero te preparan para los ejercicios del HPD 5 y el proyecto final.</p>
 <hr>
 <p><strong>A1 — Experimenta con el chunk size</strong></p>
 <p>Ejecuta el pipeline con <code>CHUNK_SIZE = 200, 600</code> (mantén overlap al 15%). Para cada uno, mide las 3 métricas de RAGAS. ¿Qué tamaño funciona mejor para este corpus? ¿Por qué?</p>
@@ -1640,8 +1634,6 @@ Note
 </div>
 </div>
 <hr>
-<!--  -->
-<!-- Sección de ejercicios avanzados y entregable eliminada: pasan a ser el hpd5-entregable.qmd -->
 <div class="callout callout-style-default callout-note no-icon callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1652,7 +1644,7 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Este taller te ha proporcionado un pipeline RAG funcional sobre datos mixtos. El <strong><a href="../evaluables/hpd5-entregable.html">Entregable de HPD 5</a></strong> te pide construir un pipeline similar con tu propio corpus financiero, tu base de datos y una evaluación completa con RAGAS.</p>
+<p>Este taller te ha proporcionado un pipeline RAG funcional sobre datos mixtos. Los <strong><a href="../evaluables/hpd5-entregable.html">ejercicios del HPD 5</a></strong> te proponen construir un pipeline similar con tu propio corpus financiero, tu base de datos y una evaluación completa con RAGAS.</p>
 </div>
 </div>
 </section>
@@ -1675,7 +1667,7 @@ Note
   <p>© 2026 — Módulo 10 · IA Generativa para Data Science · Máster Data Science &amp; Big Data · Universidad de Sevilla</p>
 </footer>
 <script type="application/vnd.jupyter.widget-state+json">
-{"state":{"0449d55998c5480280a0272bc1960c54":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HBoxModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HBoxModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"HBoxView","box_style":"","children":["IPY_MODEL_4211202e39e4434fb1f2accd8604da7c","IPY_MODEL_f61af9ded33d46f6813857c55664185e","IPY_MODEL_fa733036d9f146c0a8af97dcdb85fe15"],"layout":"IPY_MODEL_f8fcc01ce3cd489386ce5ffb34d0b88f","tabbable":null,"tooltip":null}},"08dfa342704c4e4e8a0529e3cd616756":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLStyleModel","state":{"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLStyleModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"StyleView","background":null,"description_width":"","font_size":null,"text_color":null}},"28b3e760fcf245c593832ffa3c51a1d7":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLStyleModel","state":{"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLStyleModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"StyleView","background":null,"description_width":"","font_size":null,"text_color":null}},"4211202e39e4434fb1f2accd8604da7c":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"HTMLView","description":"","description_allow_html":false,"layout":"IPY_MODEL_f80d70428136457c9c732e14f691a1f8","placeholder":"​","style":"IPY_MODEL_28b3e760fcf245c593832ffa3c51a1d7","tabbable":null,"tooltip":null,"value":"Loading weights: 100%"}},"80a4640b1b23452a95c1ce356604de63":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"ProgressStyleModel","state":{"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"ProgressStyleModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"StyleView","bar_color":null,"description_width":""}},"a877524b9d814714bf78f210e305c93f":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}},"f61af9ded33d46f6813857c55664185e":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"FloatProgressModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"FloatProgressModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"ProgressView","bar_style":"success","description":"","description_allow_html":false,"layout":"IPY_MODEL_a877524b9d814714bf78f210e305c93f","max":199,"min":0,"orientation":"horizontal","style":"IPY_MODEL_80a4640b1b23452a95c1ce356604de63","tabbable":null,"tooltip":null,"value":199}},"f80d70428136457c9c732e14f691a1f8":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}},"f8840b6090f04ef39bb3f5a61bcca56d":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}},"f8fcc01ce3cd489386ce5ffb34d0b88f":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}},"fa733036d9f146c0a8af97dcdb85fe15":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"HTMLView","description":"","description_allow_html":false,"layout":"IPY_MODEL_f8840b6090f04ef39bb3f5a61bcca56d","placeholder":"​","style":"IPY_MODEL_08dfa342704c4e4e8a0529e3cd616756","tabbable":null,"tooltip":null,"value":" 199/199 [00:00&lt;00:00, 12178.69it/s]"}}},"version_major":2,"version_minor":0}
+{"state":{"041595966e2f40afa9dcfd8df2229e07":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"HTMLView","description":"","description_allow_html":false,"layout":"IPY_MODEL_c73acffa937a48ad8363ccc5a80ee0be","placeholder":"​","style":"IPY_MODEL_156bc09cb91245db86ee825f1e82b9a8","tabbable":null,"tooltip":null,"value":"Loading weights: 100%"}},"156bc09cb91245db86ee825f1e82b9a8":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLStyleModel","state":{"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLStyleModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"StyleView","background":null,"description_width":"","font_size":null,"text_color":null}},"3319e2b6ec4c4eadb13b73e4ad55f331":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}},"8f29ced381084dcbb7da67e627c54b38":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}},"925d1a8b203843ff99cf366edaec07b5":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"HTMLView","description":"","description_allow_html":false,"layout":"IPY_MODEL_3319e2b6ec4c4eadb13b73e4ad55f331","placeholder":"​","style":"IPY_MODEL_aa3549e824a7419bb5c760ff2e5b2abd","tabbable":null,"tooltip":null,"value":" 199/199 [00:00&lt;00:00, 11948.39it/s]"}},"9e1af99abb8c43068d4f5fe44e89d2f3":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HBoxModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HBoxModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"HBoxView","box_style":"","children":["IPY_MODEL_041595966e2f40afa9dcfd8df2229e07","IPY_MODEL_dd8ec119953e4055be4c93c5610c8cbd","IPY_MODEL_925d1a8b203843ff99cf366edaec07b5"],"layout":"IPY_MODEL_8f29ced381084dcbb7da67e627c54b38","tabbable":null,"tooltip":null}},"aa3549e824a7419bb5c760ff2e5b2abd":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"HTMLStyleModel","state":{"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"HTMLStyleModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"StyleView","background":null,"description_width":"","font_size":null,"text_color":null}},"c607c05344c34929b46490acbabf4ae2":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"ProgressStyleModel","state":{"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"ProgressStyleModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"StyleView","bar_color":null,"description_width":""}},"c73acffa937a48ad8363ccc5a80ee0be":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}},"dd8ec119953e4055be4c93c5610c8cbd":{"model_module":"@jupyter-widgets/controls","model_module_version":"2.0.0","model_name":"FloatProgressModel","state":{"_dom_classes":[],"_model_module":"@jupyter-widgets/controls","_model_module_version":"2.0.0","_model_name":"FloatProgressModel","_view_count":null,"_view_module":"@jupyter-widgets/controls","_view_module_version":"2.0.0","_view_name":"ProgressView","bar_style":"success","description":"","description_allow_html":false,"layout":"IPY_MODEL_f5f0e26864904f8694941492f95cd2ef","max":199,"min":0,"orientation":"horizontal","style":"IPY_MODEL_c607c05344c34929b46490acbabf4ae2","tabbable":null,"tooltip":null,"value":199}},"f5f0e26864904f8694941492f95cd2ef":{"model_module":"@jupyter-widgets/base","model_module_version":"2.0.0","model_name":"LayoutModel","state":{"_model_module":"@jupyter-widgets/base","_model_module_version":"2.0.0","_model_name":"LayoutModel","_view_count":null,"_view_module":"@jupyter-widgets/base","_view_module_version":"2.0.0","_view_name":"LayoutView","align_content":null,"align_items":null,"align_self":null,"border_bottom":null,"border_left":null,"border_right":null,"border_top":null,"bottom":null,"display":null,"flex":null,"flex_flow":null,"grid_area":null,"grid_auto_columns":null,"grid_auto_flow":null,"grid_auto_rows":null,"grid_column":null,"grid_gap":null,"grid_row":null,"grid_template_areas":null,"grid_template_columns":null,"grid_template_rows":null,"height":null,"justify_content":null,"justify_items":null,"left":null,"margin":null,"max_height":null,"max_width":null,"min_height":null,"min_width":null,"object_fit":null,"object_position":null,"order":null,"overflow":null,"padding":null,"right":null,"top":null,"visibility":null,"width":null}}},"version_major":2,"version_minor":0}
 </script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
@@ -2948,7 +2940,7 @@ Note
 <span id="cb40-858"><a href="#cb40-858" aria-hidden="true" tabindex="-1"></a>    subgraph <span class="ot">"</span><span class="st">Evaluación</span><span class="ot">"</span></span>
 <span id="cb40-859"><a href="#cb40-859" aria-hidden="true" tabindex="-1"></a>        M --&gt; N[RAGAS&lt;br/&gt;faithfulness + relevancy + precision]</span>
 <span id="cb40-860"><a href="#cb40-860" aria-hidden="true" tabindex="-1"></a>        N --&gt; O{Score &gt; <span class="fl">0.6</span>?}</span>
-<span id="cb40-861"><a href="#cb40-861" aria-hidden="true" tabindex="-1"></a>        O --&gt;|Sí| P[✅ Entregable]</span>
+<span id="cb40-861"><a href="#cb40-861" aria-hidden="true" tabindex="-1"></a>        O --&gt;|Sí| P[✅ RAG validado]</span>
 <span id="cb40-862"><a href="#cb40-862" aria-hidden="true" tabindex="-1"></a>        O --&gt;|No| Q[Iterar: chunk size, k, top_n, prompt]</span>
 <span id="cb40-863"><a href="#cb40-863" aria-hidden="true" tabindex="-1"></a>        Q --&gt; H</span>
 <span id="cb40-864"><a href="#cb40-864" aria-hidden="true" tabindex="-1"></a>    end</span>
@@ -2969,7 +2961,7 @@ Note
 <span id="cb40-879"><a href="#cb40-879" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb40-880"><a href="#cb40-880" aria-hidden="true" tabindex="-1"></a><span class="fu">### Para afianzar lo aprendido {#sec-hpd5-ejercicios-afianzar}</span></span>
 <span id="cb40-881"><a href="#cb40-881" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-882"><a href="#cb40-882" aria-hidden="true" tabindex="-1"></a>Estos ejercicios no se entregan, pero te preparan para las entregas HPD y el proyecto integrador.</span>
+<span id="cb40-882"><a href="#cb40-882" aria-hidden="true" tabindex="-1"></a>Estos ejercicios no se entregan, pero te preparan para los ejercicios del HPD 5 y el proyecto final.</span>
 <span id="cb40-883"><a href="#cb40-883" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb40-884"><a href="#cb40-884" aria-hidden="true" tabindex="-1"></a>---</span>
 <span id="cb40-885"><a href="#cb40-885" aria-hidden="true" tabindex="-1"></a></span>
@@ -3005,23 +2997,20 @@ Note
 <span id="cb40-915"><a href="#cb40-915" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb40-916"><a href="#cb40-916" aria-hidden="true" tabindex="-1"></a>---</span>
 <span id="cb40-917"><a href="#cb40-917" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-918"><a href="#cb40-918" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!--  --&gt;</span></span>
-<span id="cb40-919"><a href="#cb40-919" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- Sección de ejercicios avanzados y entregable eliminada: pasan a ser el hpd5-entregable.qmd --&gt;</span></span>
+<span id="cb40-918"><a href="#cb40-918" aria-hidden="true" tabindex="-1"></a>::: {.callout-note icon=false}</span>
+<span id="cb40-919"><a href="#cb40-919" aria-hidden="true" tabindex="-1"></a><span class="fu">## Trabajo posterior</span></span>
 <span id="cb40-920"><a href="#cb40-920" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-921"><a href="#cb40-921" aria-hidden="true" tabindex="-1"></a>::: {.callout-note icon=false}</span>
-<span id="cb40-922"><a href="#cb40-922" aria-hidden="true" tabindex="-1"></a><span class="fu">## Trabajo posterior</span></span>
-<span id="cb40-923"><a href="#cb40-923" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-924"><a href="#cb40-924" aria-hidden="true" tabindex="-1"></a>Este taller te ha proporcionado un pipeline RAG funcional sobre datos mixtos.</span>
-<span id="cb40-925"><a href="#cb40-925" aria-hidden="true" tabindex="-1"></a>El **[Entregable de HPD 5](../evaluables/hpd5-entregable.qmd)** te pide construir</span>
-<span id="cb40-926"><a href="#cb40-926" aria-hidden="true" tabindex="-1"></a>un pipeline similar con tu propio corpus financiero, tu base de datos y una</span>
-<span id="cb40-927"><a href="#cb40-927" aria-hidden="true" tabindex="-1"></a>evaluación completa con RAGAS.</span>
-<span id="cb40-928"><a href="#cb40-928" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb40-929"><a href="#cb40-929" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-930"><a href="#cb40-930" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb40-921"><a href="#cb40-921" aria-hidden="true" tabindex="-1"></a>Este taller te ha proporcionado un pipeline RAG funcional sobre datos mixtos.</span>
+<span id="cb40-922"><a href="#cb40-922" aria-hidden="true" tabindex="-1"></a>Los **[ejercicios del HPD 5](../evaluables/hpd5-entregable.qmd)** te proponen construir</span>
+<span id="cb40-923"><a href="#cb40-923" aria-hidden="true" tabindex="-1"></a>un pipeline similar con tu propio corpus financiero, tu base de datos y una</span>
+<span id="cb40-924"><a href="#cb40-924" aria-hidden="true" tabindex="-1"></a>evaluación completa con RAGAS.</span>
+<span id="cb40-925"><a href="#cb40-925" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb40-926"><a href="#cb40-926" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-927"><a href="#cb40-927" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb40-928"><a href="#cb40-928" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-929"><a href="#cb40-929" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb40-930"><a href="#cb40-930" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb40-931"><a href="#cb40-931" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-932"><a href="#cb40-932" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
-<span id="cb40-933"><a href="#cb40-933" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb40-934"><a href="#cb40-934" aria-hidden="true" tabindex="-1"></a></span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

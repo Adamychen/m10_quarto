@@ -283,7 +283,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd1-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 1 — Entregable: Pipeline de embeddings</span></a>
+ <span class="menu-text">HPD 1 — Ejercicios: Pipeline de embeddings</span></a>
   </div>
 </li>
       </ul>
@@ -348,7 +348,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd2-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 2 — Entregable: Agente analítico con Tool Calling</span></a>
+ <span class="menu-text">HPD 2 — Ejercicios: Agente analítico con Tool Calling</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -366,7 +366,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd4-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 4 — Entregable: Servidor MCP</span></a>
+ <span class="menu-text">HPD 4 — Ejercicios: Servidor MCP</span></a>
   </div>
 </li>
       </ul>
@@ -419,7 +419,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd5-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 5 — Entregable: RAG con evaluación</span></a>
+ <span class="menu-text">HPD 5 — Ejercicios: RAG con evaluación</span></a>
   </div>
 </li>
       </ul>
@@ -563,7 +563,7 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
- <span class="menu-text">Evaluación</span></a>
+ <span class="menu-text">Proyecto final</span></a>
           <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Alternar sección">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -571,14 +571,8 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../05-evaluacion.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Evaluación</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../evaluables/proyecto-final.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Proyecto integrador final</span></a>
+ <span class="menu-text">Proyecto final</span></a>
   </div>
 </li>
       </ul>
@@ -943,6 +937,47 @@ Figura&nbsp;4: PPO y DPO utilizan las preferencias mediante rutas de optimizaci�
 </div>
 <p>En RLHF con PPO, el <em>reward model</em> transforma la respuesta en una señal de recompensa y la <em>value head</em> ayuda a estimar las ventajas durante la actualización de la política. Esta familia de métodos se popularizó en trabajos de alineamiento con preferencias humanas <span class="citation" data-cites="ouyang2022training schulman2017proximal">(<a href="#ref-ouyang2022training" role="doc-biblioref"><span class="nocase">Ouyang et&nbsp;al.</span>, 2022</a>; <a href="#ref-schulman2017proximal" role="doc-biblioref">Schulman et&nbsp;al., 2017</a>)</span>.</p>
 <p>DPO (<em>Direct Preference Optimization</em>) utiliza directamente los pares de preferencias y una política de referencia congelada. No necesita entrenar un <em>reward model</em> separado como paso intermedio <span class="citation" data-cites="rafailov2023direct">(<a href="#ref-rafailov2023direct" role="doc-biblioref">Rafailov et&nbsp;al., 2023</a>)</span>. Por tanto, no conviene presentar la <em>reward head</em> como una pieza necesaria de todo sistema de alineamiento.</p>
+<p>La figura <a href="#fig-cabezas-animacion" class="quarto-xref">Figura&nbsp;5</a> recorre todo lo anterior con el modelo real del ejemplo de <a href="../bloque3/03c-fine-tuning.html">03c</a> y su mismo prompt de clasificación de sentimiento.</p>
+<div id="fig-cabezas-animacion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cabezas-animacion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/03c-cabezas.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+<p>Del tronco a las cabezas, y de SFT a PPO y DPO, con <code>Qwen/Qwen3-0.6B</code>. Son reales:</p>
+<ul>
+<li>la arquitectura (28 capas, <span class="math inline">\(d = 1024\)</span>, vocabulario de 151 936 tokens y LM head compartida con los embeddings);</li>
+<li>el top-5 del siguiente token tras «### Respuesta:», donde el modelo base apuesta por «La» y no por el formato;</li>
+<li>la máscara SFT y la pérdida de cada token de la respuesta;</li>
+<li>unos pasos de DPO (<span class="math inline">\(\beta = 0.1\)</span>, LoRA <span class="math inline">\(r = 8\)</span> en <code>q_proj</code> y <code>v_proj</code>) sobre el par «NEGATIVO» / «POSITIVO». Empiezan en <span class="math inline">\(\ln 2\)</span> y muestran que, si se sigue entrenando, también cae la respuesta preferida.</li>
+</ul>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cabezas-animacion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5: La <em>value head</em> y la <em>reward head</em> son capas <span class="math inline">\(d \to 1\)</span> recién creadas y sin entrenar, aplicadas a los estados reales: solo importa la forma de su salida. El bucle de PPO es ilustración. Todo se genera con <code>scripts/build_cabezas_anim_data.py</code>.
+</figcaption>
+</figure>
+</div>
+<p>La figura <a href="#fig-perdida-dpo" class="quarto-xref">Figura&nbsp;6</a> entra en detalle en las dos pérdidas de preferencia de esta página, la de Bradley-Terry y la de DPO, y en su hiperparámetro <span class="math inline">\(\beta\)</span>.</p>
+<div id="fig-perdida-dpo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-perdida-dpo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video controls="" playsinline="" preload="metadata" width="100%" style="max-width:850px">
+  <source src="../images/03c-perdida-dpo.mp4" type="video/mp4">
+  Tu navegador no puede reproducir este vídeo.
+</video>
+<p>Funciones de pérdida (3 de 3): Bradley-Terry, DPO y <span class="math inline">\(\beta\)</span>. Las dos son <span class="math inline">\(-\log\sigma\)</span> de un margen, es decir, una entropía cruzada con dos opciones. Las curvas <span class="math inline">\(-\log\sigma(\beta m)\)</span> son cálculo exacto.</p>
+<p>Son reales tres entrenamientos DPO con <code>Qwen/Qwen3-0.6B</code>, el prompt de 03c y el par «NEGATIVO» / «POSITIVO». Usan LoRA <span class="math inline">\(r = 8\)</span> y lr = 1e-4, y solo cambia <span class="math inline">\(\beta\)</span> (0.02, 0.1 y 0.5).</p>
+<ul>
+<li><strong>Margen.</strong> Con <span class="math inline">\(\beta = 0.5\)</span>, la pérdida se satura y el margen se para en 17 nats. Con valores pequeños, sigue creciendo.</li>
+<li><strong>Deriva.</strong> Mide cuánto baja la log-probabilidad de la respuesta correcta en cuatro reseñas que DPO no ve. Primero mejora en los tres casos. Después empeora con <span class="math inline">\(\beta\)</span> pequeña (4.7 nats con 0.1 y 7.7 con 0.02), mientras que con 0.5 no empeora.</li>
+</ul>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-perdida-dpo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;6: Todo se genera con <code>scripts/build_perdida_dpo_anim_data.py</code>. Los vídeos 1 y 2 de la serie están en <a href="../bloque3/03c-fine-tuning.html">03c</a> y <a href="../bloque1/01c-embeddings.html">01c</a>.
+</figcaption>
+</figure>
+</div>
 </section>
 <section id="sec-cabezas-y-lora" class="level2">
 <h2 class="anchored" data-anchor-id="sec-cabezas-y-lora">7. Dónde encaja LoRA</h2>
@@ -1797,59 +1832,99 @@ Schulman, J., Wolski, F., Dhariwal, P., Radford, A., &amp; Klimov, O. (2017). Pr
 <span id="cb2-245"><a href="#cb2-245" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-246"><a href="#cb2-246" aria-hidden="true" tabindex="-1"></a>DPO (*Direct Preference Optimization*) utiliza directamente los pares de preferencias y una política de referencia congelada. No necesita entrenar un *reward model* separado como paso intermedio [@rafailov2023direct]. Por tanto, no conviene presentar la *reward head* como una pieza necesaria de todo sistema de alineamiento.</span>
 <span id="cb2-247"><a href="#cb2-247" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a><span class="fu">## 7. Dónde encaja LoRA {#sec-cabezas-y-lora}</span></span>
+<span id="cb2-248"><a href="#cb2-248" aria-hidden="true" tabindex="-1"></a>La figura @fig-cabezas-animacion recorre todo lo anterior con el modelo real del ejemplo de <span class="co">[</span><span class="ot">03c</span><span class="co">](03c-fine-tuning.qmd)</span> y su mismo prompt de clasificación de sentimiento.</span>
 <span id="cb2-249"><a href="#cb2-249" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>El ajuste eficiente de parámetros introduce otra distinción. LoRA (*Low-Rank Adaptation*) no significa necesariamente entrenar solo la cabeza de salida. Lo habitual es añadir matrices de bajo rango en módulos seleccionados del *backbone*, por ejemplo en las proyecciones de consulta y valor de la atención <span class="co">[</span><span class="ot">@hu2022lora</span><span class="co">]</span>.</span>
-<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a>El modelo base puede permanecer congelado mientras se entrenan esos adaptadores. El resultado sigue utilizando la misma LM head, pero el *backbone* produce estados ocultos diferentes porque los adaptadores han modificado su transformación. En prompt tuning, en cambio, se aprenden vectores adicionales que se incorporan a la entrada <span class="co">[</span><span class="ot">@lester2021prompttuning</span><span class="co">]</span>.</span>
-<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a>La explicación detallada de LoRA aparece en <span class="co">[</span><span class="ot">03c - Fine-tuning eficiente</span><span class="co">](03c-fine-tuning.qmd#sec-lora)</span>. Aquí basta con conservar la separación:</span>
-<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Concepto <span class="pp">|</span> Qué describe <span class="pp">|</span></span>
-<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Cabeza <span class="pp">|</span> Componente que transforma estados ocultos en una salida <span class="pp">|</span></span>
-<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> SFT <span class="pp">|</span> Objetivo supervisado para entrenar una política <span class="pp">|</span></span>
-<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> LoRA <span class="pp">|</span> Forma de adaptar determinados pesos con pocos parámetros <span class="pp">|</span></span>
-<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> PPO <span class="pp">|</span> Algoritmo de optimización mediante aprendizaje por refuerzo <span class="pp">|</span></span>
-<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> DPO <span class="pp">|</span> Optimización directa a partir de preferencias <span class="pp">|</span></span>
-<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a><span class="fu">## 8. Resumen: tres cabezas y varias fases {#sec-resumen-cabezas}</span></span>
-<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>La comparación arquitectónica se resume en @tbl-cabezas-resumen. SFT aparece como fase de entrenamiento, no como una cabeza adicional.</span>
+<span id="cb2-250"><a href="#cb2-250" aria-hidden="true" tabindex="-1"></a>::: {#fig-cabezas-animacion}</span>
+<span id="cb2-251"><a href="#cb2-251" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb2-252"><a href="#cb2-252" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb2-253"><a href="#cb2-253" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/03c-cabezas.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb2-254"><a href="#cb2-254" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb2-255"><a href="#cb2-255" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb2-256"><a href="#cb2-256" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-257"><a href="#cb2-257" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-258"><a href="#cb2-258" aria-hidden="true" tabindex="-1"></a>Del tronco a las cabezas, y de SFT a PPO y DPO, con <span class="in">`Qwen/Qwen3-0.6B`</span>. Son reales:</span>
+<span id="cb2-259"><a href="#cb2-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-260"><a href="#cb2-260" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>la arquitectura (28 capas, $d = 1024$, vocabulario de 151 936 tokens y LM head compartida con los embeddings);</span>
+<span id="cb2-261"><a href="#cb2-261" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>el top-5 del siguiente token tras «### Respuesta:», donde el modelo base apuesta por «La» y no por el formato;</span>
+<span id="cb2-262"><a href="#cb2-262" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>la máscara SFT y la pérdida de cada token de la respuesta;</span>
+<span id="cb2-263"><a href="#cb2-263" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>unos pasos de DPO ($\beta = 0.1$, LoRA $r = 8$ en <span class="in">`q_proj`</span> y <span class="in">`v_proj`</span>) sobre el par «NEGATIVO» / «POSITIVO». Empiezan en $\ln 2$ y muestran que, si se sigue entrenando, también cae la respuesta preferida.</span>
+<span id="cb2-264"><a href="#cb2-264" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-265"><a href="#cb2-265" aria-hidden="true" tabindex="-1"></a>La *value head* y la *reward head* son capas $d \to 1$ recién creadas y sin entrenar, aplicadas a los estados reales: solo importa la forma de su salida. El bucle de PPO es ilustración. Todo se genera con <span class="in">`scripts/build_cabezas_anim_data.py`</span>.</span>
+<span id="cb2-266"><a href="#cb2-266" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb2-267"><a href="#cb2-267" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>: Componentes de salida y objetivos de entrenamiento {#tbl-cabezas-resumen}</span>
+<span id="cb2-268"><a href="#cb2-268" aria-hidden="true" tabindex="-1"></a>La figura @fig-perdida-dpo entra en detalle en las dos pérdidas de preferencia de esta página, la de Bradley-Terry y la de DPO, y en su hiperparámetro $\beta$.</span>
 <span id="cb2-269"><a href="#cb2-269" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Componente o fase <span class="pp">|</span> Salida principal <span class="pp">|</span> Señal de entrenamiento <span class="pp">|</span> Función <span class="pp">|</span></span>
-<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
-<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> LM head <span class="pp">|</span> Un vector de logits por posición <span class="pp">|</span> Cross-entropy causal <span class="pp">|</span> Predecir el siguiente token <span class="pp">|</span></span>
-<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> SFT <span class="pp">|</span> La misma salida de la LM head <span class="pp">|</span> Cross-entropy enmascarada <span class="pp">|</span> Aprender a seguir instrucciones <span class="pp">|</span></span>
-<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Value head <span class="pp">|</span> Un escalar por estado <span class="pp">|</span> Error sobre retornos estimados <span class="pp">|</span> Estimar el valor para el crítico <span class="pp">|</span></span>
-<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Reward head <span class="pp">|</span> Un escalar por secuencia <span class="pp">|</span> Preferencias entre respuestas <span class="pp">|</span> Ordenar respuestas según una señal de recompensa <span class="pp">|</span></span>
-<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> PPO <span class="pp">|</span> Política más value head y reward model <span class="pp">|</span> Objetivo de aprendizaje por refuerzo <span class="pp">|</span> Optimizar la política mediante recompensas <span class="pp">|</span></span>
-<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> DPO <span class="pp">|</span> Política y referencia <span class="pp">|</span> Pares de preferencias <span class="pp">|</span> Optimizar directamente la preferencia relativa <span class="pp">|</span></span>
-<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
-<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a><span class="fu">## La idea que conviene conservar</span></span>
+<span id="cb2-270"><a href="#cb2-270" aria-hidden="true" tabindex="-1"></a>::: {#fig-perdida-dpo}</span>
+<span id="cb2-271"><a href="#cb2-271" aria-hidden="true" tabindex="-1"></a><span class="in">```{=html}</span></span>
+<span id="cb2-272"><a href="#cb2-272" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;video controls playsinline preload="metadata" width="100%" style="max-width:850px"&gt;</span></span>
+<span id="cb2-273"><a href="#cb2-273" aria-hidden="true" tabindex="-1"></a><span class="in">  &lt;source src="../images/03c-perdida-dpo.mp4" type="video/mp4"&gt;</span></span>
+<span id="cb2-274"><a href="#cb2-274" aria-hidden="true" tabindex="-1"></a><span class="in">  Tu navegador no puede reproducir este vídeo.</span></span>
+<span id="cb2-275"><a href="#cb2-275" aria-hidden="true" tabindex="-1"></a><span class="in">&lt;/video&gt;</span></span>
+<span id="cb2-276"><a href="#cb2-276" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-277"><a href="#cb2-277" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-278"><a href="#cb2-278" aria-hidden="true" tabindex="-1"></a>Funciones de pérdida (3 de 3): Bradley-Terry, DPO y $\beta$. Las dos son $-\log\sigma$ de un margen, es decir, una entropía cruzada con dos opciones. Las curvas $-\log\sigma(\beta m)$ son cálculo exacto.</span>
+<span id="cb2-279"><a href="#cb2-279" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-280"><a href="#cb2-280" aria-hidden="true" tabindex="-1"></a>Son reales tres entrenamientos DPO con <span class="in">`Qwen/Qwen3-0.6B`</span>, el prompt de 03c y el par «NEGATIVO» / «POSITIVO». Usan LoRA $r = 8$ y lr = 1e-4, y solo cambia $\beta$ (0.02, 0.1 y 0.5).</span>
 <span id="cb2-281"><a href="#cb2-281" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a>El *backbone* construye representaciones contextuales. La cabeza determina cómo se leen esas representaciones. SFT, PPO, DPO y LoRA describen formas de entrenar o adaptar el sistema; no son nombres alternativos para cabezas de salida.</span>
-<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-282"><a href="#cb2-282" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Margen.** Con $\beta = 0.5$, la pérdida se satura y el margen se para en 17 nats. Con valores pequeños, sigue creciendo.</span>
+<span id="cb2-283"><a href="#cb2-283" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Deriva.** Mide cuánto baja la log-probabilidad de la respuesta correcta en cuatro reseñas que DPO no ve. Primero mejora en los tres casos. Después empeora con $\beta$ pequeña (4.7 nats con 0.1 y 7.7 con 0.02), mientras que con 0.5 no empeora.</span>
 <span id="cb2-284"><a href="#cb2-284" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>Esta distinción conecta la página con el resto del módulo:</span>
-<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>En el Bloque 2, las llamadas a un LLM utilizan la política y su *LM head* para producir tokens.</span>
-<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>En la página siguiente de este bloque (<span class="co">[</span><span class="ot">03c</span><span class="co">](03c-fine-tuning.qmd)</span>), SFT y LoRA permiten adaptar el comportamiento a instrucciones o datos de dominio.</span>
-<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>En el Bloque 4, los modelos de recompensa y los evaluadores *LLM-as-a-judge* pueden proporcionar señales de evaluación, pero no son equivalentes por definición.</span>
-<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a>La pregunta práctica que debe guiar la lectura de un paper es: ¿qué representación produce el modelo, qué salida se calcula a partir de ella y con qué señal se entrenan sus parámetros?</span>
-<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Continúa con **[03c — Fine-tuning eficiente](03c-fine-tuning.qmd)**, donde aplicarás SFT y LoRA.</span></span>
-<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
-<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
-<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-285"><a href="#cb2-285" aria-hidden="true" tabindex="-1"></a>Todo se genera con <span class="in">`scripts/build_perdida_dpo_anim_data.py`</span>. Los vídeos 1 y 2 de la serie están en <span class="co">[</span><span class="ot">03c</span><span class="co">](03c-fine-tuning.qmd)</span> y <span class="co">[</span><span class="ot">01c</span><span class="co">](../bloque1/01c-embeddings.qmd)</span>.</span>
+<span id="cb2-286"><a href="#cb2-286" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-287"><a href="#cb2-287" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-288"><a href="#cb2-288" aria-hidden="true" tabindex="-1"></a><span class="fu">## 7. Dónde encaja LoRA {#sec-cabezas-y-lora}</span></span>
+<span id="cb2-289"><a href="#cb2-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-290"><a href="#cb2-290" aria-hidden="true" tabindex="-1"></a>El ajuste eficiente de parámetros introduce otra distinción. LoRA (*Low-Rank Adaptation*) no significa necesariamente entrenar solo la cabeza de salida. Lo habitual es añadir matrices de bajo rango en módulos seleccionados del *backbone*, por ejemplo en las proyecciones de consulta y valor de la atención <span class="co">[</span><span class="ot">@hu2022lora</span><span class="co">]</span>.</span>
+<span id="cb2-291"><a href="#cb2-291" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-292"><a href="#cb2-292" aria-hidden="true" tabindex="-1"></a>El modelo base puede permanecer congelado mientras se entrenan esos adaptadores. El resultado sigue utilizando la misma LM head, pero el *backbone* produce estados ocultos diferentes porque los adaptadores han modificado su transformación. En prompt tuning, en cambio, se aprenden vectores adicionales que se incorporan a la entrada <span class="co">[</span><span class="ot">@lester2021prompttuning</span><span class="co">]</span>.</span>
+<span id="cb2-293"><a href="#cb2-293" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-294"><a href="#cb2-294" aria-hidden="true" tabindex="-1"></a>La explicación detallada de LoRA aparece en <span class="co">[</span><span class="ot">03c - Fine-tuning eficiente</span><span class="co">](03c-fine-tuning.qmd#sec-lora)</span>. Aquí basta con conservar la separación:</span>
+<span id="cb2-295"><a href="#cb2-295" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-296"><a href="#cb2-296" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Concepto <span class="pp">|</span> Qué describe <span class="pp">|</span></span>
+<span id="cb2-297"><a href="#cb2-297" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb2-298"><a href="#cb2-298" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Cabeza <span class="pp">|</span> Componente que transforma estados ocultos en una salida <span class="pp">|</span></span>
+<span id="cb2-299"><a href="#cb2-299" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> SFT <span class="pp">|</span> Objetivo supervisado para entrenar una política <span class="pp">|</span></span>
+<span id="cb2-300"><a href="#cb2-300" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> LoRA <span class="pp">|</span> Forma de adaptar determinados pesos con pocos parámetros <span class="pp">|</span></span>
+<span id="cb2-301"><a href="#cb2-301" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> PPO <span class="pp">|</span> Algoritmo de optimización mediante aprendizaje por refuerzo <span class="pp">|</span></span>
+<span id="cb2-302"><a href="#cb2-302" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> DPO <span class="pp">|</span> Optimización directa a partir de preferencias <span class="pp">|</span></span>
+<span id="cb2-303"><a href="#cb2-303" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-304"><a href="#cb2-304" aria-hidden="true" tabindex="-1"></a><span class="fu">## 8. Resumen: tres cabezas y varias fases {#sec-resumen-cabezas}</span></span>
+<span id="cb2-305"><a href="#cb2-305" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-306"><a href="#cb2-306" aria-hidden="true" tabindex="-1"></a>La comparación arquitectónica se resume en @tbl-cabezas-resumen. SFT aparece como fase de entrenamiento, no como una cabeza adicional.</span>
+<span id="cb2-307"><a href="#cb2-307" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-308"><a href="#cb2-308" aria-hidden="true" tabindex="-1"></a>: Componentes de salida y objetivos de entrenamiento {#tbl-cabezas-resumen}</span>
+<span id="cb2-309"><a href="#cb2-309" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-310"><a href="#cb2-310" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Componente o fase <span class="pp">|</span> Salida principal <span class="pp">|</span> Señal de entrenamiento <span class="pp">|</span> Función <span class="pp">|</span></span>
+<span id="cb2-311"><a href="#cb2-311" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|</span></span>
+<span id="cb2-312"><a href="#cb2-312" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> LM head <span class="pp">|</span> Un vector de logits por posición <span class="pp">|</span> Cross-entropy causal <span class="pp">|</span> Predecir el siguiente token <span class="pp">|</span></span>
+<span id="cb2-313"><a href="#cb2-313" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> SFT <span class="pp">|</span> La misma salida de la LM head <span class="pp">|</span> Cross-entropy enmascarada <span class="pp">|</span> Aprender a seguir instrucciones <span class="pp">|</span></span>
+<span id="cb2-314"><a href="#cb2-314" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Value head <span class="pp">|</span> Un escalar por estado <span class="pp">|</span> Error sobre retornos estimados <span class="pp">|</span> Estimar el valor para el crítico <span class="pp">|</span></span>
+<span id="cb2-315"><a href="#cb2-315" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Reward head <span class="pp">|</span> Un escalar por secuencia <span class="pp">|</span> Preferencias entre respuestas <span class="pp">|</span> Ordenar respuestas según una señal de recompensa <span class="pp">|</span></span>
+<span id="cb2-316"><a href="#cb2-316" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> PPO <span class="pp">|</span> Política más value head y reward model <span class="pp">|</span> Objetivo de aprendizaje por refuerzo <span class="pp">|</span> Optimizar la política mediante recompensas <span class="pp">|</span></span>
+<span id="cb2-317"><a href="#cb2-317" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> DPO <span class="pp">|</span> Política y referencia <span class="pp">|</span> Pares de preferencias <span class="pp">|</span> Optimizar directamente la preferencia relativa <span class="pp">|</span></span>
+<span id="cb2-318"><a href="#cb2-318" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-319"><a href="#cb2-319" aria-hidden="true" tabindex="-1"></a>::: {.callout-tip}</span>
+<span id="cb2-320"><a href="#cb2-320" aria-hidden="true" tabindex="-1"></a><span class="fu">## La idea que conviene conservar</span></span>
+<span id="cb2-321"><a href="#cb2-321" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-322"><a href="#cb2-322" aria-hidden="true" tabindex="-1"></a>El *backbone* construye representaciones contextuales. La cabeza determina cómo se leen esas representaciones. SFT, PPO, DPO y LoRA describen formas de entrenar o adaptar el sistema; no son nombres alternativos para cabezas de salida.</span>
+<span id="cb2-323"><a href="#cb2-323" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb2-324"><a href="#cb2-324" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-325"><a href="#cb2-325" aria-hidden="true" tabindex="-1"></a>Esta distinción conecta la página con el resto del módulo:</span>
+<span id="cb2-326"><a href="#cb2-326" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-327"><a href="#cb2-327" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>En el Bloque 2, las llamadas a un LLM utilizan la política y su *LM head* para producir tokens.</span>
+<span id="cb2-328"><a href="#cb2-328" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>En la página siguiente de este bloque (<span class="co">[</span><span class="ot">03c</span><span class="co">](03c-fine-tuning.qmd)</span>), SFT y LoRA permiten adaptar el comportamiento a instrucciones o datos de dominio.</span>
+<span id="cb2-329"><a href="#cb2-329" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>En el Bloque 4, los modelos de recompensa y los evaluadores *LLM-as-a-judge* pueden proporcionar señales de evaluación, pero no son equivalentes por definición.</span>
+<span id="cb2-330"><a href="#cb2-330" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-331"><a href="#cb2-331" aria-hidden="true" tabindex="-1"></a>La pregunta práctica que debe guiar la lectura de un paper es: ¿qué representación produce el modelo, qué salida se calcula a partir de ella y con qué señal se entrenan sus parámetros?</span>
+<span id="cb2-332"><a href="#cb2-332" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-333"><a href="#cb2-333" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb2-334"><a href="#cb2-334" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-335"><a href="#cb2-335" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Continúa con **[03c — Fine-tuning eficiente](03c-fine-tuning.qmd)**, donde aplicarás SFT y LoRA.</span></span>
+<span id="cb2-336"><a href="#cb2-336" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-337"><a href="#cb2-337" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb2-338"><a href="#cb2-338" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-339"><a href="#cb2-339" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb2-340"><a href="#cb2-340" aria-hidden="true" tabindex="-1"></a>:::</span>
 </code></pre></div><button title="Copiar al portapapeles" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

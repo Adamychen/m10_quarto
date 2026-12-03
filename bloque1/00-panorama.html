@@ -283,7 +283,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd1-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 1 — Entregable: Pipeline de embeddings</span></a>
+ <span class="menu-text">HPD 1 — Ejercicios: Pipeline de embeddings</span></a>
   </div>
 </li>
       </ul>
@@ -348,7 +348,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd2-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 2 — Entregable: Agente analítico con Tool Calling</span></a>
+ <span class="menu-text">HPD 2 — Ejercicios: Agente analítico con Tool Calling</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -366,7 +366,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd4-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 4 — Entregable: Servidor MCP</span></a>
+ <span class="menu-text">HPD 4 — Ejercicios: Servidor MCP</span></a>
   </div>
 </li>
       </ul>
@@ -419,7 +419,7 @@ window.Quarto = {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../evaluables/hpd5-entregable.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">HPD 5 — Entregable: RAG con evaluación</span></a>
+ <span class="menu-text">HPD 5 — Ejercicios: RAG con evaluación</span></a>
   </div>
 </li>
       </ul>
@@ -563,7 +563,7 @@ window.Quarto = {
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true">
- <span class="menu-text">Evaluación</span></a>
+ <span class="menu-text">Proyecto final</span></a>
           <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" role="navigation" aria-expanded="true" aria-label="Alternar sección">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -571,14 +571,8 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../05-evaluacion.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Evaluación</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../evaluables/proyecto-final.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Proyecto integrador final</span></a>
+ <span class="menu-text">Proyecto final</span></a>
   </div>
 </li>
       </ul>
@@ -628,7 +622,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#one-hot-encoding" id="toc-one-hot-encoding" class="nav-link" data-scroll-target="#one-hot-encoding">One-hot encoding</a></li>
   <li><a href="#bag-of-words" id="toc-bag-of-words" class="nav-link" data-scroll-target="#bag-of-words">Bag of Words</a></li>
-  <li><a href="#tf-idf-dar-más-peso-a-lo-informativo" id="toc-tf-idf-dar-más-peso-a-lo-informativo" class="nav-link" data-scroll-target="#tf-idf-dar-más-peso-a-lo-informativo">TF-IDF: dar más peso a lo informativo</a></li>
+  <li><a href="#sec-tfidf" id="toc-sec-tfidf" class="nav-link" data-scroll-target="#sec-tfidf">TF-IDF: dar más peso a lo informativo</a></li>
   </ul></li>
   <li><a href="#sec-hipotesis-distribucional" id="toc-sec-hipotesis-distribucional" class="nav-link" data-scroll-target="#sec-hipotesis-distribucional">Segunda etapa: aprender del contexto</a></li>
   <li><a href="#sec-embeddings-estaticos" id="toc-sec-embeddings-estaticos" class="nav-link" data-scroll-target="#sec-embeddings-estaticos">Tercera etapa: embeddings densos de palabras</a>
@@ -864,18 +858,132 @@ Figura&nbsp;2
 -&gt; gato: 2, duerme: 1, perro: 0, bolsa: 0</code></pre>
 <p>Su virtud fue convertir colecciones de documentos en matrices que podían analizarse con álgebra lineal y estadística. Su limitación es que trata las palabras como elementos independientes: <code>gato</code> y <code>felino</code> no tienen ninguna relación si no se introduce información adicional.</p>
 </section>
-<section id="tf-idf-dar-más-peso-a-lo-informativo" class="level3">
-<h3 class="anchored" data-anchor-id="tf-idf-dar-más-peso-a-lo-informativo">TF-IDF: dar más peso a lo informativo</h3>
-<p>TF-IDF combina dos ideas:</p>
+<section id="sec-tfidf" class="level3">
+<h3 class="anchored" data-anchor-id="sec-tfidf">TF-IDF: dar más peso a lo informativo</h3>
+<p>El recuento de Bag of Words tiene un problema: <code>el</code>, <code>de</code> o <code>que</code> aparecen muchas veces en casi todos los documentos, así que dominan el vector sin decir nada sobre el tema. TF-IDF corrige esto multiplicando dos factores:</p>
 <ul>
-<li><strong>TF:</strong> Frecuencia de un término dentro de un documento</li>
-<li><strong>IDF:</strong> Rareza del término dentro de la colección completa</li>
+<li><strong>TF (<em>term frequency</em>):</strong> cuánto aparece el término en <em>este</em> documento. Si aparece mucho, probablemente habla de eso.</li>
+<li><strong>IDF (<em>inverse document frequency</em>):</strong> lo raro que es el término en <em>toda la colección</em>. Si aparece en todos los documentos, no sirve para distinguir unos de otros.</li>
 </ul>
-<p>Una forma habitual de escribirlo es:</p>
+<p>La notación es:</p>
+<ul>
+<li><span class="math inline">\(D\)</span>: la colección (el corpus), con <span class="math inline">\(N = |D|\)</span> documentos.</li>
+<li><span class="math inline">\(d\)</span>: un documento concreto de <span class="math inline">\(D\)</span> (una frase, un párrafo, una página…).</li>
+<li><span class="math inline">\(t\)</span>: un término (normalmente una palabra) del vocabulario.</li>
+</ul>
+<p>Y la puntuación de <span class="math inline">\(t\)</span> en <span class="math inline">\(d\)</span> es <span class="citation" data-cites="salton1988termweighting">(<a href="#ref-salton1988termweighting" role="doc-biblioref">Salton &amp; Buckley, 1988</a>)</span>:</p>
 <p><span class="math display">\[
-\operatorname{tfidf}(t,d) = \operatorname{tf}(t,d) \, \log\left(\frac{N}{\operatorname{df}(t)}\right),
+\operatorname{tfidf}(t,d) = \operatorname{tf}(t,d) \cdot \operatorname{idf}(t)
 \]</span></p>
-<p>donde <span class="math inline">\(N\)</span> es el número de documentos y <span class="math inline">\(\operatorname{df}(t)\)</span> el número de documentos que contienen el término <span class="math inline">\(t\)</span> <span class="citation" data-cites="salton1988termweighting">(<a href="#ref-salton1988termweighting" role="doc-biblioref">Salton &amp; Buckley, 1988</a>)</span>.</p>
+<p><strong>Cómo se calcula TF.</strong> En su forma más simple, es el número de veces que <span class="math inline">\(t\)</span> aparece en <span class="math inline">\(d\)</span>:</p>
+<p><span class="math display">\[
+\operatorname{tf}(t,d) = \operatorname{recuento}(t, d)
+\]</span></p>
+<p>Hay variantes: dividir por la longitud del documento (<span class="math inline">\(\operatorname{recuento}(t,d)/|d|\)</span>, para que los documentos largos no ganen solo por ser largos) o usar <span class="math inline">\(1 + \log \operatorname{recuento}(t,d)\)</span>, para que la décima aparición no pese diez veces más que la primera. Esta última idea, la saturación, es la que BM25 lleva más lejos (ver <a href="../bloque1/01e-recuperacion.html#sec-bm25">Recuperación</a>).</p>
+<p><strong>Cómo se calcula IDF.</strong> Primero se cuenta la <em>document frequency</em>: en cuántos documentos aparece <span class="math inline">\(t\)</span> al menos una vez (no cuántas veces en total):</p>
+<p><span class="math display">\[
+\operatorname{df}(t) = \left|\{\, d \in D : t \in d \,\}\right|
+\qquad\qquad
+\operatorname{idf}(t) = \log\frac{N}{\operatorname{df}(t)}
+\]</span></p>
+<p>Si <span class="math inline">\(t\)</span> aparece en todos los documentos, <span class="math inline">\(\operatorname{df}(t) = N\)</span> y <span class="math inline">\(\operatorname{idf}(t) = \log 1 = 0\)</span>: el término se anula. Cuantos menos documentos lo contienen, mayor es su IDF. El logaritmo (aquí natural; la base solo cambia la escala) evita que un término que aparece en un único documento tenga un peso desorbitado.</p>
+<p><strong>Ejemplo a mano.</strong> Colección de <span class="math inline">\(N = 3\)</span> documentos:</p>
+<ul>
+<li><span class="math inline">\(d_1\)</span>: «el gato duerme»</li>
+<li><span class="math inline">\(d_2\)</span>: «el perro duerme»</li>
+<li><span class="math inline">\(d_3\)</span>: «el gato ve otro gato»</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Término <span class="math inline">\(t\)</span></th>
+<th><span class="math inline">\(\operatorname{df}(t)\)</span></th>
+<th><span class="math inline">\(\operatorname{idf}(t) = \ln(3/\operatorname{df})\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>el</td>
+<td>3</td>
+<td><span class="math inline">\(\ln 1 = 0\)</span></td>
+</tr>
+<tr class="even">
+<td>gato, duerme</td>
+<td>2</td>
+<td><span class="math inline">\(\ln 1.5 \approx 0.41\)</span></td>
+</tr>
+<tr class="odd">
+<td>perro, ve, otro</td>
+<td>1</td>
+<td><span class="math inline">\(\ln 3 \approx 1.10\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Multiplicando por el recuento de cada término en cada documento, los vectores TF-IDF quedan:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>el</th>
+<th>gato</th>
+<th>duerme</th>
+<th>perro</th>
+<th>ve</th>
+<th>otro</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(d_1\)</span></td>
+<td>0</td>
+<td>0.41</td>
+<td>0.41</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(d_2\)</span></td>
+<td>0</td>
+<td>0</td>
+<td>0.41</td>
+<td>1.10</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(d_3\)</span></td>
+<td>0</td>
+<td><strong>0.81</strong> (<span class="math inline">\(= 2 \times 0.41\)</span>)</td>
+<td>0</td>
+<td>0</td>
+<td>1.10</td>
+<td>1.10</td>
+</tr>
+</tbody>
+</table>
+<p>Fíjate en tres cosas: <code>el</code> desaparece de todos los vectores porque está en todos los documentos; <code>gato</code> pesa el doble en <span class="math inline">\(d_3\)</span> porque aparece dos veces (TF); y <code>perro</code> pesa más que <code>duerme</code> en <span class="math inline">\(d_2\)</span> porque es más raro en la colección (IDF). Para comparar dos documentos (o una consulta con un documento) se calcula la similitud coseno entre sus vectores.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Nota</span>Por qué scikit-learn da números algo distintos
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><code>TfidfVectorizer</code>, que usa la demostración de <a href="#sec-demo-tfidf" class="quarto-xref">Sección&nbsp;0.12</a>, aplica por defecto dos retoques: un IDF suavizado, <span class="math inline">\(\operatorname{idf}(t) = \ln\frac{1 + N}{1 + \operatorname{df}(t)} + 1\)</span>, que evita dividir por cero y no anula del todo los términos presentes en todos los documentos; y una normalización L2 de cada vector (longitud 1), de modo que el producto escalar entre dos vectores ya es directamente su similitud coseno. La idea es la misma; solo cambian los valores concretos.</p>
+</div>
+</div>
+</div>
 <p>TF-IDF mejora la representación porque reduce el peso de palabras que aparecen en todos los documentos y resalta términos característicos. Sin embargo, sigue basándose principalmente en coincidencia léxica.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -1119,7 +1227,7 @@ Figura&nbsp;3
 <section id="sec-demo-tfidf" class="level2">
 <h2 class="anchored" data-anchor-id="sec-demo-tfidf">Demostración: coincidencia literal frente a similitud semántica</h2>
 <p><strong>Antes de ejecutar, predice:</strong> ¿qué similitud esperas entre la frase del gato y la del felino con TF-IDF: alta, media o casi cero? La siguiente demostración utiliza únicamente TF-IDF para hacer visible el problema de la coincidencia léxica. La frase sobre el felino y la frase sobre el gato hablan de una situación similar, pero no comparten exactamente todas sus palabras.</p>
-<div id="7d352a91" class="cell" data-execution_count="1">
+<div id="4e7eec5a" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.feature_extraction.text <span class="im">import</span> TfidfVectorizer</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics.pairwise <span class="im">import</span> cosine_similarity</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
@@ -1172,7 +1280,7 @@ Matriz de similitud TF-IDF:
 </div>
 </div>
 <p>En una segunda ejecución, puedes sustituir TF-IDF por un encoder de frases. Para texto en español conviene utilizar un modelo multilingüe y respetar el formato de consulta que indique su documentación:</p>
-<div id="8767a53a" class="cell" data-execution_count="2">
+<div id="8881cc88" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install <span class="op">-</span>q sentence<span class="op">-</span>transformers</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sentence_transformers <span class="im">import</span> SentenceTransformer</span>
@@ -1238,7 +1346,7 @@ evaluación     -&gt; recall, precision, faithfulness y RAGAS</code></pre>
 <section id="sec-comprueba-panorama" class="level2">
 <h2 class="anchored" data-anchor-id="sec-comprueba-panorama">Comprueba lo aprendido</h2>
 <div class="callout callout-style-default callout-note callout-titled" title="1. Una consulta dice «coche barato» y el documento «automóvil económico». ¿Por qué TF-IDF los considera casi inconexos y qué aporta word2vec?">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1247,14 +1355,14 @@ evaluación     -&gt; recall, precision, faithfulness y RAGAS</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>TF-IDF compara palabras exactas: <code>coche</code> y <code>automóvil</code> son columnas distintas, y <code>barato</code> y <code>económico</code> también, así que no comparten ningún término. word2vec aprende vectores a partir de los contextos en que aparece cada palabra; como <code>coche</code> y <code>automóvil</code> aparecen entre palabras parecidas, acaban cerca en el espacio.</p>
 </div>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="2. Quieres comparar dos frases completas para un buscador. ¿Usarías el embedding de token, un estado oculto de BERT o un embedding de frase de SBERT/E5? ¿Por qué?">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1263,14 +1371,14 @@ evaluación     -&gt; recall, precision, faithfulness y RAGAS</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Un embedding de frase. Está entrenado específicamente para que la distancia entre frases tenga sentido y devuelve un único vector por frase. Los embeddings de token no incorporan contexto, y los estados ocultos de BERT son un vector por token y no están calibrados para comparar frases con coseno.</p>
 </div>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled" title="3. Si los embeddings son «mejores» que TF-IDF, ¿por qué siguen usándose los métodos léxicos?">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1279,7 +1387,7 @@ evaluación     -&gt; recall, precision, faithfulness y RAGAS</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Porque no son mejores en todo. La coincidencia exacta funciona muy bien con nombres propios, siglas y códigos de error, es explicable (sabes qué palabra provocó el acierto) y no necesita modelo. En producción se suelen combinar ambos enfoques; lo verás en <a href="../bloque1/01e-recuperacion.html">De documentos a recuperación</a>.</p>
 </div>
@@ -2037,360 +2145,410 @@ Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K. R., &amp; Cao, Y.
 <span id="cb14-165"><a href="#cb14-165" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-166"><a href="#cb14-166" aria-hidden="true" tabindex="-1"></a>Su virtud fue convertir colecciones de documentos en matrices que podían analizarse con álgebra lineal y estadística. Su limitación es que trata las palabras como elementos independientes: <span class="in">`gato`</span> y <span class="in">`felino`</span> no tienen ninguna relación si no se introduce información adicional.</span>
 <span id="cb14-167"><a href="#cb14-167" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-168"><a href="#cb14-168" aria-hidden="true" tabindex="-1"></a><span class="fu">### TF-IDF: dar más peso a lo informativo</span></span>
+<span id="cb14-168"><a href="#cb14-168" aria-hidden="true" tabindex="-1"></a><span class="fu">### TF-IDF: dar más peso a lo informativo {#sec-tfidf}</span></span>
 <span id="cb14-169"><a href="#cb14-169" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-170"><a href="#cb14-170" aria-hidden="true" tabindex="-1"></a>TF-IDF combina dos ideas:</span>
+<span id="cb14-170"><a href="#cb14-170" aria-hidden="true" tabindex="-1"></a>El recuento de Bag of Words tiene un problema: <span class="in">`el`</span>, <span class="in">`de`</span> o <span class="in">`que`</span> aparecen muchas veces en casi todos los documentos, así que dominan el vector sin decir nada sobre el tema. TF-IDF corrige esto multiplicando dos factores:</span>
 <span id="cb14-171"><a href="#cb14-171" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-172"><a href="#cb14-172" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**TF:** Frecuencia de un término dentro de un documento</span>
-<span id="cb14-173"><a href="#cb14-173" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**IDF:** Rareza del término dentro de la colección completa</span>
+<span id="cb14-172"><a href="#cb14-172" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**TF (*term frequency*):** cuánto aparece el término en *este* documento. Si aparece mucho, probablemente habla de eso.</span>
+<span id="cb14-173"><a href="#cb14-173" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**IDF (*inverse document frequency*):** lo raro que es el término en *toda la colección*. Si aparece en todos los documentos, no sirve para distinguir unos de otros.</span>
 <span id="cb14-174"><a href="#cb14-174" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-175"><a href="#cb14-175" aria-hidden="true" tabindex="-1"></a>Una forma habitual de escribirlo es:</span>
+<span id="cb14-175"><a href="#cb14-175" aria-hidden="true" tabindex="-1"></a>La notación es:</span>
 <span id="cb14-176"><a href="#cb14-176" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-177"><a href="#cb14-177" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb14-178"><a href="#cb14-178" aria-hidden="true" tabindex="-1"></a>\operatorname{tfidf}(t,d) = \operatorname{tf}(t,d) \, \log\left(\frac{N}{\operatorname{df}(t)}\right),</span>
-<span id="cb14-179"><a href="#cb14-179" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-177"><a href="#cb14-177" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$D$: la colección (el corpus), con $N = |D|$ documentos.</span>
+<span id="cb14-178"><a href="#cb14-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$d$: un documento concreto de $D$ (una frase, un párrafo, una página…).</span>
+<span id="cb14-179"><a href="#cb14-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$t$: un término (normalmente una palabra) del vocabulario.</span>
 <span id="cb14-180"><a href="#cb14-180" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-181"><a href="#cb14-181" aria-hidden="true" tabindex="-1"></a>donde $N$ es el número de documentos y $\operatorname{df}(t)$ el número de documentos que contienen el término $t$ <span class="co">[</span><span class="ot">@salton1988termweighting</span><span class="co">]</span>.</span>
+<span id="cb14-181"><a href="#cb14-181" aria-hidden="true" tabindex="-1"></a>Y la puntuación de $t$ en $d$ es <span class="co">[</span><span class="ot">@salton1988termweighting</span><span class="co">]</span>:</span>
 <span id="cb14-182"><a href="#cb14-182" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-183"><a href="#cb14-183" aria-hidden="true" tabindex="-1"></a>TF-IDF mejora la representación porque reduce el peso de palabras que aparecen en todos los documentos y resalta términos característicos. Sin embargo, sigue basándose principalmente en coincidencia léxica.</span>
-<span id="cb14-184"><a href="#cb14-184" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-185"><a href="#cb14-185" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
-<span id="cb14-186"><a href="#cb14-186" aria-hidden="true" tabindex="-1"></a><span class="fu">## Lo que TF-IDF no sabe</span></span>
-<span id="cb14-187"><a href="#cb14-187" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-188"><a href="#cb14-188" aria-hidden="true" tabindex="-1"></a>Para TF-IDF, <span class="in">`vehículo`</span>, <span class="in">`coche`</span> y <span class="in">`automóvil`</span> son columnas distintas. Si una consulta usa una palabra y el documento usa otra, la similitud puede ser baja aunque el significado sea cercano. Esta limitación motiva la búsqueda de representaciones distribucionales.</span>
-<span id="cb14-189"><a href="#cb14-189" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb14-190"><a href="#cb14-190" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-191"><a href="#cb14-191" aria-hidden="true" tabindex="-1"></a><span class="fu">## Segunda etapa: aprender del contexto {#sec-hipotesis-distribucional}</span></span>
+<span id="cb14-183"><a href="#cb14-183" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-184"><a href="#cb14-184" aria-hidden="true" tabindex="-1"></a>\operatorname{tfidf}(t,d) = \operatorname{tf}(t,d) \cdot \operatorname{idf}(t)</span>
+<span id="cb14-185"><a href="#cb14-185" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-186"><a href="#cb14-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-187"><a href="#cb14-187" aria-hidden="true" tabindex="-1"></a>**Cómo se calcula TF.** En su forma más simple, es el número de veces que $t$ aparece en $d$:</span>
+<span id="cb14-188"><a href="#cb14-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-189"><a href="#cb14-189" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-190"><a href="#cb14-190" aria-hidden="true" tabindex="-1"></a>\operatorname{tf}(t,d) = \operatorname{recuento}(t, d)</span>
+<span id="cb14-191"><a href="#cb14-191" aria-hidden="true" tabindex="-1"></a>$$</span>
 <span id="cb14-192"><a href="#cb14-192" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-193"><a href="#cb14-193" aria-hidden="true" tabindex="-1"></a>La hipótesis distribucional de la lingüística propone que las palabras que aparecen en contextos parecidos tienden a tener significados parecidos. Firth lo resumió en una frase que se convirtió en una referencia del área:</span>
+<span id="cb14-193"><a href="#cb14-193" aria-hidden="true" tabindex="-1"></a>Hay variantes: dividir por la longitud del documento ($\operatorname{recuento}(t,d)/|d|$, para que los documentos largos no ganen solo por ser largos) o usar $1 + \log \operatorname{recuento}(t,d)$, para que la décima aparición no pese diez veces más que la primera. Esta última idea, la saturación, es la que BM25 lleva más lejos (ver <span class="co">[</span><span class="ot">Recuperación</span><span class="co">](01e-recuperacion.qmd#sec-bm25)</span>).</span>
 <span id="cb14-194"><a href="#cb14-194" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-195"><a href="#cb14-195" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; "You shall know a word by the company it keeps" </span><span class="co">[</span><span class="ot">@firth1957synopsis</span><span class="co">]</span><span class="at">.</span></span>
+<span id="cb14-195"><a href="#cb14-195" aria-hidden="true" tabindex="-1"></a>**Cómo se calcula IDF.** Primero se cuenta la *document frequency*: en cuántos documentos aparece $t$ al menos una vez (no cuántas veces en total):</span>
 <span id="cb14-196"><a href="#cb14-196" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-197"><a href="#cb14-197" aria-hidden="true" tabindex="-1"></a>En lugar de asignar manualmente propiedades a cada palabra, podemos observar grandes cantidades de texto y construir una matriz de coocurrencias:</span>
-<span id="cb14-198"><a href="#cb14-198" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-199"><a href="#cb14-199" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> come <span class="pp">|</span> duerme <span class="pp">|</span> parque <span class="pp">|</span> mercado <span class="pp">|</span></span>
-<span id="cb14-200"><a href="#cb14-200" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|</span></span>
-<span id="cb14-201"><a href="#cb14-201" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> gato <span class="pp">|</span> 12 <span class="pp">|</span> 20 <span class="pp">|</span> 8 <span class="pp">|</span> 0 <span class="pp">|</span></span>
-<span id="cb14-202"><a href="#cb14-202" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> perro <span class="pp">|</span> 18 <span class="pp">|</span> 15 <span class="pp">|</span> 25 <span class="pp">|</span> 0 <span class="pp">|</span></span>
-<span id="cb14-203"><a href="#cb14-203" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> coche <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 2 <span class="pp">|</span> 28 <span class="pp">|</span></span>
-<span id="cb14-204"><a href="#cb14-204" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> automóvil <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 1 <span class="pp">|</span> 24 <span class="pp">|</span></span>
-<span id="cb14-205"><a href="#cb14-205" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-206"><a href="#cb14-206" aria-hidden="true" tabindex="-1"></a>En un espacio así, <span class="in">`gato`</span> y <span class="in">`perro`</span> pueden tener perfiles parecidos aunque no sean el mismo símbolo. La matriz completa suele ser enorme y dispersa, por lo que el siguiente paso consistió en aprender representaciones densas y compactas.</span>
-<span id="cb14-207"><a href="#cb14-207" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-208"><a href="#cb14-208" aria-hidden="true" tabindex="-1"></a><span class="fu">## Tercera etapa: embeddings densos de palabras {#sec-embeddings-estaticos}</span></span>
-<span id="cb14-209"><a href="#cb14-209" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-210"><a href="#cb14-210" aria-hidden="true" tabindex="-1"></a><span class="fu">### El salto de Bengio a word2vec y GloVe</span></span>
-<span id="cb14-211"><a href="#cb14-211" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-212"><a href="#cb14-212" aria-hidden="true" tabindex="-1"></a>Los primeros modelos neuronales de lenguaje ya utilizaban una tabla de vectores aprendidos para representar palabras. El trabajo de Bengio et al. mostró cómo aprender conjuntamente una representación distribuida de las palabras y un modelo probabilístico del lenguaje <span class="co">[</span><span class="ot">@bengio2003neural</span><span class="co">]</span>.</span>
-<span id="cb14-213"><a href="#cb14-213" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-214"><a href="#cb14-214" aria-hidden="true" tabindex="-1"></a>Con word2vec, la idea se volvió especialmente accesible y eficiente <span class="co">[</span><span class="ot">@mikolov2013word2vec</span><span class="co">]</span>. Sus dos objetivos más conocidos son:</span>
-<span id="cb14-215"><a href="#cb14-215" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-216"><a href="#cb14-216" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**CBOW:** Predecir una palabra a partir de las palabras que la rodean</span>
-<span id="cb14-217"><a href="#cb14-217" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skip-gram:** Predecir palabras de contexto a partir de una palabra central</span>
+<span id="cb14-197"><a href="#cb14-197" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-198"><a href="#cb14-198" aria-hidden="true" tabindex="-1"></a>\operatorname{df}(t) = \left|<span class="sc">\{</span>\, d \in D : t \in d \,<span class="sc">\}</span>\right|</span>
+<span id="cb14-199"><a href="#cb14-199" aria-hidden="true" tabindex="-1"></a>\qquad\qquad</span>
+<span id="cb14-200"><a href="#cb14-200" aria-hidden="true" tabindex="-1"></a>\operatorname{idf}(t) = \log\frac{N}{\operatorname{df}(t)}</span>
+<span id="cb14-201"><a href="#cb14-201" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-202"><a href="#cb14-202" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-203"><a href="#cb14-203" aria-hidden="true" tabindex="-1"></a>Si $t$ aparece en todos los documentos, $\operatorname{df}(t) = N$ y $\operatorname{idf}(t) = \log 1 = 0$: el término se anula. Cuantos menos documentos lo contienen, mayor es su IDF. El logaritmo (aquí natural; la base solo cambia la escala) evita que un término que aparece en un único documento tenga un peso desorbitado.</span>
+<span id="cb14-204"><a href="#cb14-204" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-205"><a href="#cb14-205" aria-hidden="true" tabindex="-1"></a>**Ejemplo a mano.** Colección de $N = 3$ documentos:</span>
+<span id="cb14-206"><a href="#cb14-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-207"><a href="#cb14-207" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$d_1$: «el gato duerme»</span>
+<span id="cb14-208"><a href="#cb14-208" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$d_2$: «el perro duerme»</span>
+<span id="cb14-209"><a href="#cb14-209" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>$d_3$: «el gato ve otro gato»</span>
+<span id="cb14-210"><a href="#cb14-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-211"><a href="#cb14-211" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Término $t$ <span class="pp">|</span> $\operatorname{df}(t)$ <span class="pp">|</span> $\operatorname{idf}(t) = \ln(3/\operatorname{df})$ <span class="pp">|</span></span>
+<span id="cb14-212"><a href="#cb14-212" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb14-213"><a href="#cb14-213" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> el <span class="pp">|</span> 3 <span class="pp">|</span> $\ln 1 = 0$ <span class="pp">|</span></span>
+<span id="cb14-214"><a href="#cb14-214" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> gato, duerme <span class="pp">|</span> 2 <span class="pp">|</span> $\ln 1.5 \approx 0.41$ <span class="pp">|</span></span>
+<span id="cb14-215"><a href="#cb14-215" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> perro, ve, otro <span class="pp">|</span> 1 <span class="pp">|</span> $\ln 3 \approx 1.10$ <span class="pp">|</span></span>
+<span id="cb14-216"><a href="#cb14-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-217"><a href="#cb14-217" aria-hidden="true" tabindex="-1"></a>Multiplicando por el recuento de cada término en cada documento, los vectores TF-IDF quedan:</span>
 <span id="cb14-218"><a href="#cb14-218" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-219"><a href="#cb14-219" aria-hidden="true" tabindex="-1"></a>En los dos casos, la tabla de parámetros aprendida se interpreta como un espacio vectorial de palabras. GloVe siguió una estrategia relacionada, pero utilizó estadísticas globales de coocurrencia <span class="co">[</span><span class="ot">@pennington2014glove</span><span class="co">]</span>.</span>
-<span id="cb14-220"><a href="#cb14-220" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-221"><a href="#cb14-221" aria-hidden="true" tabindex="-1"></a><span class="fu">### Qué se consiguió</span></span>
-<span id="cb14-222"><a href="#cb14-222" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-223"><a href="#cb14-223" aria-hidden="true" tabindex="-1"></a>Los vectores densos permitieron que varias regularidades lingüísticas aparecieran como relaciones geométricas:</span>
+<span id="cb14-219"><a href="#cb14-219" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> el <span class="pp">|</span> gato <span class="pp">|</span> duerme <span class="pp">|</span> perro <span class="pp">|</span> ve <span class="pp">|</span> otro <span class="pp">|</span></span>
+<span id="cb14-220"><a href="#cb14-220" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|---|---|---|---|</span></span>
+<span id="cb14-221"><a href="#cb14-221" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> $d_1$ <span class="pp">|</span> 0 <span class="pp">|</span> 0.41 <span class="pp">|</span> 0.41 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span></span>
+<span id="cb14-222"><a href="#cb14-222" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> $d_2$ <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 0.41 <span class="pp">|</span> 1.10 <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span></span>
+<span id="cb14-223"><a href="#cb14-223" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> $d_3$ <span class="pp">|</span> 0 <span class="pp">|</span> **0.81** ($= 2 \times 0.41$) <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 1.10 <span class="pp">|</span> 1.10 <span class="pp">|</span></span>
 <span id="cb14-224"><a href="#cb14-224" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-225"><a href="#cb14-225" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
-<span id="cb14-226"><a href="#cb14-226" aria-hidden="true" tabindex="-1"></a><span class="in">vector(king) - vector(man) + vector(woman) ≈ vector(queen)</span></span>
-<span id="cb14-227"><a href="#cb14-227" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb14-228"><a href="#cb14-228" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-229"><a href="#cb14-229" aria-hidden="true" tabindex="-1"></a>Esta operación no debe entenderse como una regla lógica garantizada. Es una ilustración de que el entrenamiento puede organizar determinadas relaciones en direcciones del espacio.</span>
-<span id="cb14-230"><a href="#cb14-230" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-231"><a href="#cb14-231" aria-hidden="true" tabindex="-1"></a>Los embeddings estáticos también hicieron posible:</span>
+<span id="cb14-225"><a href="#cb14-225" aria-hidden="true" tabindex="-1"></a>Fíjate en tres cosas: <span class="in">`el`</span> desaparece de todos los vectores porque está en todos los documentos; <span class="in">`gato`</span> pesa el doble en $d_3$ porque aparece dos veces (TF); y <span class="in">`perro`</span> pesa más que <span class="in">`duerme`</span> en $d_2$ porque es más raro en la colección (IDF). Para comparar dos documentos (o una consulta con un documento) se calcula la similitud coseno entre sus vectores.</span>
+<span id="cb14-226"><a href="#cb14-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-227"><a href="#cb14-227" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true"}</span>
+<span id="cb14-228"><a href="#cb14-228" aria-hidden="true" tabindex="-1"></a><span class="fu">## Por qué scikit-learn da números algo distintos</span></span>
+<span id="cb14-229"><a href="#cb14-229" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-230"><a href="#cb14-230" aria-hidden="true" tabindex="-1"></a><span class="in">`TfidfVectorizer`</span>, que usa la demostración de @sec-demo-tfidf, aplica por defecto dos retoques: un IDF suavizado, $\operatorname{idf}(t) = \ln\frac{1 + N}{1 + \operatorname{df}(t)} + 1$, que evita dividir por cero y no anula del todo los términos presentes en todos los documentos; y una normalización L2 de cada vector (longitud 1), de modo que el producto escalar entre dos vectores ya es directamente su similitud coseno. La idea es la misma; solo cambian los valores concretos.</span>
+<span id="cb14-231"><a href="#cb14-231" aria-hidden="true" tabindex="-1"></a>:::</span>
 <span id="cb14-232"><a href="#cb14-232" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-233"><a href="#cb14-233" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Calcular similitud entre palabras</span>
-<span id="cb14-234"><a href="#cb14-234" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Agrupar vocabulario por significado o uso</span>
-<span id="cb14-235"><a href="#cb14-235" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Alimentar clasificadores con menos dimensiones que una representación one-hot</span>
-<span id="cb14-236"><a href="#cb14-236" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Transferir información aprendida a tareas con pocos datos</span>
+<span id="cb14-233"><a href="#cb14-233" aria-hidden="true" tabindex="-1"></a>TF-IDF mejora la representación porque reduce el peso de palabras que aparecen en todos los documentos y resalta términos característicos. Sin embargo, sigue basándose principalmente en coincidencia léxica.</span>
+<span id="cb14-234"><a href="#cb14-234" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-235"><a href="#cb14-235" aria-hidden="true" tabindex="-1"></a>::: {.callout-warning}</span>
+<span id="cb14-236"><a href="#cb14-236" aria-hidden="true" tabindex="-1"></a><span class="fu">## Lo que TF-IDF no sabe</span></span>
 <span id="cb14-237"><a href="#cb14-237" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-238"><a href="#cb14-238" aria-hidden="true" tabindex="-1"></a><span class="fu">### La limitación: un vector por palabra</span></span>
-<span id="cb14-239"><a href="#cb14-239" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-240"><a href="#cb14-240" aria-hidden="true" tabindex="-1"></a>Un embedding estático asigna un vector fijo a cada palabra. Por ello, las dos apariciones siguientes tendrían esencialmente la misma representación inicial:</span>
-<span id="cb14-241"><a href="#cb14-241" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-242"><a href="#cb14-242" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
-<span id="cb14-243"><a href="#cb14-243" aria-hidden="true" tabindex="-1"></a><span class="in">El banco concedió un préstamo.</span></span>
-<span id="cb14-244"><a href="#cb14-244" aria-hidden="true" tabindex="-1"></a><span class="in">Me senté en el banco del parque.</span></span>
-<span id="cb14-245"><a href="#cb14-245" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-238"><a href="#cb14-238" aria-hidden="true" tabindex="-1"></a>Para TF-IDF, <span class="in">`vehículo`</span>, <span class="in">`coche`</span> y <span class="in">`automóvil`</span> son columnas distintas. Si una consulta usa una palabra y el documento usa otra, la similitud puede ser baja aunque el significado sea cercano. Esta limitación motiva la búsqueda de representaciones distribucionales.</span>
+<span id="cb14-239"><a href="#cb14-239" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb14-240"><a href="#cb14-240" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-241"><a href="#cb14-241" aria-hidden="true" tabindex="-1"></a><span class="fu">## Segunda etapa: aprender del contexto {#sec-hipotesis-distribucional}</span></span>
+<span id="cb14-242"><a href="#cb14-242" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-243"><a href="#cb14-243" aria-hidden="true" tabindex="-1"></a>La hipótesis distribucional de la lingüística propone que las palabras que aparecen en contextos parecidos tienden a tener significados parecidos. Firth lo resumió en una frase que se convirtió en una referencia del área:</span>
+<span id="cb14-244"><a href="#cb14-244" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-245"><a href="#cb14-245" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; "You shall know a word by the company it keeps" </span><span class="co">[</span><span class="ot">@firth1957synopsis</span><span class="co">]</span><span class="at">.</span></span>
 <span id="cb14-246"><a href="#cb14-246" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-247"><a href="#cb14-247" aria-hidden="true" tabindex="-1"></a>El significado correcto depende del contexto. La evolución siguiente no consistió solamente en hacer vectores más grandes, sino en hacer que la representación dependiera de los tokens que rodean a cada palabra.</span>
+<span id="cb14-247"><a href="#cb14-247" aria-hidden="true" tabindex="-1"></a>En lugar de asignar manualmente propiedades a cada palabra, podemos observar grandes cantidades de texto y construir una matriz de coocurrencias:</span>
 <span id="cb14-248"><a href="#cb14-248" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-249"><a href="#cb14-249" aria-hidden="true" tabindex="-1"></a><span class="fu">## Cuarta etapa: representaciones contextuales {#sec-embeddings-contextuales}</span></span>
-<span id="cb14-250"><a href="#cb14-250" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-251"><a href="#cb14-251" aria-hidden="true" tabindex="-1"></a><span class="fu">### RNN, LSTM y ELMo</span></span>
-<span id="cb14-252"><a href="#cb14-252" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-253"><a href="#cb14-253" aria-hidden="true" tabindex="-1"></a>Las redes recurrentes procesaban una secuencia manteniendo un estado oculto que se actualizaba paso a paso. Esto permitía incorporar contexto, pero dificultaba el paralelismo y la relación entre posiciones muy alejadas.</span>
-<span id="cb14-254"><a href="#cb14-254" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-255"><a href="#cb14-255" aria-hidden="true" tabindex="-1"></a>ELMo produjo representaciones contextuales a partir de modelos de lenguaje bidireccionales <span class="co">[</span><span class="ot">@peters2018deep</span><span class="co">]</span>. La misma palabra podía recibir vectores distintos según la frase en la que apareciera. Esto supuso un cambio conceptual importante:</span>
-<span id="cb14-256"><a href="#cb14-256" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-257"><a href="#cb14-257" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
-<span id="cb14-258"><a href="#cb14-258" aria-hidden="true" tabindex="-1"></a><span class="in">embedding estático: palabra -&gt; vector fijo</span></span>
-<span id="cb14-259"><a href="#cb14-259" aria-hidden="true" tabindex="-1"></a><span class="in">embedding contextual: palabra + contexto -&gt; vector dependiente de la frase</span></span>
-<span id="cb14-260"><a href="#cb14-260" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-249"><a href="#cb14-249" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> <span class="pp">|</span> come <span class="pp">|</span> duerme <span class="pp">|</span> parque <span class="pp">|</span> mercado <span class="pp">|</span></span>
+<span id="cb14-250"><a href="#cb14-250" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---:|---:|---:|---:|</span></span>
+<span id="cb14-251"><a href="#cb14-251" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> gato <span class="pp">|</span> 12 <span class="pp">|</span> 20 <span class="pp">|</span> 8 <span class="pp">|</span> 0 <span class="pp">|</span></span>
+<span id="cb14-252"><a href="#cb14-252" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> perro <span class="pp">|</span> 18 <span class="pp">|</span> 15 <span class="pp">|</span> 25 <span class="pp">|</span> 0 <span class="pp">|</span></span>
+<span id="cb14-253"><a href="#cb14-253" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> coche <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 2 <span class="pp">|</span> 28 <span class="pp">|</span></span>
+<span id="cb14-254"><a href="#cb14-254" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> automóvil <span class="pp">|</span> 0 <span class="pp">|</span> 0 <span class="pp">|</span> 1 <span class="pp">|</span> 24 <span class="pp">|</span></span>
+<span id="cb14-255"><a href="#cb14-255" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-256"><a href="#cb14-256" aria-hidden="true" tabindex="-1"></a>En un espacio así, <span class="in">`gato`</span> y <span class="in">`perro`</span> pueden tener perfiles parecidos aunque no sean el mismo símbolo. La matriz completa suele ser enorme y dispersa, por lo que el siguiente paso consistió en aprender representaciones densas y compactas.</span>
+<span id="cb14-257"><a href="#cb14-257" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-258"><a href="#cb14-258" aria-hidden="true" tabindex="-1"></a><span class="fu">## Tercera etapa: embeddings densos de palabras {#sec-embeddings-estaticos}</span></span>
+<span id="cb14-259"><a href="#cb14-259" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-260"><a href="#cb14-260" aria-hidden="true" tabindex="-1"></a><span class="fu">### El salto de Bengio a word2vec y GloVe</span></span>
 <span id="cb14-261"><a href="#cb14-261" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-262"><a href="#cb14-262" aria-hidden="true" tabindex="-1"></a><span class="fu">### Transformer y BERT</span></span>
+<span id="cb14-262"><a href="#cb14-262" aria-hidden="true" tabindex="-1"></a>Los primeros modelos neuronales de lenguaje ya utilizaban una tabla de vectores aprendidos para representar palabras. El trabajo de Bengio et al. mostró cómo aprender conjuntamente una representación distribuida de las palabras y un modelo probabilístico del lenguaje <span class="co">[</span><span class="ot">@bengio2003neural</span><span class="co">]</span>.</span>
 <span id="cb14-263"><a href="#cb14-263" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-264"><a href="#cb14-264" aria-hidden="true" tabindex="-1"></a>El Transformer sustituyó la recurrencia por atención, permitiendo que cada posición consultara otras posiciones de la secuencia y que el entrenamiento aprovechara un alto grado de paralelismo <span class="co">[</span><span class="ot">@vaswani2017attention</span><span class="co">]</span>. La arquitectura se estudia en <span class="co">[</span><span class="ot">01a - Arquitectura Transformer</span><span class="co">](01a-transformer.qmd)</span>.</span>
+<span id="cb14-264"><a href="#cb14-264" aria-hidden="true" tabindex="-1"></a>Con word2vec, la idea se volvió especialmente accesible y eficiente <span class="co">[</span><span class="ot">@mikolov2013word2vec</span><span class="co">]</span>. Sus dos objetivos más conocidos son:</span>
 <span id="cb14-265"><a href="#cb14-265" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-266"><a href="#cb14-266" aria-hidden="true" tabindex="-1"></a>BERT utilizó un encoder Transformer bidireccional y un objetivo de modelado enmascarado para construir representaciones ricas del contexto <span class="co">[</span><span class="ot">@devlin2019bert</span><span class="co">]</span>. El mismo backbone podía adaptarse después a clasificación, reconocimiento de entidades, similitud o extracción de características.</span>
-<span id="cb14-267"><a href="#cb14-267" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-268"><a href="#cb14-268" aria-hidden="true" tabindex="-1"></a>Es importante separar tres ideas que suelen mezclarse:</span>
-<span id="cb14-269"><a href="#cb14-269" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-270"><a href="#cb14-270" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Idea <span class="pp">|</span> Qué representa <span class="pp">|</span> Ejemplo <span class="pp">|</span></span>
-<span id="cb14-271"><a href="#cb14-271" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
-<span id="cb14-272"><a href="#cb14-272" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Embedding de token** <span class="pp">|</span> Vector inicial asociado a un ID del vocabulario <span class="pp">|</span> La fila correspondiente a <span class="in">`gato`</span> en una tabla <span class="in">`nn.Embedding`</span> <span class="pp">|</span></span>
-<span id="cb14-273"><a href="#cb14-273" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Estado oculto contextual** <span class="pp">|</span> Vector transformado por las capas del modelo y dependiente del contexto <span class="pp">|</span> La representación de <span class="in">`banco`</span> en una frase concreta <span class="pp">|</span></span>
-<span id="cb14-274"><a href="#cb14-274" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Embedding de frase** <span class="pp">|</span> Vector fijo que resume una frase para compararla con otra <span class="pp">|</span> La salida de SBERT o E5 <span class="pp">|</span></span>
-<span id="cb14-275"><a href="#cb14-275" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-276"><a href="#cb14-276" aria-hidden="true" tabindex="-1"></a>El embedding de token aparece al principio del recorrido del Transformer. El estado oculto aparece después de procesar el contexto. El embedding de frase se obtiene aplicando una estrategia de pooling y, normalmente, un entrenamiento específico para que la similitud geométrica sea útil.</span>
-<span id="cb14-277"><a href="#cb14-277" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-278"><a href="#cb14-278" aria-hidden="true" tabindex="-1"></a><span class="fu">## Quinta etapa: de palabras a frases y documentos {#sec-embeddings-frase}</span></span>
-<span id="cb14-279"><a href="#cb14-279" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-280"><a href="#cb14-280" aria-hidden="true" tabindex="-1"></a><span class="fu">### El problema de reutilizar BERT directamente</span></span>
-<span id="cb14-281"><a href="#cb14-281" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-282"><a href="#cb14-282" aria-hidden="true" tabindex="-1"></a>BERT produce estados contextuales por token, pero no fue diseñado automáticamente para que dos frases completas pudieran compararse mediante una sola distancia coseno. Una solución ingenua sería pasar cada frase por BERT y hacer *pooling*, pero la geometría resultante no siempre queda bien calibrada para búsqueda semántica.</span>
-<span id="cb14-283"><a href="#cb14-283" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-284"><a href="#cb14-284" aria-hidden="true" tabindex="-1"></a><span class="fu">### Sentence-BERT</span></span>
-<span id="cb14-285"><a href="#cb14-285" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-286"><a href="#cb14-286" aria-hidden="true" tabindex="-1"></a>Sentence-BERT introdujo una arquitectura siamesa con pesos compartidos y objetivos de similitud para obtener embeddings de frases comparables de manera eficiente <span class="co">[</span><span class="ot">@reimers2019sbert</span><span class="co">]</span>. Durante la inferencia:</span>
+<span id="cb14-266"><a href="#cb14-266" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**CBOW:** Predecir una palabra a partir de las palabras que la rodean</span>
+<span id="cb14-267"><a href="#cb14-267" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skip-gram:** Predecir palabras de contexto a partir de una palabra central</span>
+<span id="cb14-268"><a href="#cb14-268" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-269"><a href="#cb14-269" aria-hidden="true" tabindex="-1"></a>En los dos casos, la tabla de parámetros aprendida se interpreta como un espacio vectorial de palabras. GloVe siguió una estrategia relacionada, pero utilizó estadísticas globales de coocurrencia <span class="co">[</span><span class="ot">@pennington2014glove</span><span class="co">]</span>.</span>
+<span id="cb14-270"><a href="#cb14-270" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-271"><a href="#cb14-271" aria-hidden="true" tabindex="-1"></a><span class="fu">### Qué se consiguió</span></span>
+<span id="cb14-272"><a href="#cb14-272" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-273"><a href="#cb14-273" aria-hidden="true" tabindex="-1"></a>Los vectores densos permitieron que varias regularidades lingüísticas aparecieran como relaciones geométricas:</span>
+<span id="cb14-274"><a href="#cb14-274" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-275"><a href="#cb14-275" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
+<span id="cb14-276"><a href="#cb14-276" aria-hidden="true" tabindex="-1"></a><span class="in">vector(king) - vector(man) + vector(woman) ≈ vector(queen)</span></span>
+<span id="cb14-277"><a href="#cb14-277" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-278"><a href="#cb14-278" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-279"><a href="#cb14-279" aria-hidden="true" tabindex="-1"></a>Esta operación no debe entenderse como una regla lógica garantizada. Es una ilustración de que el entrenamiento puede organizar determinadas relaciones en direcciones del espacio.</span>
+<span id="cb14-280"><a href="#cb14-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-281"><a href="#cb14-281" aria-hidden="true" tabindex="-1"></a>Los embeddings estáticos también hicieron posible:</span>
+<span id="cb14-282"><a href="#cb14-282" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-283"><a href="#cb14-283" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Calcular similitud entre palabras</span>
+<span id="cb14-284"><a href="#cb14-284" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Agrupar vocabulario por significado o uso</span>
+<span id="cb14-285"><a href="#cb14-285" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Alimentar clasificadores con menos dimensiones que una representación one-hot</span>
+<span id="cb14-286"><a href="#cb14-286" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Transferir información aprendida a tareas con pocos datos</span>
 <span id="cb14-287"><a href="#cb14-287" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-288"><a href="#cb14-288" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Se codifica cada documento una sola vez</span>
-<span id="cb14-289"><a href="#cb14-289" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Se guarda su vector</span>
-<span id="cb14-290"><a href="#cb14-290" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Se codifica la consulta</span>
-<span id="cb14-291"><a href="#cb14-291" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Se buscan los vectores más cercanos</span>
-<span id="cb14-292"><a href="#cb14-292" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-293"><a href="#cb14-293" aria-hidden="true" tabindex="-1"></a>Esta separación entre codificación e indexación hace que la búsqueda semántica sea práctica sobre colecciones grandes.</span>
-<span id="cb14-294"><a href="#cb14-294" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-295"><a href="#cb14-295" aria-hidden="true" tabindex="-1"></a><span class="fu">### E5 y el aprendizaje contrastivo</span></span>
+<span id="cb14-288"><a href="#cb14-288" aria-hidden="true" tabindex="-1"></a><span class="fu">### La limitación: un vector por palabra</span></span>
+<span id="cb14-289"><a href="#cb14-289" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-290"><a href="#cb14-290" aria-hidden="true" tabindex="-1"></a>Un embedding estático asigna un vector fijo a cada palabra. Por ello, las dos apariciones siguientes tendrían esencialmente la misma representación inicial:</span>
+<span id="cb14-291"><a href="#cb14-291" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-292"><a href="#cb14-292" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
+<span id="cb14-293"><a href="#cb14-293" aria-hidden="true" tabindex="-1"></a><span class="in">El banco concedió un préstamo.</span></span>
+<span id="cb14-294"><a href="#cb14-294" aria-hidden="true" tabindex="-1"></a><span class="in">Me senté en el banco del parque.</span></span>
+<span id="cb14-295"><a href="#cb14-295" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb14-296"><a href="#cb14-296" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-297"><a href="#cb14-297" aria-hidden="true" tabindex="-1"></a>Los modelos E5 utilizan preentrenamiento contrastivo débilmente supervisado para alinear consultas y pasajes en un espacio compartido <span class="co">[</span><span class="ot">@wang2022e5</span><span class="co">]</span>. La idea general del aprendizaje contrastivo es acercar pares relevantes y separar pares no relevantes.</span>
+<span id="cb14-297"><a href="#cb14-297" aria-hidden="true" tabindex="-1"></a>El significado correcto depende del contexto. La evolución siguiente no consistió solamente en hacer vectores más grandes, sino en hacer que la representación dependiera de los tokens que rodean a cada palabra.</span>
 <span id="cb14-298"><a href="#cb14-298" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-299"><a href="#cb14-299" aria-hidden="true" tabindex="-1"></a>Para una consulta $q$, un pasaje positivo $p^+$ y pasajes negativos $p^-$, el objetivo busca que:</span>
+<span id="cb14-299"><a href="#cb14-299" aria-hidden="true" tabindex="-1"></a><span class="fu">## Cuarta etapa: representaciones contextuales {#sec-embeddings-contextuales}</span></span>
 <span id="cb14-300"><a href="#cb14-300" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-301"><a href="#cb14-301" aria-hidden="true" tabindex="-1"></a>$$</span>
-<span id="cb14-302"><a href="#cb14-302" aria-hidden="true" tabindex="-1"></a>\operatorname{sim}(q,p^+) &gt; \operatorname{sim}(q,p^-).</span>
-<span id="cb14-303"><a href="#cb14-303" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-301"><a href="#cb14-301" aria-hidden="true" tabindex="-1"></a><span class="fu">### RNN, LSTM y ELMo</span></span>
+<span id="cb14-302"><a href="#cb14-302" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-303"><a href="#cb14-303" aria-hidden="true" tabindex="-1"></a>Las redes recurrentes procesaban una secuencia manteniendo un estado oculto que se actualizaba paso a paso. Esto permitía incorporar contexto, pero dificultaba el paralelismo y la relación entre posiciones muy alejadas.</span>
 <span id="cb14-304"><a href="#cb14-304" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-305"><a href="#cb14-305" aria-hidden="true" tabindex="-1"></a>En la práctica, la calidad no depende únicamente de la arquitectura. También importan:</span>
+<span id="cb14-305"><a href="#cb14-305" aria-hidden="true" tabindex="-1"></a>ELMo produjo representaciones contextuales a partir de modelos de lenguaje bidireccionales <span class="co">[</span><span class="ot">@peters2018deep</span><span class="co">]</span>. La misma palabra podía recibir vectores distintos según la frase en la que apareciera. Esto supuso un cambio conceptual importante:</span>
 <span id="cb14-306"><a href="#cb14-306" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-307"><a href="#cb14-307" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El corpus de preentrenamiento</span>
-<span id="cb14-308"><a href="#cb14-308" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El idioma y el dominio</span>
-<span id="cb14-309"><a href="#cb14-309" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El tipo de pares positivos y negativos</span>
-<span id="cb14-310"><a href="#cb14-310" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La función de similitud</span>
-<span id="cb14-311"><a href="#cb14-311" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La normalización y la estrategia de pooling</span>
-<span id="cb14-312"><a href="#cb14-312" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La evaluación sobre consultas reales</span>
+<span id="cb14-307"><a href="#cb14-307" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
+<span id="cb14-308"><a href="#cb14-308" aria-hidden="true" tabindex="-1"></a><span class="in">embedding estático: palabra -&gt; vector fijo</span></span>
+<span id="cb14-309"><a href="#cb14-309" aria-hidden="true" tabindex="-1"></a><span class="in">embedding contextual: palabra + contexto -&gt; vector dependiente de la frase</span></span>
+<span id="cb14-310"><a href="#cb14-310" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-311"><a href="#cb14-311" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-312"><a href="#cb14-312" aria-hidden="true" tabindex="-1"></a><span class="fu">### Transformer y BERT</span></span>
 <span id="cb14-313"><a href="#cb14-313" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-314"><a href="#cb14-314" aria-hidden="true" tabindex="-1"></a><span class="fu">## Sexta etapa: del espacio semántico a la recuperación {#sec-espacio-recuperacion}</span></span>
+<span id="cb14-314"><a href="#cb14-314" aria-hidden="true" tabindex="-1"></a>El Transformer sustituyó la recurrencia por atención, permitiendo que cada posición consultara otras posiciones de la secuencia y que el entrenamiento aprovechara un alto grado de paralelismo <span class="co">[</span><span class="ot">@vaswani2017attention</span><span class="co">]</span>. La arquitectura se estudia en <span class="co">[</span><span class="ot">01a - Arquitectura Transformer</span><span class="co">](01a-transformer.qmd)</span>.</span>
 <span id="cb14-315"><a href="#cb14-315" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-316"><a href="#cb14-316" aria-hidden="true" tabindex="-1"></a>Cuando cada documento y cada consulta se representan con un vector, el problema de recuperar información puede expresarse como una búsqueda de vecinos:</span>
+<span id="cb14-316"><a href="#cb14-316" aria-hidden="true" tabindex="-1"></a>BERT utilizó un encoder Transformer bidireccional y un objetivo de modelado enmascarado para construir representaciones ricas del contexto <span class="co">[</span><span class="ot">@devlin2019bert</span><span class="co">]</span>. El mismo backbone podía adaptarse después a clasificación, reconocimiento de entidades, similitud o extracción de características.</span>
 <span id="cb14-317"><a href="#cb14-317" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-318"><a href="#cb14-318" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
-<span id="cb14-319"><a href="#cb14-319" aria-hidden="true" tabindex="-1"></a><span class="in">consulta -&gt; embedding de consulta</span></span>
-<span id="cb14-320"><a href="#cb14-320" aria-hidden="true" tabindex="-1"></a><span class="in">documentos -&gt; embeddings de documentos</span></span>
-<span id="cb14-321"><a href="#cb14-321" aria-hidden="true" tabindex="-1"></a><span class="in">                 |</span></span>
-<span id="cb14-322"><a href="#cb14-322" aria-hidden="true" tabindex="-1"></a><span class="in">                 v</span></span>
-<span id="cb14-323"><a href="#cb14-323" aria-hidden="true" tabindex="-1"></a><span class="in">       distancia o similitud</span></span>
-<span id="cb14-324"><a href="#cb14-324" aria-hidden="true" tabindex="-1"></a><span class="in">                 |</span></span>
-<span id="cb14-325"><a href="#cb14-325" aria-hidden="true" tabindex="-1"></a><span class="in">                 v</span></span>
-<span id="cb14-326"><a href="#cb14-326" aria-hidden="true" tabindex="-1"></a><span class="in">       top-k documentos relevantes</span></span>
-<span id="cb14-327"><a href="#cb14-327" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb14-328"><a href="#cb14-328" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-329"><a href="#cb14-329" aria-hidden="true" tabindex="-1"></a>Para pocos documentos se puede comparar la consulta con todos los vectores. Para colecciones grandes aparecen índices de vecinos más próximos aproximados, como HNSW o IVF. Este paso se desarrolla en <span class="co">[</span><span class="ot">01d - Bases de Datos Vectoriales</span><span class="co">](01d-vectordb.qmd)</span>.</span>
-<span id="cb14-330"><a href="#cb14-330" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-331"><a href="#cb14-331" aria-hidden="true" tabindex="-1"></a>La recuperación densa también se convirtió en un componente de los sistemas RAG. DPR mostró cómo utilizar representaciones densas para recuperar pasajes relevantes <span class="co">[</span><span class="ot">@karpukhin2020dpr</span><span class="co">]</span>, y RAG combinó un recuperador con un generador para responder preguntas apoyándose en documentos externos <span class="co">[</span><span class="ot">@lewis2020rag</span><span class="co">]</span>.</span>
-<span id="cb14-332"><a href="#cb14-332" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-333"><a href="#cb14-333" aria-hidden="true" tabindex="-1"></a>::: {#fig-linea-historica}</span>
-<span id="cb14-336"><a href="#cb14-336" aria-hidden="true" tabindex="-1"></a><span class="in">```{mermaid}</span></span>
-<span id="cb14-337"><a href="#cb14-337" aria-hidden="true" tabindex="-1"></a>flowchart TD</span>
-<span id="cb14-338"><a href="#cb14-338" aria-hidden="true" tabindex="-1"></a>    A[One-hot y simbolos]:::input --&gt; B[BoW y TF-IDF]:::proc</span>
-<span id="cb14-339"><a href="#cb14-339" aria-hidden="true" tabindex="-1"></a>    B --&gt; C[Coocurrencias y semántica distribucional]:::proc</span>
-<span id="cb14-340"><a href="#cb14-340" aria-hidden="true" tabindex="-1"></a>    C --&gt; D[Word2vec y GloVe]:::doc</span>
-<span id="cb14-341"><a href="#cb14-341" aria-hidden="true" tabindex="-1"></a>    D --&gt; E[ELMo y representaciones contextuales]:::doc</span>
-<span id="cb14-342"><a href="#cb14-342" aria-hidden="true" tabindex="-1"></a>    E --&gt; F[Transformer y BERT]:::proc</span>
-<span id="cb14-343"><a href="#cb14-343" aria-hidden="true" tabindex="-1"></a>    F --&gt; G[SBERT y embeddings de frase]:::out</span>
-<span id="cb14-344"><a href="#cb14-344" aria-hidden="true" tabindex="-1"></a>    G --&gt; H[E5 y recuperación densa]:::out</span>
-<span id="cb14-345"><a href="#cb14-345" aria-hidden="true" tabindex="-1"></a>    H --&gt; I[Vector DB y RAG]:::out</span>
+<span id="cb14-318"><a href="#cb14-318" aria-hidden="true" tabindex="-1"></a>Es importante separar tres ideas que suelen mezclarse:</span>
+<span id="cb14-319"><a href="#cb14-319" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-320"><a href="#cb14-320" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Idea <span class="pp">|</span> Qué representa <span class="pp">|</span> Ejemplo <span class="pp">|</span></span>
+<span id="cb14-321"><a href="#cb14-321" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|---|</span></span>
+<span id="cb14-322"><a href="#cb14-322" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Embedding de token** <span class="pp">|</span> Vector inicial asociado a un ID del vocabulario <span class="pp">|</span> La fila correspondiente a <span class="in">`gato`</span> en una tabla <span class="in">`nn.Embedding`</span> <span class="pp">|</span></span>
+<span id="cb14-323"><a href="#cb14-323" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Estado oculto contextual** <span class="pp">|</span> Vector transformado por las capas del modelo y dependiente del contexto <span class="pp">|</span> La representación de <span class="in">`banco`</span> en una frase concreta <span class="pp">|</span></span>
+<span id="cb14-324"><a href="#cb14-324" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> **Embedding de frase** <span class="pp">|</span> Vector fijo que resume una frase para compararla con otra <span class="pp">|</span> La salida de SBERT o E5 <span class="pp">|</span></span>
+<span id="cb14-325"><a href="#cb14-325" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-326"><a href="#cb14-326" aria-hidden="true" tabindex="-1"></a>El embedding de token aparece al principio del recorrido del Transformer. El estado oculto aparece después de procesar el contexto. El embedding de frase se obtiene aplicando una estrategia de pooling y, normalmente, un entrenamiento específico para que la similitud geométrica sea útil.</span>
+<span id="cb14-327"><a href="#cb14-327" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-328"><a href="#cb14-328" aria-hidden="true" tabindex="-1"></a><span class="fu">## Quinta etapa: de palabras a frases y documentos {#sec-embeddings-frase}</span></span>
+<span id="cb14-329"><a href="#cb14-329" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-330"><a href="#cb14-330" aria-hidden="true" tabindex="-1"></a><span class="fu">### El problema de reutilizar BERT directamente</span></span>
+<span id="cb14-331"><a href="#cb14-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-332"><a href="#cb14-332" aria-hidden="true" tabindex="-1"></a>BERT produce estados contextuales por token, pero no fue diseñado automáticamente para que dos frases completas pudieran compararse mediante una sola distancia coseno. Una solución ingenua sería pasar cada frase por BERT y hacer *pooling*, pero la geometría resultante no siempre queda bien calibrada para búsqueda semántica.</span>
+<span id="cb14-333"><a href="#cb14-333" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-334"><a href="#cb14-334" aria-hidden="true" tabindex="-1"></a><span class="fu">### Sentence-BERT</span></span>
+<span id="cb14-335"><a href="#cb14-335" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-336"><a href="#cb14-336" aria-hidden="true" tabindex="-1"></a>Sentence-BERT introdujo una arquitectura siamesa con pesos compartidos y objetivos de similitud para obtener embeddings de frases comparables de manera eficiente <span class="co">[</span><span class="ot">@reimers2019sbert</span><span class="co">]</span>. Durante la inferencia:</span>
+<span id="cb14-337"><a href="#cb14-337" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-338"><a href="#cb14-338" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>Se codifica cada documento una sola vez</span>
+<span id="cb14-339"><a href="#cb14-339" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Se guarda su vector</span>
+<span id="cb14-340"><a href="#cb14-340" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>Se codifica la consulta</span>
+<span id="cb14-341"><a href="#cb14-341" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>Se buscan los vectores más cercanos</span>
+<span id="cb14-342"><a href="#cb14-342" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-343"><a href="#cb14-343" aria-hidden="true" tabindex="-1"></a>Esta separación entre codificación e indexación hace que la búsqueda semántica sea práctica sobre colecciones grandes.</span>
+<span id="cb14-344"><a href="#cb14-344" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-345"><a href="#cb14-345" aria-hidden="true" tabindex="-1"></a><span class="fu">### E5 y el aprendizaje contrastivo</span></span>
 <span id="cb14-346"><a href="#cb14-346" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-347"><a href="#cb14-347" aria-hidden="true" tabindex="-1"></a>    classDef input fill:<span class="co">#4B8BBE,stroke:#1e3a5f,color:#fff,stroke-width:1.5px</span></span>
-<span id="cb14-348"><a href="#cb14-348" aria-hidden="true" tabindex="-1"></a>    classDef proc  fill:<span class="co">#306998,stroke:#0d1f33,color:#fff,stroke-width:1.5px</span></span>
-<span id="cb14-349"><a href="#cb14-349" aria-hidden="true" tabindex="-1"></a>    classDef doc   fill:<span class="co">#FFD43B,stroke:#b8860b,color:#000,stroke-width:1.5px</span></span>
-<span id="cb14-350"><a href="#cb14-350" aria-hidden="true" tabindex="-1"></a>    classDef out   fill:<span class="co">#2e7d32,stroke:#0d3010,color:#fff,stroke-width:2px</span></span>
-<span id="cb14-351"><a href="#cb14-351" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb14-352"><a href="#cb14-352" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb14-353"><a href="#cb14-353" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-354"><a href="#cb14-354" aria-hidden="true" tabindex="-1"></a>@fig-linea-historica no representa una sustitución total de una técnica por la siguiente. Las representaciones dispersas siguen siendo útiles para interpretabilidad y recuperación léxica; los embeddings densos pueden combinarse con índices híbridos; y los LLM modernos continúan utilizando tablas de embeddings de tokens internamente.</span>
-<span id="cb14-355"><a href="#cb14-355" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-356"><a href="#cb14-356" aria-hidden="true" tabindex="-1"></a><span class="fu">## Qué ocurre dentro de un LLM actual {#sec-embeddings-llm-actual}</span></span>
-<span id="cb14-357"><a href="#cb14-357" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-358"><a href="#cb14-358" aria-hidden="true" tabindex="-1"></a>El recorrido de un LLM decoder-only puede resumirse así:</span>
-<span id="cb14-359"><a href="#cb14-359" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-360"><a href="#cb14-360" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
-<span id="cb14-361"><a href="#cb14-361" aria-hidden="true" tabindex="-1"></a><span class="in">texto -&gt; tokens -&gt; IDs -&gt; embeddings de token</span></span>
-<span id="cb14-362"><a href="#cb14-362" aria-hidden="true" tabindex="-1"></a><span class="in">      -&gt; capas Transformer -&gt; estados ocultos</span></span>
-<span id="cb14-363"><a href="#cb14-363" aria-hidden="true" tabindex="-1"></a><span class="in">      -&gt; LM head -&gt; logits -&gt; siguiente token</span></span>
-<span id="cb14-364"><a href="#cb14-364" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-347"><a href="#cb14-347" aria-hidden="true" tabindex="-1"></a>Los modelos E5 utilizan preentrenamiento contrastivo débilmente supervisado para alinear consultas y pasajes en un espacio compartido <span class="co">[</span><span class="ot">@wang2022e5</span><span class="co">]</span>. La idea general del aprendizaje contrastivo es acercar pares relevantes y separar pares no relevantes.</span>
+<span id="cb14-348"><a href="#cb14-348" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-349"><a href="#cb14-349" aria-hidden="true" tabindex="-1"></a>Para una consulta $q$, un pasaje positivo $p^+$ y pasajes negativos $p^-$, el objetivo busca que:</span>
+<span id="cb14-350"><a href="#cb14-350" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-351"><a href="#cb14-351" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-352"><a href="#cb14-352" aria-hidden="true" tabindex="-1"></a>\operatorname{sim}(q,p^+) &gt; \operatorname{sim}(q,p^-).</span>
+<span id="cb14-353"><a href="#cb14-353" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb14-354"><a href="#cb14-354" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-355"><a href="#cb14-355" aria-hidden="true" tabindex="-1"></a>En la práctica, la calidad no depende únicamente de la arquitectura. También importan:</span>
+<span id="cb14-356"><a href="#cb14-356" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-357"><a href="#cb14-357" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El corpus de preentrenamiento</span>
+<span id="cb14-358"><a href="#cb14-358" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El idioma y el dominio</span>
+<span id="cb14-359"><a href="#cb14-359" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>El tipo de pares positivos y negativos</span>
+<span id="cb14-360"><a href="#cb14-360" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La función de similitud</span>
+<span id="cb14-361"><a href="#cb14-361" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La normalización y la estrategia de pooling</span>
+<span id="cb14-362"><a href="#cb14-362" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>La evaluación sobre consultas reales</span>
+<span id="cb14-363"><a href="#cb14-363" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-364"><a href="#cb14-364" aria-hidden="true" tabindex="-1"></a><span class="fu">## Sexta etapa: del espacio semántico a la recuperación {#sec-espacio-recuperacion}</span></span>
 <span id="cb14-365"><a href="#cb14-365" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-366"><a href="#cb14-366" aria-hidden="true" tabindex="-1"></a>Los embeddings de token son una pieza interna del modelo generativo, pero no son idénticos a los embeddings de frases que se usan para búsqueda semántica. Un modelo generativo puede producir buenos textos y no ser el mejor modelo para recuperar documentos. Del mismo modo, un modelo de embeddings puede ser excelente para similitud y no estar diseñado para generar respuestas.</span>
+<span id="cb14-366"><a href="#cb14-366" aria-hidden="true" tabindex="-1"></a>Cuando cada documento y cada consulta se representan con un vector, el problema de recuperar información puede expresarse como una búsqueda de vecinos:</span>
 <span id="cb14-367"><a href="#cb14-367" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-368"><a href="#cb14-368" aria-hidden="true" tabindex="-1"></a>La página <span class="co">[</span><span class="ot">Del estado oculto a la salida</span><span class="co">](../bloque3/03c-previo-cabezas.qmd)</span> (Bloque 3) amplía la relación entre backbone, estados ocultos y cabezas de salida. La página <span class="co">[</span><span class="ot">01b - LLM e inferencia</span><span class="co">](01b-llms.qmd)</span> explica la tokenización y la predicción del siguiente token.</span>
-<span id="cb14-369"><a href="#cb14-369" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-370"><a href="#cb14-370" aria-hidden="true" tabindex="-1"></a><span class="fu">## Demostración: coincidencia literal frente a similitud semántica {#sec-demo-tfidf}</span></span>
-<span id="cb14-371"><a href="#cb14-371" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-372"><a href="#cb14-372" aria-hidden="true" tabindex="-1"></a>**Antes de ejecutar, predice:** ¿qué similitud esperas entre la frase del gato y la del felino con TF-IDF: alta, media o casi cero? La siguiente demostración utiliza únicamente TF-IDF para hacer visible el problema de la coincidencia léxica. La frase sobre el felino y la frase sobre el gato hablan de una situación similar, pero no comparten exactamente todas sus palabras.</span>
-<span id="cb14-373"><a href="#cb14-373" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-376"><a href="#cb14-376" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb14-377"><a href="#cb14-377" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb14-378"><a href="#cb14-378" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
-<span id="cb14-379"><a href="#cb14-379" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-380"><a href="#cb14-380" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.feature_extraction.text <span class="im">import</span> TfidfVectorizer</span>
-<span id="cb14-381"><a href="#cb14-381" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics.pairwise <span class="im">import</span> cosine_similarity</span>
-<span id="cb14-382"><a href="#cb14-382" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb14-383"><a href="#cb14-383" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb14-384"><a href="#cb14-384" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-385"><a href="#cb14-385" aria-hidden="true" tabindex="-1"></a>frases <span class="op">=</span> [</span>
-<span id="cb14-386"><a href="#cb14-386" aria-hidden="true" tabindex="-1"></a>    <span class="st">"El gato duerme sobre la alfombra."</span>,</span>
-<span id="cb14-387"><a href="#cb14-387" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Un felino descansa en la moqueta."</span>,</span>
-<span id="cb14-388"><a href="#cb14-388" aria-hidden="true" tabindex="-1"></a>    <span class="st">"La bolsa europea cerró al alza."</span>,</span>
-<span id="cb14-389"><a href="#cb14-389" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb14-390"><a href="#cb14-390" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-391"><a href="#cb14-391" aria-hidden="true" tabindex="-1"></a>vectorizer <span class="op">=</span> TfidfVectorizer(lowercase<span class="op">=</span><span class="va">True</span>, strip_accents<span class="op">=</span><span class="st">"unicode"</span>)</span>
-<span id="cb14-392"><a href="#cb14-392" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> vectorizer.fit_transform(frases)</span>
-<span id="cb14-393"><a href="#cb14-393" aria-hidden="true" tabindex="-1"></a>similitud_tfidf <span class="op">=</span> cosine_similarity(X)</span>
-<span id="cb14-394"><a href="#cb14-394" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-395"><a href="#cb14-395" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Vocabulario aprendido por TF-IDF:"</span>)</span>
-<span id="cb14-396"><a href="#cb14-396" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">sorted</span>(vectorizer.vocabulary_))</span>
-<span id="cb14-397"><a href="#cb14-397" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">Matriz de similitud TF-IDF:"</span>)</span>
-<span id="cb14-398"><a href="#cb14-398" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.<span class="bu">round</span>(similitud_tfidf, <span class="dv">3</span>))</span>
-<span id="cb14-399"><a href="#cb14-399" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-400"><a href="#cb14-400" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">5</span>, <span class="dv">4</span>))</span>
-<span id="cb14-401"><a href="#cb14-401" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(similitud_tfidf, cmap<span class="op">=</span><span class="st">"Blues"</span>, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb14-402"><a href="#cb14-402" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"TF-IDF: similitud basada en palabras compartidas"</span>)</span>
-<span id="cb14-403"><a href="#cb14-403" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(frases)))</span>
-<span id="cb14-404"><a href="#cb14-404" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(frases)))</span>
-<span id="cb14-405"><a href="#cb14-405" aria-hidden="true" tabindex="-1"></a>ax.set_xticklabels([<span class="st">"gato"</span>, <span class="st">"felino"</span>, <span class="st">"bolsa"</span>], rotation<span class="op">=</span><span class="dv">30</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
-<span id="cb14-406"><a href="#cb14-406" aria-hidden="true" tabindex="-1"></a>ax.set_yticklabels([<span class="st">"gato"</span>, <span class="st">"felino"</span>, <span class="st">"bolsa"</span>])</span>
-<span id="cb14-407"><a href="#cb14-407" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(frases)):</span>
-<span id="cb14-408"><a href="#cb14-408" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(frases)):</span>
-<span id="cb14-409"><a href="#cb14-409" aria-hidden="true" tabindex="-1"></a>        ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>similitud_tfidf[i, j]<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>)</span>
-<span id="cb14-410"><a href="#cb14-410" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax)</span>
-<span id="cb14-411"><a href="#cb14-411" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb14-412"><a href="#cb14-412" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
-<span id="cb14-413"><a href="#cb14-413" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span>
+<span id="cb14-368"><a href="#cb14-368" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
+<span id="cb14-369"><a href="#cb14-369" aria-hidden="true" tabindex="-1"></a><span class="in">consulta -&gt; embedding de consulta</span></span>
+<span id="cb14-370"><a href="#cb14-370" aria-hidden="true" tabindex="-1"></a><span class="in">documentos -&gt; embeddings de documentos</span></span>
+<span id="cb14-371"><a href="#cb14-371" aria-hidden="true" tabindex="-1"></a><span class="in">                 |</span></span>
+<span id="cb14-372"><a href="#cb14-372" aria-hidden="true" tabindex="-1"></a><span class="in">                 v</span></span>
+<span id="cb14-373"><a href="#cb14-373" aria-hidden="true" tabindex="-1"></a><span class="in">       distancia o similitud</span></span>
+<span id="cb14-374"><a href="#cb14-374" aria-hidden="true" tabindex="-1"></a><span class="in">                 |</span></span>
+<span id="cb14-375"><a href="#cb14-375" aria-hidden="true" tabindex="-1"></a><span class="in">                 v</span></span>
+<span id="cb14-376"><a href="#cb14-376" aria-hidden="true" tabindex="-1"></a><span class="in">       top-k documentos relevantes</span></span>
+<span id="cb14-377"><a href="#cb14-377" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-378"><a href="#cb14-378" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-379"><a href="#cb14-379" aria-hidden="true" tabindex="-1"></a>Para pocos documentos se puede comparar la consulta con todos los vectores. Para colecciones grandes aparecen índices de vecinos más próximos aproximados, como HNSW o IVF. Este paso se desarrolla en <span class="co">[</span><span class="ot">01d - Bases de Datos Vectoriales</span><span class="co">](01d-vectordb.qmd)</span>.</span>
+<span id="cb14-380"><a href="#cb14-380" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-381"><a href="#cb14-381" aria-hidden="true" tabindex="-1"></a>La recuperación densa también se convirtió en un componente de los sistemas RAG. DPR mostró cómo utilizar representaciones densas para recuperar pasajes relevantes <span class="co">[</span><span class="ot">@karpukhin2020dpr</span><span class="co">]</span>, y RAG combinó un recuperador con un generador para responder preguntas apoyándose en documentos externos <span class="co">[</span><span class="ot">@lewis2020rag</span><span class="co">]</span>.</span>
+<span id="cb14-382"><a href="#cb14-382" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-383"><a href="#cb14-383" aria-hidden="true" tabindex="-1"></a>::: {#fig-linea-historica}</span>
+<span id="cb14-386"><a href="#cb14-386" aria-hidden="true" tabindex="-1"></a><span class="in">```{mermaid}</span></span>
+<span id="cb14-387"><a href="#cb14-387" aria-hidden="true" tabindex="-1"></a>flowchart TD</span>
+<span id="cb14-388"><a href="#cb14-388" aria-hidden="true" tabindex="-1"></a>    A[One-hot y simbolos]:::input --&gt; B[BoW y TF-IDF]:::proc</span>
+<span id="cb14-389"><a href="#cb14-389" aria-hidden="true" tabindex="-1"></a>    B --&gt; C[Coocurrencias y semántica distribucional]:::proc</span>
+<span id="cb14-390"><a href="#cb14-390" aria-hidden="true" tabindex="-1"></a>    C --&gt; D[Word2vec y GloVe]:::doc</span>
+<span id="cb14-391"><a href="#cb14-391" aria-hidden="true" tabindex="-1"></a>    D --&gt; E[ELMo y representaciones contextuales]:::doc</span>
+<span id="cb14-392"><a href="#cb14-392" aria-hidden="true" tabindex="-1"></a>    E --&gt; F[Transformer y BERT]:::proc</span>
+<span id="cb14-393"><a href="#cb14-393" aria-hidden="true" tabindex="-1"></a>    F --&gt; G[SBERT y embeddings de frase]:::out</span>
+<span id="cb14-394"><a href="#cb14-394" aria-hidden="true" tabindex="-1"></a>    G --&gt; H[E5 y recuperación densa]:::out</span>
+<span id="cb14-395"><a href="#cb14-395" aria-hidden="true" tabindex="-1"></a>    H --&gt; I[Vector DB y RAG]:::out</span>
+<span id="cb14-396"><a href="#cb14-396" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-397"><a href="#cb14-397" aria-hidden="true" tabindex="-1"></a>    classDef input fill:<span class="co">#4B8BBE,stroke:#1e3a5f,color:#fff,stroke-width:1.5px</span></span>
+<span id="cb14-398"><a href="#cb14-398" aria-hidden="true" tabindex="-1"></a>    classDef proc  fill:<span class="co">#306998,stroke:#0d1f33,color:#fff,stroke-width:1.5px</span></span>
+<span id="cb14-399"><a href="#cb14-399" aria-hidden="true" tabindex="-1"></a>    classDef doc   fill:<span class="co">#FFD43B,stroke:#b8860b,color:#000,stroke-width:1.5px</span></span>
+<span id="cb14-400"><a href="#cb14-400" aria-hidden="true" tabindex="-1"></a>    classDef out   fill:<span class="co">#2e7d32,stroke:#0d3010,color:#fff,stroke-width:2px</span></span>
+<span id="cb14-401"><a href="#cb14-401" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-402"><a href="#cb14-402" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb14-403"><a href="#cb14-403" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-404"><a href="#cb14-404" aria-hidden="true" tabindex="-1"></a>@fig-linea-historica no representa una sustitución total de una técnica por la siguiente. Las representaciones dispersas siguen siendo útiles para interpretabilidad y recuperación léxica; los embeddings densos pueden combinarse con índices híbridos; y los LLM modernos continúan utilizando tablas de embeddings de tokens internamente.</span>
+<span id="cb14-405"><a href="#cb14-405" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-406"><a href="#cb14-406" aria-hidden="true" tabindex="-1"></a><span class="fu">## Qué ocurre dentro de un LLM actual {#sec-embeddings-llm-actual}</span></span>
+<span id="cb14-407"><a href="#cb14-407" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-408"><a href="#cb14-408" aria-hidden="true" tabindex="-1"></a>El recorrido de un LLM decoder-only puede resumirse así:</span>
+<span id="cb14-409"><a href="#cb14-409" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-410"><a href="#cb14-410" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
+<span id="cb14-411"><a href="#cb14-411" aria-hidden="true" tabindex="-1"></a><span class="in">texto -&gt; tokens -&gt; IDs -&gt; embeddings de token</span></span>
+<span id="cb14-412"><a href="#cb14-412" aria-hidden="true" tabindex="-1"></a><span class="in">      -&gt; capas Transformer -&gt; estados ocultos</span></span>
+<span id="cb14-413"><a href="#cb14-413" aria-hidden="true" tabindex="-1"></a><span class="in">      -&gt; LM head -&gt; logits -&gt; siguiente token</span></span>
 <span id="cb14-414"><a href="#cb14-414" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
 <span id="cb14-415"><a href="#cb14-415" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-416"><a href="#cb14-416" aria-hidden="true" tabindex="-1"></a>En una segunda ejecución, puedes sustituir TF-IDF por un encoder de frases. Para texto en español conviene utilizar un modelo multilingüe y respetar el formato de consulta que indique su documentación:</span>
+<span id="cb14-416"><a href="#cb14-416" aria-hidden="true" tabindex="-1"></a>Los embeddings de token son una pieza interna del modelo generativo, pero no son idénticos a los embeddings de frases que se usan para búsqueda semántica. Un modelo generativo puede producir buenos textos y no ser el mejor modelo para recuperar documentos. Del mismo modo, un modelo de embeddings puede ser excelente para similitud y no estar diseñado para generar respuestas.</span>
 <span id="cb14-417"><a href="#cb14-417" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-420"><a href="#cb14-420" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
-<span id="cb14-421"><a href="#cb14-421" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb14-422"><a href="#cb14-422" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb14-418"><a href="#cb14-418" aria-hidden="true" tabindex="-1"></a>La página <span class="co">[</span><span class="ot">Del estado oculto a la salida</span><span class="co">](../bloque3/03c-previo-cabezas.qmd)</span> (Bloque 3) amplía la relación entre backbone, estados ocultos y cabezas de salida. La página <span class="co">[</span><span class="ot">01b - LLM e inferencia</span><span class="co">](01b-llms.qmd)</span> explica la tokenización y la predicción del siguiente token.</span>
+<span id="cb14-419"><a href="#cb14-419" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-420"><a href="#cb14-420" aria-hidden="true" tabindex="-1"></a><span class="fu">## Demostración: coincidencia literal frente a similitud semántica {#sec-demo-tfidf}</span></span>
+<span id="cb14-421"><a href="#cb14-421" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-422"><a href="#cb14-422" aria-hidden="true" tabindex="-1"></a>**Antes de ejecutar, predice:** ¿qué similitud esperas entre la frase del gato y la del felino con TF-IDF: alta, media o casi cero? La siguiente demostración utiliza únicamente TF-IDF para hacer visible el problema de la coincidencia léxica. La frase sobre el felino y la frase sobre el gato hablan de una situación similar, pero no comparten exactamente todas sus palabras.</span>
 <span id="cb14-423"><a href="#cb14-423" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-424"><a href="#cb14-424" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install <span class="op">-</span>q sentence<span class="op">-</span>transformers</span>
-<span id="cb14-425"><a href="#cb14-425" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-426"><a href="#cb14-426" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sentence_transformers <span class="im">import</span> SentenceTransformer</span>
-<span id="cb14-427"><a href="#cb14-427" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics.pairwise <span class="im">import</span> cosine_similarity</span>
-<span id="cb14-428"><a href="#cb14-428" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb14-426"><a href="#cb14-426" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb14-427"><a href="#cb14-427" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb14-428"><a href="#cb14-428" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: true</span></span>
 <span id="cb14-429"><a href="#cb14-429" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-430"><a href="#cb14-430" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> SentenceTransformer(<span class="st">"intfloat/multilingual-e5-small"</span>)</span>
-<span id="cb14-431"><a href="#cb14-431" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-432"><a href="#cb14-432" aria-hidden="true" tabindex="-1"></a>consultas <span class="op">=</span> [</span>
-<span id="cb14-433"><a href="#cb14-433" aria-hidden="true" tabindex="-1"></a>    <span class="st">"query: El gato duerme sobre la alfombra."</span>,</span>
-<span id="cb14-434"><a href="#cb14-434" aria-hidden="true" tabindex="-1"></a>    <span class="st">"query: Un felino descansa en la moqueta."</span>,</span>
-<span id="cb14-435"><a href="#cb14-435" aria-hidden="true" tabindex="-1"></a>    <span class="st">"query: La bolsa europea cerró al alza."</span>,</span>
-<span id="cb14-436"><a href="#cb14-436" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb14-437"><a href="#cb14-437" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-438"><a href="#cb14-438" aria-hidden="true" tabindex="-1"></a>embeddings <span class="op">=</span> model.encode(consultas, normalize_embeddings<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb14-439"><a href="#cb14-439" aria-hidden="true" tabindex="-1"></a>similitud_embeddings <span class="op">=</span> cosine_similarity(embeddings)</span>
-<span id="cb14-440"><a href="#cb14-440" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.<span class="bu">round</span>(similitud_embeddings, <span class="dv">3</span>))</span>
-<span id="cb14-441"><a href="#cb14-441" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb14-442"><a href="#cb14-442" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-443"><a href="#cb14-443" aria-hidden="true" tabindex="-1"></a>La comparación no significa que los embeddings siempre sean mejores. TF-IDF puede ser preferible cuando las coincidencias exactas son importantes, cuando se necesita explicar por qué se recuperó un documento o cuando el corpus tiene vocabulario muy específico. En producción es frecuente combinar recuperación léxica y densa.</span>
+<span id="cb14-430"><a href="#cb14-430" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.feature_extraction.text <span class="im">import</span> TfidfVectorizer</span>
+<span id="cb14-431"><a href="#cb14-431" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics.pairwise <span class="im">import</span> cosine_similarity</span>
+<span id="cb14-432"><a href="#cb14-432" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb14-433"><a href="#cb14-433" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb14-434"><a href="#cb14-434" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-435"><a href="#cb14-435" aria-hidden="true" tabindex="-1"></a>frases <span class="op">=</span> [</span>
+<span id="cb14-436"><a href="#cb14-436" aria-hidden="true" tabindex="-1"></a>    <span class="st">"El gato duerme sobre la alfombra."</span>,</span>
+<span id="cb14-437"><a href="#cb14-437" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Un felino descansa en la moqueta."</span>,</span>
+<span id="cb14-438"><a href="#cb14-438" aria-hidden="true" tabindex="-1"></a>    <span class="st">"La bolsa europea cerró al alza."</span>,</span>
+<span id="cb14-439"><a href="#cb14-439" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb14-440"><a href="#cb14-440" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-441"><a href="#cb14-441" aria-hidden="true" tabindex="-1"></a>vectorizer <span class="op">=</span> TfidfVectorizer(lowercase<span class="op">=</span><span class="va">True</span>, strip_accents<span class="op">=</span><span class="st">"unicode"</span>)</span>
+<span id="cb14-442"><a href="#cb14-442" aria-hidden="true" tabindex="-1"></a>X <span class="op">=</span> vectorizer.fit_transform(frases)</span>
+<span id="cb14-443"><a href="#cb14-443" aria-hidden="true" tabindex="-1"></a>similitud_tfidf <span class="op">=</span> cosine_similarity(X)</span>
 <span id="cb14-444"><a href="#cb14-444" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-445"><a href="#cb14-445" aria-hidden="true" tabindex="-1"></a><span class="fu">## La idea que conviene conservar {#sec-idea-conservar}</span></span>
-<span id="cb14-446"><a href="#cb14-446" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-447"><a href="#cb14-447" aria-hidden="true" tabindex="-1"></a>La evolución completa puede resumirse en cuatro preguntas:</span>
-<span id="cb14-448"><a href="#cb14-448" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-449"><a href="#cb14-449" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pregunta <span class="pp">|</span> Respuesta histórica <span class="pp">|</span></span>
-<span id="cb14-450"><a href="#cb14-450" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
-<span id="cb14-451"><a href="#cb14-451" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo identifico símbolos? <span class="pp">|</span> One-hot y vocabularios <span class="pp">|</span></span>
-<span id="cb14-452"><a href="#cb14-452" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo cuento qué aparece en un documento? <span class="pp">|</span> Bag of Words y TF-IDF <span class="pp">|</span></span>
-<span id="cb14-453"><a href="#cb14-453" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo aprendo relaciones entre palabras? <span class="pp">|</span> Coocurrencias y embeddings estáticos <span class="pp">|</span></span>
-<span id="cb14-454"><a href="#cb14-454" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo incorporo contexto y comparo frases? <span class="pp">|</span> Transformers, SBERT y aprendizaje contrastivo <span class="pp">|</span></span>
-<span id="cb14-455"><a href="#cb14-455" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-456"><a href="#cb14-456" aria-hidden="true" tabindex="-1"></a>En el resto del módulo, esta intuición se materializa en componentes concretos:</span>
-<span id="cb14-457"><a href="#cb14-457" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-458"><a href="#cb14-458" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
-<span id="cb14-459"><a href="#cb14-459" aria-hidden="true" tabindex="-1"></a><span class="in">representación -&gt; embedding de frase o documento</span></span>
-<span id="cb14-460"><a href="#cb14-460" aria-hidden="true" tabindex="-1"></a><span class="in">indexación     -&gt; Chroma, FAISS, HNSW o IVF</span></span>
-<span id="cb14-461"><a href="#cb14-461" aria-hidden="true" tabindex="-1"></a><span class="in">recuperación   -&gt; top-k y re-ranking</span></span>
-<span id="cb14-462"><a href="#cb14-462" aria-hidden="true" tabindex="-1"></a><span class="in">generación     -&gt; LLM condicionado por el contexto recuperado</span></span>
-<span id="cb14-463"><a href="#cb14-463" aria-hidden="true" tabindex="-1"></a><span class="in">orquestación   -&gt; cadenas, herramientas, MCP y agentes</span></span>
-<span id="cb14-464"><a href="#cb14-464" aria-hidden="true" tabindex="-1"></a><span class="in">evaluación     -&gt; recall, precision, faithfulness y RAGAS</span></span>
-<span id="cb14-465"><a href="#cb14-465" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
-<span id="cb14-466"><a href="#cb14-466" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-467"><a href="#cb14-467" aria-hidden="true" tabindex="-1"></a>La representación vectorial no es un detalle de implementación. Es la decisión que determina qué significa que dos objetos sean parecidos y, por tanto, qué información llegará a las etapas posteriores del sistema.</span>
-<span id="cb14-468"><a href="#cb14-468" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-469"><a href="#cb14-469" aria-hidden="true" tabindex="-1"></a><span class="fu">## Comprueba lo aprendido {#sec-comprueba-panorama}</span></span>
-<span id="cb14-470"><a href="#cb14-470" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-471"><a href="#cb14-471" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="1. Una consulta dice «coche barato» y el documento «automóvil económico». ¿Por qué TF-IDF los considera casi inconexos y qué aporta word2vec?"}</span>
-<span id="cb14-472"><a href="#cb14-472" aria-hidden="true" tabindex="-1"></a>TF-IDF compara palabras exactas: <span class="in">`coche`</span> y <span class="in">`automóvil`</span> son columnas distintas, y <span class="in">`barato`</span> y <span class="in">`económico`</span> también, así que no comparten ningún término. word2vec aprende vectores a partir de los contextos en que aparece cada palabra; como <span class="in">`coche`</span> y <span class="in">`automóvil`</span> aparecen entre palabras parecidas, acaban cerca en el espacio.</span>
-<span id="cb14-473"><a href="#cb14-473" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb14-474"><a href="#cb14-474" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-475"><a href="#cb14-475" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="2. Quieres comparar dos frases completas para un buscador. ¿Usarías el embedding de token, un estado oculto de BERT o un embedding de frase de SBERT/E5? ¿Por qué?"}</span>
-<span id="cb14-476"><a href="#cb14-476" aria-hidden="true" tabindex="-1"></a>Un embedding de frase. Está entrenado específicamente para que la distancia entre frases tenga sentido y devuelve un único vector por frase. Los embeddings de token no incorporan contexto, y los estados ocultos de BERT son un vector por token y no están calibrados para comparar frases con coseno.</span>
-<span id="cb14-477"><a href="#cb14-477" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb14-478"><a href="#cb14-478" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-479"><a href="#cb14-479" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="3. Si los embeddings son «mejores» que TF-IDF, ¿por qué siguen usándose los métodos léxicos?"}</span>
-<span id="cb14-480"><a href="#cb14-480" aria-hidden="true" tabindex="-1"></a>Porque no son mejores en todo. La coincidencia exacta funciona muy bien con nombres propios, siglas y códigos de error, es explicable (sabes qué palabra provocó el acierto) y no necesita modelo. En producción se suelen combinar ambos enfoques; lo verás en <span class="co">[</span><span class="ot">De documentos a recuperación</span><span class="co">](01e-recuperacion.qmd)</span>.</span>
-<span id="cb14-481"><a href="#cb14-481" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb14-482"><a href="#cb14-482" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-483"><a href="#cb14-483" aria-hidden="true" tabindex="-1"></a><span class="fu">## Ruta hacia el Bloque 1 {#sec-ruta-panorama}</span></span>
-<span id="cb14-484"><a href="#cb14-484" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-485"><a href="#cb14-485" aria-hidden="true" tabindex="-1"></a>Continúa con:</span>
-<span id="cb14-486"><a href="#cb14-486" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-487"><a href="#cb14-487" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span><span class="co">[</span><span class="ot">01-fundamentos.qmd</span><span class="co">](01-fundamentos.qmd)</span>, para ver el mapa completo del bloque</span>
-<span id="cb14-488"><a href="#cb14-488" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span><span class="co">[</span><span class="ot">01a-transformer.qmd</span><span class="co">](01a-transformer.qmd)</span>, para entender la arquitectura que produce estados contextuales</span>
-<span id="cb14-489"><a href="#cb14-489" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span><span class="co">[</span><span class="ot">01b-llms.qmd</span><span class="co">](01b-llms.qmd)</span>, para estudiar tokenización, preentrenamiento e inferencia</span>
-<span id="cb14-490"><a href="#cb14-490" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span><span class="co">[</span><span class="ot">01c-embeddings.qmd</span><span class="co">](01c-embeddings.qmd)</span>, para profundizar en SBERT, E5 y la geometría semántica</span>
-<span id="cb14-491"><a href="#cb14-491" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span><span class="co">[</span><span class="ot">01d-vectordb.qmd</span><span class="co">](01d-vectordb.qmd)</span>, para convertir el espacio semántico en un sistema de búsqueda</span>
-<span id="cb14-492"><a href="#cb14-492" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span><span class="co">[</span><span class="ot">01e-recuperacion.qmd</span><span class="co">](01e-recuperacion.qmd)</span>, para trocear documentos, combinar búsqueda léxica y semántica y medir si funciona</span>
-<span id="cb14-493"><a href="#cb14-493" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-494"><a href="#cb14-494" aria-hidden="true" tabindex="-1"></a>---</span>
-<span id="cb14-495"><a href="#cb14-495" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-496"><a href="#cb14-496" aria-hidden="true" tabindex="-1"></a><span class="fu">## Referencias históricas {#sec-referencias-panorama}</span></span>
-<span id="cb14-497"><a href="#cb14-497" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-498"><a href="#cb14-498" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@shannon1948mathematical</span>
-<span id="cb14-499"><a href="#cb14-499" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@harris1954distributional</span>
-<span id="cb14-500"><a href="#cb14-500" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@firth1957synopsis</span>
-<span id="cb14-501"><a href="#cb14-501" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@sparckjones1972statistical</span>
-<span id="cb14-502"><a href="#cb14-502" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@salton1988termweighting</span>
-<span id="cb14-503"><a href="#cb14-503" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@hochreiter1997lstm</span>
-<span id="cb14-504"><a href="#cb14-504" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@bengio2003neural</span>
-<span id="cb14-505"><a href="#cb14-505" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@mikolov2013word2vec</span>
-<span id="cb14-506"><a href="#cb14-506" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@pennington2014glove</span>
-<span id="cb14-507"><a href="#cb14-507" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@sutskever2014seq2seq</span>
-<span id="cb14-508"><a href="#cb14-508" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@bahdanau2014attention</span>
-<span id="cb14-509"><a href="#cb14-509" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@vaswani2017attention</span>
-<span id="cb14-510"><a href="#cb14-510" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@peters2018deep</span>
-<span id="cb14-511"><a href="#cb14-511" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@radford2018gpt</span>
-<span id="cb14-512"><a href="#cb14-512" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@devlin2019bert</span>
-<span id="cb14-513"><a href="#cb14-513" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@radford2019gpt2</span>
-<span id="cb14-514"><a href="#cb14-514" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@reimers2019sbert</span>
-<span id="cb14-515"><a href="#cb14-515" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@brown2020gpt3</span>
-<span id="cb14-516"><a href="#cb14-516" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@karpukhin2020dpr</span>
-<span id="cb14-517"><a href="#cb14-517" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@lewis2020rag</span>
-<span id="cb14-518"><a href="#cb14-518" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@ouyang2022training</span>
-<span id="cb14-519"><a href="#cb14-519" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@openai2022chatgpt</span>
-<span id="cb14-520"><a href="#cb14-520" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@wang2022e5</span>
-<span id="cb14-521"><a href="#cb14-521" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@yao2023react</span>
-<span id="cb14-522"><a href="#cb14-522" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@mcp</span>
-<span id="cb14-523"><a href="#cb14-523" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-524"><a href="#cb14-524" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
-<span id="cb14-525"><a href="#cb14-525" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-526"><a href="#cb14-526" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb14-445"><a href="#cb14-445" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Vocabulario aprendido por TF-IDF:"</span>)</span>
+<span id="cb14-446"><a href="#cb14-446" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">sorted</span>(vectorizer.vocabulary_))</span>
+<span id="cb14-447"><a href="#cb14-447" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"</span><span class="ch">\n</span><span class="st">Matriz de similitud TF-IDF:"</span>)</span>
+<span id="cb14-448"><a href="#cb14-448" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.<span class="bu">round</span>(similitud_tfidf, <span class="dv">3</span>))</span>
+<span id="cb14-449"><a href="#cb14-449" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-450"><a href="#cb14-450" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">5</span>, <span class="dv">4</span>))</span>
+<span id="cb14-451"><a href="#cb14-451" aria-hidden="true" tabindex="-1"></a>im <span class="op">=</span> ax.imshow(similitud_tfidf, cmap<span class="op">=</span><span class="st">"Blues"</span>, vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb14-452"><a href="#cb14-452" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"TF-IDF: similitud basada en palabras compartidas"</span>)</span>
+<span id="cb14-453"><a href="#cb14-453" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(<span class="bu">range</span>(<span class="bu">len</span>(frases)))</span>
+<span id="cb14-454"><a href="#cb14-454" aria-hidden="true" tabindex="-1"></a>ax.set_yticks(<span class="bu">range</span>(<span class="bu">len</span>(frases)))</span>
+<span id="cb14-455"><a href="#cb14-455" aria-hidden="true" tabindex="-1"></a>ax.set_xticklabels([<span class="st">"gato"</span>, <span class="st">"felino"</span>, <span class="st">"bolsa"</span>], rotation<span class="op">=</span><span class="dv">30</span>, ha<span class="op">=</span><span class="st">"right"</span>)</span>
+<span id="cb14-456"><a href="#cb14-456" aria-hidden="true" tabindex="-1"></a>ax.set_yticklabels([<span class="st">"gato"</span>, <span class="st">"felino"</span>, <span class="st">"bolsa"</span>])</span>
+<span id="cb14-457"><a href="#cb14-457" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(frases)):</span>
+<span id="cb14-458"><a href="#cb14-458" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(frases)):</span>
+<span id="cb14-459"><a href="#cb14-459" aria-hidden="true" tabindex="-1"></a>        ax.text(j, i, <span class="ss">f"</span><span class="sc">{</span>similitud_tfidf[i, j]<span class="sc">:.2f}</span><span class="ss">"</span>, ha<span class="op">=</span><span class="st">"center"</span>, va<span class="op">=</span><span class="st">"center"</span>)</span>
+<span id="cb14-460"><a href="#cb14-460" aria-hidden="true" tabindex="-1"></a>fig.colorbar(im, ax<span class="op">=</span>ax)</span>
+<span id="cb14-461"><a href="#cb14-461" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb14-462"><a href="#cb14-462" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb14-463"><a href="#cb14-463" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span>
+<span id="cb14-464"><a href="#cb14-464" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-465"><a href="#cb14-465" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-466"><a href="#cb14-466" aria-hidden="true" tabindex="-1"></a>En una segunda ejecución, puedes sustituir TF-IDF por un encoder de frases. Para texto en español conviene utilizar un modelo multilingüe y respetar el formato de consulta que indique su documentación:</span>
+<span id="cb14-467"><a href="#cb14-467" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-470"><a href="#cb14-470" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb14-471"><a href="#cb14-471" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb14-472"><a href="#cb14-472" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
+<span id="cb14-473"><a href="#cb14-473" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-474"><a href="#cb14-474" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install <span class="op">-</span>q sentence<span class="op">-</span>transformers</span>
+<span id="cb14-475"><a href="#cb14-475" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-476"><a href="#cb14-476" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sentence_transformers <span class="im">import</span> SentenceTransformer</span>
+<span id="cb14-477"><a href="#cb14-477" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.metrics.pairwise <span class="im">import</span> cosine_similarity</span>
+<span id="cb14-478"><a href="#cb14-478" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb14-479"><a href="#cb14-479" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-480"><a href="#cb14-480" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> SentenceTransformer(<span class="st">"intfloat/multilingual-e5-small"</span>)</span>
+<span id="cb14-481"><a href="#cb14-481" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-482"><a href="#cb14-482" aria-hidden="true" tabindex="-1"></a>consultas <span class="op">=</span> [</span>
+<span id="cb14-483"><a href="#cb14-483" aria-hidden="true" tabindex="-1"></a>    <span class="st">"query: El gato duerme sobre la alfombra."</span>,</span>
+<span id="cb14-484"><a href="#cb14-484" aria-hidden="true" tabindex="-1"></a>    <span class="st">"query: Un felino descansa en la moqueta."</span>,</span>
+<span id="cb14-485"><a href="#cb14-485" aria-hidden="true" tabindex="-1"></a>    <span class="st">"query: La bolsa europea cerró al alza."</span>,</span>
+<span id="cb14-486"><a href="#cb14-486" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb14-487"><a href="#cb14-487" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-488"><a href="#cb14-488" aria-hidden="true" tabindex="-1"></a>embeddings <span class="op">=</span> model.encode(consultas, normalize_embeddings<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb14-489"><a href="#cb14-489" aria-hidden="true" tabindex="-1"></a>similitud_embeddings <span class="op">=</span> cosine_similarity(embeddings)</span>
+<span id="cb14-490"><a href="#cb14-490" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(np.<span class="bu">round</span>(similitud_embeddings, <span class="dv">3</span>))</span>
+<span id="cb14-491"><a href="#cb14-491" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-492"><a href="#cb14-492" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-493"><a href="#cb14-493" aria-hidden="true" tabindex="-1"></a>La comparación no significa que los embeddings siempre sean mejores. TF-IDF puede ser preferible cuando las coincidencias exactas son importantes, cuando se necesita explicar por qué se recuperó un documento o cuando el corpus tiene vocabulario muy específico. En producción es frecuente combinar recuperación léxica y densa.</span>
+<span id="cb14-494"><a href="#cb14-494" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-495"><a href="#cb14-495" aria-hidden="true" tabindex="-1"></a><span class="fu">## La idea que conviene conservar {#sec-idea-conservar}</span></span>
+<span id="cb14-496"><a href="#cb14-496" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-497"><a href="#cb14-497" aria-hidden="true" tabindex="-1"></a>La evolución completa puede resumirse en cuatro preguntas:</span>
+<span id="cb14-498"><a href="#cb14-498" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-499"><a href="#cb14-499" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Pregunta <span class="pp">|</span> Respuesta histórica <span class="pp">|</span></span>
+<span id="cb14-500"><a href="#cb14-500" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb14-501"><a href="#cb14-501" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo identifico símbolos? <span class="pp">|</span> One-hot y vocabularios <span class="pp">|</span></span>
+<span id="cb14-502"><a href="#cb14-502" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo cuento qué aparece en un documento? <span class="pp">|</span> Bag of Words y TF-IDF <span class="pp">|</span></span>
+<span id="cb14-503"><a href="#cb14-503" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo aprendo relaciones entre palabras? <span class="pp">|</span> Coocurrencias y embeddings estáticos <span class="pp">|</span></span>
+<span id="cb14-504"><a href="#cb14-504" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ¿Cómo incorporo contexto y comparo frases? <span class="pp">|</span> Transformers, SBERT y aprendizaje contrastivo <span class="pp">|</span></span>
+<span id="cb14-505"><a href="#cb14-505" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-506"><a href="#cb14-506" aria-hidden="true" tabindex="-1"></a>En el resto del módulo, esta intuición se materializa en componentes concretos:</span>
+<span id="cb14-507"><a href="#cb14-507" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-508"><a href="#cb14-508" aria-hidden="true" tabindex="-1"></a><span class="in">```text</span></span>
+<span id="cb14-509"><a href="#cb14-509" aria-hidden="true" tabindex="-1"></a><span class="in">representación -&gt; embedding de frase o documento</span></span>
+<span id="cb14-510"><a href="#cb14-510" aria-hidden="true" tabindex="-1"></a><span class="in">indexación     -&gt; Chroma, FAISS, HNSW o IVF</span></span>
+<span id="cb14-511"><a href="#cb14-511" aria-hidden="true" tabindex="-1"></a><span class="in">recuperación   -&gt; top-k y re-ranking</span></span>
+<span id="cb14-512"><a href="#cb14-512" aria-hidden="true" tabindex="-1"></a><span class="in">generación     -&gt; LLM condicionado por el contexto recuperado</span></span>
+<span id="cb14-513"><a href="#cb14-513" aria-hidden="true" tabindex="-1"></a><span class="in">orquestación   -&gt; cadenas, herramientas, MCP y agentes</span></span>
+<span id="cb14-514"><a href="#cb14-514" aria-hidden="true" tabindex="-1"></a><span class="in">evaluación     -&gt; recall, precision, faithfulness y RAGAS</span></span>
+<span id="cb14-515"><a href="#cb14-515" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb14-516"><a href="#cb14-516" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-517"><a href="#cb14-517" aria-hidden="true" tabindex="-1"></a>La representación vectorial no es un detalle de implementación. Es la decisión que determina qué significa que dos objetos sean parecidos y, por tanto, qué información llegará a las etapas posteriores del sistema.</span>
+<span id="cb14-518"><a href="#cb14-518" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-519"><a href="#cb14-519" aria-hidden="true" tabindex="-1"></a><span class="fu">## Comprueba lo aprendido {#sec-comprueba-panorama}</span></span>
+<span id="cb14-520"><a href="#cb14-520" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-521"><a href="#cb14-521" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="1. Una consulta dice «coche barato» y el documento «automóvil económico». ¿Por qué TF-IDF los considera casi inconexos y qué aporta word2vec?"}</span>
+<span id="cb14-522"><a href="#cb14-522" aria-hidden="true" tabindex="-1"></a>TF-IDF compara palabras exactas: <span class="in">`coche`</span> y <span class="in">`automóvil`</span> son columnas distintas, y <span class="in">`barato`</span> y <span class="in">`económico`</span> también, así que no comparten ningún término. word2vec aprende vectores a partir de los contextos en que aparece cada palabra; como <span class="in">`coche`</span> y <span class="in">`automóvil`</span> aparecen entre palabras parecidas, acaban cerca en el espacio.</span>
+<span id="cb14-523"><a href="#cb14-523" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb14-524"><a href="#cb14-524" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-525"><a href="#cb14-525" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="2. Quieres comparar dos frases completas para un buscador. ¿Usarías el embedding de token, un estado oculto de BERT o un embedding de frase de SBERT/E5? ¿Por qué?"}</span>
+<span id="cb14-526"><a href="#cb14-526" aria-hidden="true" tabindex="-1"></a>Un embedding de frase. Está entrenado específicamente para que la distancia entre frases tenga sentido y devuelve un único vector por frase. Los embeddings de token no incorporan contexto, y los estados ocultos de BERT son un vector por token y no están calibrados para comparar frases con coseno.</span>
 <span id="cb14-527"><a href="#cb14-527" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb14-528"><a href="#cb14-528" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-529"><a href="#cb14-529" aria-hidden="true" tabindex="-1"></a>::: {.callout-note collapse="true" title="3. Si los embeddings son «mejores» que TF-IDF, ¿por qué siguen usándose los métodos léxicos?"}</span>
+<span id="cb14-530"><a href="#cb14-530" aria-hidden="true" tabindex="-1"></a>Porque no son mejores en todo. La coincidencia exacta funciona muy bien con nombres propios, siglas y códigos de error, es explicable (sabes qué palabra provocó el acierto) y no necesita modelo. En producción se suelen combinar ambos enfoques; lo verás en <span class="co">[</span><span class="ot">De documentos a recuperación</span><span class="co">](01e-recuperacion.qmd)</span>.</span>
+<span id="cb14-531"><a href="#cb14-531" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb14-532"><a href="#cb14-532" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-533"><a href="#cb14-533" aria-hidden="true" tabindex="-1"></a><span class="fu">## Ruta hacia el Bloque 1 {#sec-ruta-panorama}</span></span>
+<span id="cb14-534"><a href="#cb14-534" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-535"><a href="#cb14-535" aria-hidden="true" tabindex="-1"></a>Continúa con:</span>
+<span id="cb14-536"><a href="#cb14-536" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-537"><a href="#cb14-537" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span><span class="co">[</span><span class="ot">01-fundamentos.qmd</span><span class="co">](01-fundamentos.qmd)</span>, para ver el mapa completo del bloque</span>
+<span id="cb14-538"><a href="#cb14-538" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span><span class="co">[</span><span class="ot">01a-transformer.qmd</span><span class="co">](01a-transformer.qmd)</span>, para entender la arquitectura que produce estados contextuales</span>
+<span id="cb14-539"><a href="#cb14-539" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span><span class="co">[</span><span class="ot">01b-llms.qmd</span><span class="co">](01b-llms.qmd)</span>, para estudiar tokenización, preentrenamiento e inferencia</span>
+<span id="cb14-540"><a href="#cb14-540" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span><span class="co">[</span><span class="ot">01c-embeddings.qmd</span><span class="co">](01c-embeddings.qmd)</span>, para profundizar en SBERT, E5 y la geometría semántica</span>
+<span id="cb14-541"><a href="#cb14-541" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span><span class="co">[</span><span class="ot">01d-vectordb.qmd</span><span class="co">](01d-vectordb.qmd)</span>, para convertir el espacio semántico en un sistema de búsqueda</span>
+<span id="cb14-542"><a href="#cb14-542" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span><span class="co">[</span><span class="ot">01e-recuperacion.qmd</span><span class="co">](01e-recuperacion.qmd)</span>, para trocear documentos, combinar búsqueda léxica y semántica y medir si funciona</span>
+<span id="cb14-543"><a href="#cb14-543" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-544"><a href="#cb14-544" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb14-545"><a href="#cb14-545" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-546"><a href="#cb14-546" aria-hidden="true" tabindex="-1"></a><span class="fu">## Referencias históricas {#sec-referencias-panorama}</span></span>
+<span id="cb14-547"><a href="#cb14-547" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-548"><a href="#cb14-548" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@shannon1948mathematical</span>
+<span id="cb14-549"><a href="#cb14-549" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@harris1954distributional</span>
+<span id="cb14-550"><a href="#cb14-550" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@firth1957synopsis</span>
+<span id="cb14-551"><a href="#cb14-551" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@sparckjones1972statistical</span>
+<span id="cb14-552"><a href="#cb14-552" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@salton1988termweighting</span>
+<span id="cb14-553"><a href="#cb14-553" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@hochreiter1997lstm</span>
+<span id="cb14-554"><a href="#cb14-554" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@bengio2003neural</span>
+<span id="cb14-555"><a href="#cb14-555" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@mikolov2013word2vec</span>
+<span id="cb14-556"><a href="#cb14-556" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@pennington2014glove</span>
+<span id="cb14-557"><a href="#cb14-557" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@sutskever2014seq2seq</span>
+<span id="cb14-558"><a href="#cb14-558" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@bahdanau2014attention</span>
+<span id="cb14-559"><a href="#cb14-559" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@vaswani2017attention</span>
+<span id="cb14-560"><a href="#cb14-560" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@peters2018deep</span>
+<span id="cb14-561"><a href="#cb14-561" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@radford2018gpt</span>
+<span id="cb14-562"><a href="#cb14-562" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@devlin2019bert</span>
+<span id="cb14-563"><a href="#cb14-563" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@radford2019gpt2</span>
+<span id="cb14-564"><a href="#cb14-564" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@reimers2019sbert</span>
+<span id="cb14-565"><a href="#cb14-565" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@brown2020gpt3</span>
+<span id="cb14-566"><a href="#cb14-566" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@karpukhin2020dpr</span>
+<span id="cb14-567"><a href="#cb14-567" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@lewis2020rag</span>
+<span id="cb14-568"><a href="#cb14-568" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@ouyang2022training</span>
+<span id="cb14-569"><a href="#cb14-569" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@openai2022chatgpt</span>
+<span id="cb14-570"><a href="#cb14-570" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@wang2022e5</span>
+<span id="cb14-571"><a href="#cb14-571" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@yao2023react</span>
+<span id="cb14-572"><a href="#cb14-572" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>@mcp</span>
+<span id="cb14-573"><a href="#cb14-573" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-574"><a href="#cb14-574" aria-hidden="true" tabindex="-1"></a><span class="fu"># References</span></span>
+<span id="cb14-575"><a href="#cb14-575" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-576"><a href="#cb14-576" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb14-577"><a href="#cb14-577" aria-hidden="true" tabindex="-1"></a>:::</span>
 </code></pre></div><button title="Copiar al portapapeles" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
