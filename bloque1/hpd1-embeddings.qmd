@@ -13,13 +13,13 @@ jupyter: python3
 - Construir un pipeline de embeddings end-to-end
 - Usar LangChain para carga de PDFs y chunking con solapamiento
 - Generar embeddings con un modelo open-source
-- Indexar en Chroma y ejecutar búsqueda semántica
+- Indexar en FAISS (`IndexFlatIP`, búsqueda exacta) y ejecutar búsqueda semántica
 - Evaluar la calidad con un ground truth definido por contenido (recall@k, hit@k y MRR)
 - Comparar la búsqueda densa con una línea base léxica (BM25) y con la búsqueda híbrida
 - Validar el modelo con benchmarks estándar (MTEB) y entender sus límites
 
 ## Materiales
-- Librerías: `langchain`, `langchain-text-splitters`, `sentence-transformers`, `chromadb`, `pypdf`, `fpdf2`, `arxiv`, `mteb`
+- Librerías: `langchain`, `langchain-text-splitters`, `sentence-transformers`, `faiss-cpu`, `pypdf`, `fpdf2`, `arxiv`, `mteb`
 - Modelo: `intfloat/e5-small-v2`
 - Corpus: abstracts reales de ArXiv convertidos a PDF con `fpdf2`
 - Corpus real: 6 papers de ArXiv
@@ -60,7 +60,7 @@ Activa antes la GPU gratuita en *Entorno de ejecución → Cambiar tipo de entor
 #| echo: true
 #| eval: false
 
-!pip install -q chromadb==1.5.9 sentence-transformers==5.5.1 fpdf2==2.8.7 arxiv==4.0.0 mteb==2.12.30 matplotlib scikit-learn "pandas<3" langchain==1.3.2 langchain-community==0.3.31 langchain-text-splitters==1.1.2 pypdf==6.12.2 langchain-core==1.4.0 langgraph==1.2.2 openai==2.38.0
+!pip install -q faiss-cpu sentence-transformers==5.5.1 fpdf2==2.8.7 arxiv==4.0.0 mteb==2.12.30 matplotlib scikit-learn "pandas<3" langchain==1.3.2 langchain-community==0.3.31 langchain-text-splitters==1.1.2 pypdf==6.12.2 langchain-core==1.4.0 langgraph==1.2.2 openai==2.38.0
 ```
 
 ### Paso 0.1 — Importar librerías
@@ -84,7 +84,7 @@ from sklearn.decomposition import PCA
 from sentence_transformers import SentenceTransformer
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-import chromadb
+import faiss
 
 plt.rcParams["figure.figsize"] = (8, 5)
 plt.rcParams["figure.dpi"] = 100
@@ -254,9 +254,11 @@ for i, chunk in enumerate(chunks):
     print(f"  [{i}] {fuente}: {len(chunk.page_content)} caracteres")
 ```
 
-## 1.4 Embeddings e indexación en Chroma {#sec-hpd1-1-4-embeddings}
+## 1.4 Embeddings e indexación exacta con FAISS {#sec-hpd1-1-4-embeddings}
 
-Ahora que tenemos los chunks de texto, necesitamos dos piezas: el **modelo de embeddings** (`intfloat/e5-small-v2`) que convierte cada texto en un vector de 384 dimensiones, y la **base de datos vectorial** (`Chroma`) donde los guardaremos para buscar por similitud.
+Ahora que tenemos los chunks de texto, necesitamos dos piezas: el **modelo de embeddings** (`intfloat/e5-small-v2`) que convierte cada texto en un vector normalizado de 384 dimensiones, y un **índice vectorial** (`faiss.IndexFlatIP`) para buscar los más similares.
+
+Usamos **`IndexFlatIP`** (búsqueda exacta por fuerza bruta mediante producto escalar, *Inner Product*): al estar los embeddings normalizados ($\|v\|_2 = 1$), el producto escalar coincide exactamente con la **similitud coseno**. Con unos miles de chunks es instantáneo, determinista y no introduce error de aproximación.
 
 ::: {.callout-note icon=false}
 ## Los prefijos `query:` y `passage:` de E5
@@ -264,103 +266,122 @@ Ahora que tenemos los chunks de texto, necesitamos dos piezas: el **modelo de em
 La familia E5 se entrenó con un prefijo distinto para consultas (`query: `) y documentos (`passage: `), y su ficha pide usarlos. Las funciones `embed_queries` y `embed_passages` de la siguiente celda se encargan de añadirlos automáticamente y normalizar los vectores. ¿Importan mucho? **Mídelo, no lo asumas:** en una prueba nuestra con `e5-small-v2` sobre 5.400 documentos de FiQA, omitirlos cambió el recall@10 en medio punto (0,716 frente a 0,721). Seguir la ficha del modelo no cuesta nada y evita sorpresas con otros modelos o corpus.
 :::
 
-**Paso 1.4.1 — Cargar el modelo E5 y definir los helpers de codificación.** Esta celda descarga el modelo (una sola vez, ~130 MB) y prepara `embed_passages` (para chunks) y `embed_queries` (para preguntas):
+**Paso 1.4.1 — Cargar el modelo E5 y definir los helpers de codificación.** Esta celda descarga el modelo (una sola vez, ~130 MB) y prepara `embed_passages` (para chunks) y `embed_queries` (para preguntas), devolviendo matrices `float32` listas para FAISS:
 
 ```{python}
 #| echo: true
 #| eval: false
 
 model = SentenceTransformer(MODEL_NAME)
+DIM = model.get_embedding_dimension()
 print(f"Modelo cargado: {MODEL_NAME}")
-print(f"  Dimensión de embeddings: {model.get_embedding_dimension()}")
+print(f"  Dimensión de embeddings: {DIM}")
 
 def embed_passages(textos):
-    """Documentos/chunks. E5 espera el prefijo 'passage: '. Se codifica por lotes y normalizado."""
-    return model.encode(["passage: " + t for t in textos], normalize_embeddings=True,
+    """Documentos/chunks. E5 espera el prefijo 'passage: '. Normalizados (float32 para FAISS)."""
+    vecs = model.encode(["passage: " + t for t in textos], normalize_embeddings=True,
                         batch_size=64, show_progress_bar=False)
+    return np.ascontiguousarray(vecs, dtype="float32")
 
 def embed_queries(textos):
-    """Consultas. E5 espera el prefijo 'query: '."""
-    return model.encode(["query: " + t for t in textos], normalize_embeddings=True,
+    """Consultas. E5 espera el prefijo 'query: '. Normalizados (float32 para FAISS)."""
+    vecs = model.encode(["query: " + t for t in textos], normalize_embeddings=True,
                         show_progress_bar=False)
+    return np.ascontiguousarray(vecs, dtype="float32")
 ```
 
-**Paso 1.4.2 — Crear la colección en Chroma e indexar los chunks.** Inicializamos un cliente en memoria (`EphemeralClient`), calculamos todos los embeddings en un solo lote y los insertamos en la colección `hpd1_sintetico` (completa el `# TODO` de `collection.add()`):
+**Paso 1.4.2 — Crear el índice exacto en FAISS e indexar los chunks.** A diferencia de una base de datos vectorial completa (como Chroma o Qdrant), FAISS solo almacena vectores numéricos; por eso guardamos el índice junto a las listas paralelas de `ids`, `documents` y `metadatas` en un diccionario `store` (completa los `# TODO` para crear `IndexFlatIP` y añadir los vectores):
 
 ```{python}
 #| echo: true
 #| eval: false
 
-client = chromadb.EphemeralClient()
+print("Generando embeddings e indexando en FAISS (búsqueda exacta)...")
+embeddings_chunks = embed_passages([c.page_content for c in chunks])    # un solo lote (N, 384)
 
-collection = client.get_or_create_collection(
-    name="hpd1_sintetico",
-    metadata={"hnsw:space": "cosine"}
-)
+# TODO: Crear un índice exacto por producto escalar: faiss.IndexFlatIP(DIM)
+index = None  # ← completar
 
-print("Generando embeddings e indexando...")
-embeddings_chunks = embed_passages([c.page_content for c in chunks])    # un solo lote
+# TODO: Añadir la matriz embeddings_chunks al índice con index.add(...)
 
+
+# Guardamos los metadatos y textos alineados por posición con los vectores de FAISS
 contador = {}     # índice del chunk DENTRO de cada documento
-for chunk, embedding in zip(chunks, embeddings_chunks):
+ids_sint, docs_sint, metas_sint = [], [], []
+for chunk in chunks:
     fuente = os.path.basename(chunk.metadata["source"])
     contador[fuente] = contador.get(fuente, -1) + 1
     idx_local = contador[fuente]
-    chunk_id = f"{os.path.splitext(fuente)[0]}_chunk_{idx_local}"
+    ids_sint.append(f"{os.path.splitext(fuente)[0]}_chunk_{idx_local}")
+    docs_sint.append(chunk.page_content)
+    metas_sint.append({"fuente": fuente, "chunk_index": idx_local})
 
-    # TODO: collection.add() con:
-    #   ids          — [chunk_id]
-    #   embeddings   — [embedding.tolist()]
-    #   documents    — [chunk.page_content]
-    #   metadatas    — [{"fuente": fuente, "chunk_index": idx_local}]
+store = {
+    "index": index,
+    "ids": ids_sint,
+    "documents": docs_sint,
+    "metadatas": metas_sint,
+}
 
-print(f"Indexación completada: {collection.count()} vectores en Chroma")
+print(f"Indexación completada: {store['index'].ntotal} vectores en FAISS (IndexFlatIP)")
 ```
 
 ::: {.callout-tip}
-## ¿Chroma, FAISS, pgvector o Qdrant? ¿Cuál elijo?
+## ¿FAISS (exacta) o Chroma / Qdrant / pgvector (ANN)? ¿Cuál elijo?
 
-La comparativa completa, con criterios de escala, latencia y privacidad, está en [01d](01d-vectordb.qmd#sec-comparativa-vdb). Para este taller basta la regla práctica: **empieza con Chroma** (local, sin servidor, guarda texto y metadatos). Con unos miles de chunks una búsqueda exacta tarda milisegundos y no necesitas nada más sofisticado; si el proyecto crece, el flujo (embeddings → indexar con metadatos → consultar) se traslada a otro motor. Lo usamos en HPD 1 y en HPD 5.
+La comparativa completa, con criterios de escala, latencia y privacidad, está en [01d](01d-vectordb.qmd#sec-comparativa-vdb). La regla práctica:
+
+- **Hasta decenas de miles de chunks:** **búsqueda exacta** (`faiss.IndexFlatIP`) tarda milisegundos, no pierde recall y te obliga a entender cómo se separan los vectores de los metadatos. Es lo que usamos en este HPD 1.
+- **Cuando necesitas persistencia, filtros por metadatos o millones de vectores:** pasas a una base vectorial con índices aproximados (HNSW/IVF) como **Chroma** (la usaremos en HPD 5), **Qdrant** o **pgvector**. El resto del pipeline (`chunking → embeddings → búsqueda`) no cambia.
 :::
 
 ## 1.5 Búsqueda semántica {#sec-hpd1-1-5-busqueda}
 
-La consulta se codifica y se recuperan los `k` chunks más similares por distancia coseno. Modelo y corpus están en inglés, así que la consulta también (recuerda: [modelo e idioma deben ir a juego](01c-embeddings.qmd#sec-fallo-idioma); en el ejercicio E1 lo pondrás a prueba).
+La consulta se codifica con `embed_queries` y FAISS compara ese vector contra **todos** los vectores del índice (`IndexFlatIP`), devolviendo los `k` más similares y sus índices posicionales. Modelo y corpus están en inglés, así que la consulta también (recuerda: [modelo e idioma deben ir a juego](01c-embeddings.qmd#sec-fallo-idioma); en el ejercicio E1 lo pondrás a prueba).
+
+![Cómo se transforman chunks y consulta en vectores con e5-small-v2 y se comparan por similitud coseno.](../images/hpd1-texto-a-vector-busqueda.svg){#fig-hpd1-texto-a-vector}
 
 ```{python}
 #| echo: true
 #| eval: false
 
-def buscar(collection, query: str, k: int = 5) -> dict:
+def buscar(store: dict, query: str, k: int = 5) -> dict:
     """
-    Realiza una búsqueda semántica en una colección vectorial.
+    Realiza una búsqueda semántica exacta en un índice FAISS (IndexFlatIP).
 
     Args:
-        collection: Colección de Chroma donde buscar.
+        store: Diccionario con 'index', 'ids', 'documents' y 'metadatas'.
         query: Consulta en lenguaje natural.
         k: Número de resultados a recuperar.
 
     Returns:
-        dict: Resultado de Chroma con ids, distances, documents y metadatas.
+        dict: Resultado con ids, scores (similitud coseno), documents y metadatas.
     """
-    query_embedding = embed_queries([query])[0].tolist()
+    k = min(k, store["index"].ntotal)
+    query_embedding = embed_queries([query])    # forma (1, 384), float32 normalizado
 
-    # TODO: Llamar a collection.query() con:
-    #   query_embeddings — [query_embedding]
-    #   n_results        — k
+    # TODO: Llamar a store["index"].search(query_embedding, k)
+    #       Devuelve (scores, indices) con forma (1, k)
+    scores, indices = None, None  # ← completar
 
-    return resultados
+    idxs = [int(i) for i in indices[0] if i != -1]
+    return {
+        "ids":       [store["ids"][i] for i in idxs],
+        "scores":    [float(s) for s, i in zip(scores[0], indices[0]) if i != -1],
+        "documents": [store["documents"][i] for i in idxs],
+        "metadatas": [store["metadatas"][i] for i in idxs],
+    }
 
 
 PREGUNTA = "How does the attention mechanism work in Transformers?"
-resultados = buscar(collection, PREGUNTA, k=3)
+resultados = buscar(store, PREGUNTA, k=3)
 print(f"\nResultados para: '{PREGUNTA}'")
-for i, (chunk_id, distancia, texto) in enumerate(zip(
-    resultados["ids"][0],
-    resultados["distances"][0],
-    resultados["documents"][0],
+for i, (chunk_id, sim, texto) in enumerate(zip(
+    resultados["ids"],
+    resultados["scores"],
+    resultados["documents"],
 )):
-    print(f"\n  {i + 1}. {chunk_id}  (distancia: {distancia:.4f})")
+    print(f"\n  {i + 1}. {chunk_id}  (similitud coseno: {sim:.4f})")
     print(f"     {texto[:150]}...")
 ```
 
@@ -368,7 +389,7 @@ for i, (chunk_id, distancia, texto) in enumerate(zip(
 
 ## Similitud coseno vs. distancia coseno
 
-Chroma devuelve distancias, no similitudes. La relación es:
+`faiss.IndexFlatIP` con vectores normalizados devuelve directamente la **similitud coseno** (cuanto mayor, mejor). Otras herramientas como Chroma devuelven **distancia coseno** (cuanto menor, mejor). La relación es inmediata:
 
 $$\text{distancia} = 1 - \text{similitud}$$
 
@@ -379,7 +400,7 @@ $$\text{distancia} = 1 - \text{similitud}$$
 | **Similitud coseno** | $[-1, 1]$ | $1$ = idénticos, $0$ = ortogonales, $-1$ = opuestos |
 | **Distancia coseno** | $[0, 2]$ | $0$ = idénticos, $1$ = ortogonales, $2$ = opuestos |
 
-Con embeddings normalizados (lo habitual), la similitud coseno equivale al producto escalar y oscila en $[0, 1]$. La distancia, por tanto, está en $[0, 1]$. Cuanto menor es la distancia, más relevante es el chunk.
+Con embeddings normalizados de E5, la similitud oscila normalmente en $[0, 1]$. Cuanto más cerca de $1$, más relevante es el chunk.
 
 :::
 
@@ -420,30 +441,27 @@ print(f"\nEmbeddings tabulares: {embeddings_tab.shape}")
 #| echo: true
 #| eval: false
 
-# Indexar en Chroma — idéntico a como hiciste con PDFs
-collection_tab = client.get_or_create_collection(
-    name="hpd1_tabular",
-    metadata={"hnsw:space": "cosine"}
-)
+# Indexar en FAISS — idéntico a como hiciste con PDFs
+index_tab = faiss.IndexFlatIP(DIM)
+index_tab.add(embeddings_tab)
 
-for i, (_, row) in enumerate(df_empleados.iterrows()):
-    collection_tab.add(
-        ids=[f"emp_{i}"],
-        embeddings=[embeddings_tab[i].tolist()],
-        documents=[row["documento"]],
-        metadatas=[{"nombre": row["nombre"], "departamento": row["departamento"]}]
-    )
+store_tab = {
+    "index": index_tab,
+    "ids": [f"emp_{i}" for i in range(len(df_empleados))],
+    "documents": df_empleados["documento"].tolist(),
+    "metadatas": [
+        {"nombre": row["nombre"], "departamento": row["departamento"]}
+        for _, row in df_empleados.iterrows()
+    ],
+}
 
-print(f"Indexación completada: {collection_tab.count()} vectores en Chroma")
+print(f"Indexación completada: {store_tab['index'].ntotal} vectores en FAISS")
 
 # Buscar: "empleados senior de I+D"
-res = collection_tab.query(
-    query_embeddings=[embed_queries(["empleados senior de I+D"])[0].tolist()],
-    n_results=2
-)
+res = buscar(store_tab, "empleados senior de I+D", k=2)
 print("\nBúsqueda: 'empleados senior de I+D'")
-for doc, dist in zip(res["documents"][0], res["distances"][0]):
-    print(f"  {doc[:80]}... (dist: {dist:.4f})")
+for doc, sim in zip(res["documents"], res["scores"]):
+    print(f"  {doc[:80]}... (similitud: {sim:.4f})")
 ```
 
 ::: {.callout-tip}
@@ -473,13 +491,13 @@ Este enfoque no sabe que 55000 está numéricamente más cerca de 52000 que de 1
 #| eval: false
 
 for consulta in ["empleado con salario de 51000 euros", "empleado con salario de 12000 euros"]:
-    res = collection_tab.query(query_embeddings=[embed_queries([consulta])[0].tolist()], n_results=4)
+    res = buscar(store_tab, consulta, k=4)
     print(f"\n{consulta}")
-    for meta, dist in zip(res["metadatas"][0], res["distances"][0]):
-        print(f"   {meta['nombre']:<15} distancia {dist:.3f}")
+    for meta, sim in zip(res["metadatas"], res["scores"]):
+        print(f"   {meta['nombre']:<15} similitud {sim:.3f}")
 ```
 
-Observa dos cosas: las distancias son casi idénticas entre empleados (el modelo capta "es un empleado con salario", no la cifra) y un salario que no existe (12000) devuelve resultados igual de "cercanos" que uno que sí existe. Para criterios numéricos exactos (salario > 50000, antigüedad > 6 años) la solución habitual no es un embedding mejor sino **combinar la búsqueda semántica con filtros por metadatos** (`where=` en Chroma, o SQL). Existen modelos específicos para filas tabulares, como SCARF, pero hay que entrenarlos con tus datos.
+Observa dos cosas: las similitudes son casi idénticas entre empleados (el modelo capta "es un empleado con salario", no la cifra) y un salario que no existe (12000) devuelve resultados igual de "cercanos" que uno que sí existe. Para criterios numéricos exactos (salario > 50000, antigüedad > 6 años) la solución habitual no es un embedding mejor sino **combinar la búsqueda semántica con filtros por metadatos** (en una base vectorial con `where=` como Chroma/Qdrant, o en SQL). Existen modelos específicos para filas tabulares, como SCARF, pero hay que entrenarlos con tus datos.
 
 Para muchos casos de búsqueda por descripción (buscar empleados por perfil, productos por características, registros por texto libre) el texto concatenado es un buen punto de partida; para filtros por cifras, no.
 :::
@@ -502,16 +520,17 @@ Si una pregunta tiene 5 chunks relevantes y $k=1$, el recall@1 solo puede valer 
 
 :::
 
+![Ejemplo visual de hit@k, recall@k y MRR sobre un ranking top-5 con 4 chunks relevantes totales.](../images/hpd1-metricas-eval.svg){#fig-hpd1-metricas-eval}
+
 **Paso 1.7.1 — Funciones auxiliares de evaluación.** Aquí tienes listas `ids_relevantes` (para localizar el ground truth por contenido), `hit_at_k` y `reciprocal_rank`:
 
 ```{python}
 #| echo: true
 #| eval: false
 
-def ids_relevantes(collection, fuente_id, frases):
+def ids_relevantes(store, fuente_id, frases):
     """IDs de los chunks del documento `fuente_id` cuyo texto contiene alguna de las frases (ground truth por contenido)."""
-    datos = collection.get(include=["documents", "metadatas"])
-    return [cid for cid, texto, meta in zip(datos["ids"], datos["documents"], datos["metadatas"])
+    return [cid for cid, texto, meta in zip(store["ids"], store["documents"], store["metadatas"])
             if meta["fuente"].startswith(fuente_id) and any(f in texto.lower() for f in frases)]
 
 
@@ -580,13 +599,13 @@ print("Evaluación — corpus con abstracts reales")
 print("=" * 60)
 
 for q, (fuente_id, frases) in QUERIES_PRUEBA.items():
-    print(f"  {len(ids_relevantes(collection, fuente_id, frases))} chunks relevantes · {q}")
+    print(f"  {len(ids_relevantes(store, fuente_id, frases))} chunks relevantes · {q}")
 
 for k in [1, 3, 5]:
     recalls, hits, rrs = [], [], []
     for query, (fuente_id, frases) in QUERIES_PRUEBA.items():
-        relevantes = ids_relevantes(collection, fuente_id, frases)
-        retrieved = buscar(collection, query, k=10)["ids"][0]
+        relevantes = ids_relevantes(store, fuente_id, frases)
+        retrieved = buscar(store, query, k=10)["ids"]
         recalls.append(recall_at_k(retrieved, relevantes, k))
         hits.append(hit_at_k(retrieved, relevantes, k))
         rrs.append(reciprocal_rank(retrieved, relevantes))
@@ -608,10 +627,9 @@ Con pocos chunks por documento, recall@1 es bajo porque cada pregunta tiene vari
 #| echo: true
 #| eval: false
 
-client.delete_collection("hpd1_sintetico")
-client.delete_collection("hpd1_tabular")
+del store, store_tab
 shutil.rmtree(CORPUS_SINTETICO)
-print("✅ Parte 1 limpiada (colecciones + corpus temporal eliminados)")
+print("✅ Parte 1 limpiada (índices en memoria + corpus temporal eliminados)")
 ```
 
 ---
@@ -702,41 +720,41 @@ total_chars = sum(len(c.page_content) for c in chunks_real)
 print(f"Chunks reales generados: {len(chunks_real)} ({total_chars:,} caracteres totales)")
 ```
 
-**Paso 2.2.2 — Calcular embeddings por lotes e indexar en Chroma.** Gracias a `batch_size=64` en `embed_passages`, vectorizar ~1.300 chunks tarda apenas unos segundos en GPU:
+**Paso 2.2.2 — Calcular embeddings por lotes e indexar en FAISS (búsqueda exacta).** Gracias a `batch_size=64` en `embed_passages`, vectorizar ~1.300 chunks tarda apenas unos segundos en GPU y `IndexFlatIP` los indexa de forma instantánea:
 
 ```{python}
 #| echo: true
 #| eval: false
 
-collection_real = client.get_or_create_collection(
-    name="hpd1_real",
-    metadata={"hnsw:space": "cosine"}
-)
-
-print("Indexando corpus real (embeddings por lotes)...")
+print("Indexando corpus real en FAISS (embeddings por lotes)...")
 embeddings_real = embed_passages([c.page_content for c in chunks_real])
 
+index_real = faiss.IndexFlatIP(DIM)
+index_real.add(embeddings_real)
+
 contador_real = {}
-ids_real = []
+ids_real, docs_real_txt, metas_real = [], [], []
 for chunk in chunks_real:
     fuente = os.path.basename(chunk.metadata["source"])
     contador_real[fuente] = contador_real.get(fuente, -1) + 1
-    ids_real.append(f"{os.path.splitext(fuente)[0]}_chunk_{contador_real[fuente]}")
+    idx_local = contador_real[fuente]
+    ids_real.append(f"{os.path.splitext(fuente)[0]}_chunk_{idx_local}")
+    docs_real_txt.append(chunk.page_content)
+    metas_real.append({"fuente": fuente, "chunk_index": idx_local})
 
-collection_real.add(
-    ids=ids_real,
-    embeddings=embeddings_real.tolist(),
-    documents=[c.page_content for c in chunks_real],
-    metadatas=[{"fuente": os.path.basename(c.metadata["source"]),
-                "chunk_index": int(i.rsplit("_", 1)[1])} for c, i in zip(chunks_real, ids_real)],
-)
+store_real = {
+    "index": index_real,
+    "ids": ids_real,
+    "documents": docs_real_txt,
+    "metadatas": metas_real,
+}
 
-print(f"Indexación completada: {collection_real.count()} vectores en Chroma")
+print(f"Indexación completada: {store_real['index'].ntotal} vectores en FAISS (IndexFlatIP)")
 ```
 
 ## 2.3 Búsqueda semántica sobre papers reales {#sec-hpd1-2-3-busqueda-real}
 
-Probamos 5 preguntas directas sobre el índice real de ~1.300 chunks y comprobamos si el primer resultado (`top-1`) proviene del paper correcto y con una distancia coseno baja.
+Probamos 5 preguntas directas sobre el índice exacto de ~1.300 chunks y comprobamos si el primer resultado (`top-1`) proviene del paper correcto y con una similitud coseno alta.
 
 ```{python}
 #| echo: true
@@ -751,15 +769,15 @@ consultas = [
 ]
 
 for query in consultas:
-    res = buscar(collection_real, query, k=3)
-    if not res["ids"][0]:
+    res = buscar(store_real, query, k=3)
+    if not res["ids"]:
         print(f"\n{query}\n   → sin resultados")
         continue
-    top_id = res["ids"][0][0]
-    top_dist = res["distances"][0][0]
-    top_text = res["documents"][0][0][:120]
+    top_id = res["ids"][0]
+    top_sim = res["scores"][0]
+    top_text = res["documents"][0][:120]
     print(f"\n{query}")
-    print(f"   → {top_id}  (distancia: {top_dist:.4f})")
+    print(f"   → {top_id}  (similitud: {top_sim:.4f})")
     print(f"   {top_text}...")
 ```
 
@@ -787,11 +805,11 @@ QUERIES_REAL = {
     "why divide the dot products by the square root of the key dimension": ("1706.03762", ["scaled dot-product", "sqrt", "√dk"]),
 }
 
-def evaluar_ranking(funcion_ranking, consultas, collection):
+def evaluar_ranking(funcion_ranking, consultas, store):
     """Devuelve (hit@5, recall@5, MRR) medios. funcion_ranking(consulta) -> lista de IDs ordenada."""
     hits, recalls, rrs = [], [], []
     for query, (fuente_id, frases) in consultas.items():
-        relevantes = ids_relevantes(collection, fuente_id, frases)
+        relevantes = ids_relevantes(store, fuente_id, frases)
         if not relevantes:
             print(f"   ⚠️ sin chunks relevantes para: {query}")
             continue
@@ -802,10 +820,10 @@ def evaluar_ranking(funcion_ranking, consultas, collection):
     return np.mean(hits), np.mean(recalls), np.mean(rrs)
 
 def ranking_denso(query, n=100):
-    return buscar(collection_real, query, k=n)["ids"][0]
+    return buscar(store_real, query, k=n)["ids"]
 
-hit5, rec5, mrr = evaluar_ranking(ranking_denso, QUERIES_REAL, collection_real)
-print("Evaluación — búsqueda DENSA (e5-small-v2) sobre el corpus real")
+hit5, rec5, mrr = evaluar_ranking(ranking_denso, QUERIES_REAL, store_real)
+print("Evaluación — búsqueda DENSA EXACTA (e5-small-v2 + FAISS IndexFlatIP)")
 print(f"   hit@5 = {hit5:.2f} · recall@5 = {rec5:.3f} · MRR = {mrr:.3f}")
 print("   (el recall@5 es bajo por construcción: hay muchos chunks relevantes por pregunta)")
 ```
@@ -816,7 +834,7 @@ Una evaluación solo vale en comparación. Construimos una **línea base léxica
 
 ![Esquema de búsqueda híbrida: BM25 y búsqueda densa en paralelo fusionados con Reciprocal Rank Fusion.](../images/hpd1-hibrida-rrf.svg){#fig-hpd1-hibrida-rrf}
 
-**Paso 2.5.1 — Construir el índice léxico BM25.** Tokenizamos todos los chunks de `collection_real` y creamos un índice invertido que puntúa coincidencias exactas de términos:
+**Paso 2.5.1 — Construir el índice léxico BM25.** Tokenizamos todos los chunks de `store_real` y creamos un índice invertido que puntúa coincidencias exactas de términos:
 
 ```{python}
 #| echo: true
@@ -854,9 +872,8 @@ class BM25:
                 puntos[i] += idf * f * (self.k1 + 1) / (f + self.k1 * (1 - self.b + self.b * self.largo[i] / self.avgdl))
         return [self.ids[i] for i, _ in puntos.most_common()]        # solo chunks con alguna coincidencia
 
-datos = collection_real.get(include=["documents"])
-bm25 = BM25(datos["documents"], datos["ids"])
-print(f"Índice BM25 creado sobre {len(datos['ids'])} chunks")
+bm25 = BM25(store_real["documents"], store_real["ids"])
+print(f"Índice BM25 creado sobre {len(store_real['ids'])} chunks")
 ```
 
 **Paso 2.5.2 — Definir la fusión híbrida (RRF).** Combinamos el ranking léxico y el denso usando únicamente las posiciones ($1/(c + \text{pos})$, con $c=60$), sin necesidad de reescalar puntuaciones:
@@ -886,13 +903,13 @@ METODOS = [("Denso", ranking_denso), ("BM25", ranking_bm25), ("Híbrido", rankin
 
 print(f"{'Método':<10} {'hit@5':>6} {'recall@5':>9} {'MRR':>6}")
 for nombre, f in METODOS:
-    h, r, m = evaluar_ranking(f, QUERIES_REAL, collection_real)
+    h, r, m = evaluar_ranking(f, QUERIES_REAL, store_real)
     print(f"{nombre:<10} {h:>6.2f} {r:>9.3f} {m:>6.3f}")
 
 # Consulta a consulta: posición del PRIMER chunk relevante (None = no aparece)
 print(f"\n{'Posición del primer relevante':<68} {'Denso':>6} {'BM25':>6} {'Híbr.':>6}")
 for query, (fuente_id, frases) in QUERIES_REAL.items():
-    relevantes = set(ids_relevantes(collection_real, fuente_id, frases))
+    relevantes = set(ids_relevantes(store_real, fuente_id, frases))
     posiciones = []
     for _, f in METODOS:
         ranking = f(query)
@@ -985,9 +1002,9 @@ for task_result in results:
 #| eval: false
 
 print("Limpiando recursos temporales...")
-client.delete_collection("hpd1_real")
+del store_real
 shutil.rmtree(BASE_DIR)
-print("✅ Limpieza completada (colecciones efímeras + corpus temporal eliminados)")
+print("✅ Limpieza completada (índice FAISS + corpus temporal eliminados)")
 ```
 
 ---
@@ -1064,9 +1081,9 @@ Sustituye `e5-small-v2` por `intfloat/multilingual-e5-small` (mantiene los prefi
 
 Compara `RecursiveCharacterTextSplitter` con `SemanticChunker` de LangChain (que usa embeddings para decidir dónde cortar). ¿Merece la pena la diferencia de velocidad?
 
-**E3 — Comparativa Chroma vs FAISS**
+**E3 — Búsqueda exacta vs. aproximada (FAISS `IndexFlatIP` vs. `IndexHNSWFlat` / `IndexIVFFlat`)**
 
-Indexa los mismos embeddings en FAISS (`IndexFlatIP` para búsqueda exacta + `IndexIVFFlat` para aproximada). Compara velocidad de indexación, velocidad de consulta (con `%timeit`) y recall@k. ¿Cuándo conviene cada uno?
+Indexa los mismos embeddings con un índice aproximado de FAISS (`faiss.IndexHNSWFlat(DIM, 32)` o `faiss.IndexIVFFlat`) o con Chroma (HNSW). Compara velocidad de indexación, velocidad de consulta (con `%timeit`) y recall@k frente a la búsqueda exacta (`IndexFlatIP`). ¿A partir de qué escala merece la pena sacrificar exactitud por velocidad?
 
 **E4 — Mini-RAG con LLM local**
 
@@ -1108,7 +1125,7 @@ subgraph "Ingesta"
 end
 subgraph "Indexación"
     C --> D["Modelo de embeddings<br>intfloat/e5-small-v2"]
-    D --> E["Chroma DB<br>Índice vectorial"]
+    D --> E["FAISS (IndexFlatIP)<br>Búsqueda exacta"]
 end
 subgraph "Consulta"
     F["Query en lenguaje natural"] --> G["Embedding de consulta"]
