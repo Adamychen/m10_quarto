@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 350" role="img" aria-labelledby="title desc">
+  <title id="title">Traza real de un agente ReAct en acción</title>
+  <desc id="desc">Ejemplo paso a paso de cómo el agente ReAct resuelve una pregunta compuesta sobre el Titanic encadenando describe_schema, consulta_pandas y barras antes de redactar la respuesta final.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .box-w { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 12.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .badge { font: 700 10.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="350" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Traza paso a paso: así razona el agente ReAct en varios turnos</text>
+  <text x="28" y="55" class="subtitle">Pregunta: "¿Cuál es la tarifa media por clase? Haz un gráfico de barras" — el agente encadena 3 herramientas antes de responder.</text>
+
+  <!-- Step 1: User -->
+  <g filter="url(#shadow)">
+    <rect x="24" y="96" width="164" height="184" rx="11" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+  </g>
+  <rect x="64" y="108" width="84" height="20" rx="10" fill="#1e3a5f"/>
+  <text x="106" y="118" class="badge">TURNO 0</text>
+  <text x="106" y="152" class="box-w">Pregunta</text>
+  <text x="106" y="176" class="sub-w">"¿Cuál es la tarifa</text>
+  <text x="106" y="192" class="sub-w">media por clase?</text>
+  <text x="106" y="208" class="sub-w">Haz un gráfico</text>
+  <text x="106" y="224" class="sub-w">de barras"</text>
+
+  <line x1="188" y1="188" x2="212" y2="188" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 2: Tool 1 describe_schema -->
+  <g filter="url(#shadow)">
+    <rect x="216" y="84" width="186" height="208" rx="11" fill="#f8fafc" stroke="#306998" stroke-width="1.5"/>
+  </g>
+  <rect x="267" y="96" width="84" height="20" rx="10" fill="#306998"/>
+  <text x="309" y="106" class="badge">PASO 1</text>
+
+  <rect x="228" y="126" width="162" height="66" rx="8" fill="#e65100" stroke="#bf360c"/>
+  <text x="309" y="148" class="box-w">tool_call</text>
+  <text x="309" y="167" class="sub-w">describe_schema()</text>
+  <text x="309" y="182" class="sub-w">verifica columnas</text>
+
+  <line x1="309" y1="192" x2="309" y2="212" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="228" y="216" width="162" height="62" rx="8" fill="#FFD43B" stroke="#b8860b"/>
+  <text x="309" y="236" class="box-d">Observación</text>
+  <text x="309" y="254" class="sub-d">pclass (1,2,3)</text>
+  <text x="309" y="269" class="sub-d">fare (float64)...</text>
+
+  <line x1="402" y1="188" x2="426" y2="188" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 3: Tool 2 consulta_pandas -->
+  <g filter="url(#shadow)">
+    <rect x="430" y="84" width="186" height="208" rx="11" fill="#f8fafc" stroke="#306998" stroke-width="1.5"/>
+  </g>
+  <rect x="481" y="96" width="84" height="20" rx="10" fill="#306998"/>
+  <text x="523" y="106" class="badge">PASO 2</text>
+
+  <rect x="442" y="126" width="162" height="66" rx="8" fill="#e65100" stroke="#bf360c"/>
+  <text x="523" y="146" class="box-w">tool_call</text>
+  <text x="523" y="164" class="sub-w">consulta_pandas(</text>
+  <text x="523" y="179" class="sub-w">"groupby pclass...")</text>
+
+  <line x1="523" y1="192" x2="523" y2="212" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="442" y="216" width="162" height="62" rx="8" fill="#FFD43B" stroke="#b8860b"/>
+  <text x="523" y="236" class="box-d">Observación</text>
+  <text x="523" y="254" class="sub-d">1ª: 84.15 · 2ª: 20.66</text>
+  <text x="523" y="269" class="sub-d">3ª: 13.68</text>
+
+  <line x1="616" y1="188" x2="640" y2="188" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 4: Tool 3 barras -->
+  <g filter="url(#shadow)">
+    <rect x="644" y="84" width="186" height="208" rx="11" fill="#f8fafc" stroke="#306998" stroke-width="1.5"/>
+  </g>
+  <rect x="695" y="96" width="84" height="20" rx="10" fill="#306998"/>
+  <text x="737" y="106" class="badge">PASO 3</text>
+
+  <rect x="656" y="126" width="162" height="66" rx="8" fill="#e65100" stroke="#bf360c"/>
+  <text x="737" y="146" class="box-w">tool_call</text>
+  <text x="737" y="164" class="sub-w">barras("fare",</text>
+  <text x="737" y="179" class="sub-w">agrupar_por="pclass")</text>
+
+  <line x1="737" y1="192" x2="737" y2="212" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="656" y="216" width="162" height="62" rx="8" fill="#FFD43B" stroke="#b8860b"/>
+  <text x="737" y="236" class="box-d">Observación</text>
+  <text x="737" y="254" class="sub-d">"Gráfico guardado</text>
+  <text x="737" y="269" class="sub-d">en barras.png"</text>
+
+  <line x1="830" y1="188" x2="854" y2="188" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 5: Final Answer -->
+  <g filter="url(#shadow)">
+    <rect x="858" y="96" width="178" height="184" rx="11" fill="#2e7d32" stroke="#0d3010" stroke-width="1.5"/>
+  </g>
+  <rect x="905" y="108" width="84" height="20" rx="10" fill="#0d3010"/>
+  <text x="947" y="118" class="badge">FINAL</text>
+  <text x="947" y="152" class="box-w">Respuesta final</text>
+  <text x="947" y="176" class="sub-w">"La tarifa media fue</text>
+  <text x="947" y="192" class="sub-w">84,15 £ en 1ª clase,</text>
+  <text x="947" y="208" class="sub-w">20,66 £ en 2ª y 13,68 £</text>
+  <text x="947" y="224" class="sub-w">en 3ª. Gráfico listo."</text>
+
+  <!-- Footer -->
+  <rect x="24" y="308" width="1012" height="28" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="326" class="sub-d" font-weight="600">Todo el historial queda en result["messages"]: puedes inspeccionar qué tools eligió y detectar si alucinó sin llamar a ninguna.</text>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 350" role="img" aria-labelledby="title desc">
+  <title id="title">Recuperación sobre datos mixtos: PDFs narrativos + tabla SQLite</title>
+  <desc id="desc">Diagrama que muestra cómo una pregunta cruzada busca en paralelo en la colección de PDFs de informes trimestrales y en la colección de filas SQL de productos, combinando ambos tipos de evidencia.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .box-w { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .foot { font: 600 12px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="350" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Por qué RAG mixto: cruzar narrativa (PDF) con cifras exactas (SQL)</text>
+  <text x="28" y="55" class="subtitle">Una sola fuente no basta: los informes explican el contexto del trimestre y SQL guarda precio, margen y stock actual.</text>
+
+  <!-- Left: Cross-source question -->
+  <g filter="url(#shadow)">
+    <rect x="26" y="128" width="200" height="104" rx="11" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+    <text x="126" y="156" class="box-w">Pregunta cruzada</text>
+    <text x="126" y="178" class="sub-w">"¿Qué productos del</text>
+    <text x="126" y="194" class="sub-w">informe Q2 tienen</text>
+    <text x="126" y="210" class="sub-w">stock &lt; 40 unidades?"</text>
+  </g>
+
+  <!-- Split arrows -->
+  <path d="M 226 180 L 258 180 L 258 124 L 292 124" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 226 180 L 258 180 L 258 236 L 292 236" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Top: Chroma PDF -->
+  <g filter="url(#shadow)">
+    <rect x="296" y="80" width="236" height="88" rx="10" fill="#306998" stroke="#1e3a5f" stroke-width="1.5"/>
+    <text x="414" y="105" class="box-w">Chroma: hpd5_pdfs</text>
+    <text x="414" y="125" class="sub-w">Chunks de informes Q1–Q3</text>
+    <text x="414" y="143" class="sub-w">→ aporta narrativa y menciones</text>
+    <text x="414" y="157" class="sub-w">   ("Silla Ergonómica en Q2...")</text>
+  </g>
+
+  <!-- Bottom: Chroma SQL -->
+  <g filter="url(#shadow)">
+    <rect x="296" y="192" width="236" height="88" rx="10" fill="#FFD43B" stroke="#b8860b" stroke-width="1.5"/>
+    <text x="414" y="217" class="box-d">Chroma: hpd5_productos</text>
+    <text x="414" y="237" class="sub-d">Filas SQL convertidas a texto</text>
+    <text x="414" y="255" class="sub-d">→ aporta cifras exactas</text>
+    <text x="414" y="269" class="sub-d">   ("Stock: 32 uds · Margen: 38%")</text>
+  </g>
+
+  <!-- Merge arrows -->
+  <path d="M 532 124 L 568 124 L 568 180 L 598 180" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 532 236 L 568 236 L 568 180" fill="none" stroke="#64748b" stroke-width="2"/>
+
+  <!-- Combined list -->
+  <g filter="url(#shadow)">
+    <rect x="602" y="114" width="194" height="132" rx="11" fill="#e65100" stroke="#bf360c" stroke-width="1.5"/>
+    <text x="699" y="142" class="box-w">buscar_combinada()</text>
+    <text x="699" y="164" class="sub-w">k_pdf + k_sql candidatos</text>
+    <text x="699" y="182" class="sub-w">ordenados por distancia</text>
+    <line x1="620" y1="196" x2="778" y2="196" stroke="#fdba74" stroke-width="1"/>
+    <text x="699" y="216" class="sub-w">Mezcla evidencia de</text>
+    <text x="699" y="231" class="sub-w">ambas fuentes</text>
+  </g>
+  <line x1="796" y1="180" x2="828" y2="180" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- Output: Re-ranker + LLM -->
+  <g filter="url(#shadow)">
+    <rect x="832" y="114" width="202" height="132" rx="11" fill="#2e7d32" stroke="#0d3010" stroke-width="1.5"/>
+    <text x="933" y="142" class="box-w">Contexto unificado</text>
+    <text x="933" y="164" class="sub-w">Pasa al Re-ranker y</text>
+    <text x="933" y="180" class="sub-w">luego al LLM para</text>
+    <text x="933" y="196" class="sub-w">responder citando</text>
+    <text x="933" y="212" class="sub-w">PDF + tabla SQL</text>
+  </g>
+
+  <!-- Footer -->
+  <rect x="26" y="308" width="1008" height="28" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="326" class="foot">Mantener colecciones separadas permite ajustar cuántos fragmentos pedir a cada fuente (k_pdf vs. k_sql) y filtrar por origen.</text>
+</svg>

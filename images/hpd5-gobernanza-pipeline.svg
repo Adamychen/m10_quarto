@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 390" role="img" aria-labelledby="title desc">
+  <title id="title">HPD 5 — Hoja de ruta: Gobernanza, evaluación y auditoría de sistemas LLM</title>
+  <desc id="desc">Diagrama guía del taller de Gobernanza en 5 bloques: evaluación con ground truth y LLM-as-a-judge, alucinaciones y abstención, privacidad y anonimización PII, auditoría de sesgo contrafactual, y generación de System Card.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 21px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .box-w { font: 700 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .badge { font: 700 10.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+    .foot { font: 600 12px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="390" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="36" class="title">HPD 5 — Hoja de ruta: Gobernanza, evaluación y auditoría de LLMs</text>
+  <text x="28" y="57" class="subtitle">Antes de llevar un sistema generativo a producción: mide su calidad, frena alucinaciones, protege PII, audita sesgos y documéntalo.</text>
+
+  <!-- PART 1: Evaluación + LLM-as-a-judge -->
+  <g filter="url(#shadow)">
+    <rect x="24" y="86" width="184" height="226" rx="12" fill="#eff6ff" stroke="#4B8BBE" stroke-width="2"/>
+  </g>
+  <rect x="74" y="100" width="84" height="22" rx="11" fill="#4B8BBE"/>
+  <text x="116" y="111" class="badge">PARTE 1 · 04a</text>
+  <rect x="38" y="136" width="156" height="72" rx="9" fill="#4B8BBE" stroke="#1e3a5f"/>
+  <text x="116" y="160" class="box-w">Evaluación</text>
+  <text x="116" y="179" class="sub-w">Ground truth (F1,</text>
+  <text x="116" y="194" class="sub-w">similitud coseno)</text>
+  <rect x="38" y="220" width="156" height="76" rx="9" fill="#306998" stroke="#1e3a5f"/>
+  <text x="116" y="244" class="box-w">LLM-as-a-judge</text>
+  <text x="116" y="263" class="sub-w">Rúbrica JSON</text>
+  <text x="116" y="278" class="sub-w">(1–5 + motivo)</text>
+
+  <line x1="208" y1="199" x2="228" y2="199" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- PART 2: Alucinaciones -->
+  <g filter="url(#shadow)">
+    <rect x="232" y="86" width="184" height="226" rx="12" fill="#fef2f2" stroke="#c62828" stroke-width="2"/>
+  </g>
+  <rect x="282" y="100" width="84" height="22" rx="11" fill="#c62828"/>
+  <text x="324" y="111" class="badge">PARTE 2 · 04b</text>
+  <rect x="246" y="136" width="156" height="72" rx="9" fill="#c62828" stroke="#8e0000"/>
+  <text x="324" y="160" class="box-w">Alucinaciones</text>
+  <text x="324" y="179" class="sub-w">Preguntas trampa</text>
+  <text x="324" y="194" class="sub-w">sin respuesta</text>
+  <rect x="246" y="220" width="156" height="76" rx="9" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
+  <text x="324" y="246" class="box-d" fill="#991b1b">Grounding</text>
+  <text x="324" y="265" class="sub-d">Tasa de abstención</text>
+  <text x="324" y="280" class="sub-d">antes vs. después</text>
+
+  <line x1="416" y1="199" x2="436" y2="199" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- PART 3: Privacidad / PII -->
+  <g filter="url(#shadow)">
+    <rect x="440" y="86" width="184" height="226" rx="12" fill="#fff7ed" stroke="#e65100" stroke-width="2"/>
+  </g>
+  <rect x="490" y="100" width="84" height="22" rx="11" fill="#e65100"/>
+  <text x="532" y="111" class="badge">PARTE 3 · 04c</text>
+  <rect x="454" y="136" width="156" height="72" rx="9" fill="#e65100" stroke="#bf360c"/>
+  <text x="532" y="160" class="box-w">Filtro PII</text>
+  <text x="532" y="179" class="sub-w">DNI, email, teléfono,</text>
+  <text x="532" y="194" class="sub-w">IBAN → tokens</text>
+  <rect x="454" y="220" width="156" height="76" rx="9" fill="#FFD43B" stroke="#b8860b"/>
+  <text x="532" y="244" class="box-d">Ida y vuelta</text>
+  <text x="532" y="263" class="sub-d">Anonimizar → LLM</text>
+  <text x="532" y="278" class="sub-d">→ Desanonimizar</text>
+
+  <line x1="624" y1="199" x2="644" y2="199" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- PART 4: Sesgo contrafactual -->
+  <g filter="url(#shadow)">
+    <rect x="648" y="86" width="184" height="226" rx="12" fill="#fffbeb" stroke="#b8860b" stroke-width="2"/>
+  </g>
+  <rect x="698" y="100" width="84" height="22" rx="11" fill="#b8860b"/>
+  <text x="740" y="111" class="badge">PARTE 4 · 04d</text>
+  <rect x="662" y="136" width="156" height="72" rx="9" fill="#FFD43B" stroke="#b8860b"/>
+  <text x="740" y="160" class="box-d">Auditoría sesgo</text>
+  <text x="740" y="179" class="sub-d">Pares contrafactuales</text>
+  <text x="740" y="194" class="sub-d">(mismo perfil)</text>
+  <rect x="662" y="220" width="156" height="76" rx="9" fill="#306998" stroke="#1e3a5f"/>
+  <text x="740" y="244" class="box-w">Disparidad</text>
+  <text x="740" y="263" class="sub-w">Diferencia media</text>
+  <text x="740" y="278" class="sub-w">entre grupos</text>
+
+  <line x1="832" y1="199" x2="852" y2="199" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- PART 5: System Card -->
+  <g filter="url(#shadow)">
+    <rect x="856" y="86" width="180" height="226" rx="12" fill="#f0fdf4" stroke="#2e7d32" stroke-width="2"/>
+  </g>
+  <rect x="904" y="100" width="84" height="22" rx="11" fill="#2e7d32"/>
+  <text x="946" y="111" class="badge">PARTE 5 · 04e</text>
+  <rect x="870" y="136" width="152" height="160" rx="10" fill="#2e7d32" stroke="#0d3010"/>
+  <text x="946" y="166" class="box-w">System Card</text>
+  <line x1="888" y1="178" x2="1004" y2="178" stroke="#86efac" stroke-width="1"/>
+  <text x="946" y="200" class="sub-w">• Métricas reales</text>
+  <text x="946" y="218" class="sub-w">• Riesgos medidos</text>
+  <text x="946" y="236" class="sub-w">• Mitigaciones</text>
+  <text x="946" y="254" class="sub-w">• Límites de uso</text>
+  <text x="946" y="276" class="sub-w">(exporta .md)</text>
+
+  <!-- Footer -->
+  <rect x="24" y="334" width="1012" height="36" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="530" y="356" class="foot">Competencia CE-6: todo lo que mides aquí (calidad, alucinación, PII, sesgo y System Card) forma parte de tu Proyecto final.</text>
+</svg>

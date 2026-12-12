@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 340" role="img" aria-labelledby="title desc">
+  <title id="title">Recuperación en dos pasos: Bi-encoder rápido + Cross-encoder Re-ranker</title>
+  <desc id="desc">Diagrama que compara el paso 1 (Bi-encoder con embeddings: codifica consulta y chunks por separado para filtrar rápido a top-6) y el paso 2 (Cross-encoder: lee consulta y chunk juntos para reordenar con alta precisión al top-3).</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .zone { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .box-w { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .badge { font: 700 10.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+    .foot { font: 600 12px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="340" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Por qué dos pasos: Retriever rápido (Bi-encoder) + Re-ranker fino (Cross-encoder)</text>
+  <text x="28" y="55" class="subtitle">Primero filtramos todo el corpus en milisegundos; después reordenamos solo los mejores candidatos leyendo pregunta + chunk juntos.</text>
+
+  <!-- STEP 1: Bi-encoder -->
+  <rect x="24" y="76" width="420" height="206" rx="12" fill="#eff6ff" stroke="#306998" stroke-width="1.8"/>
+  <rect x="38" y="88" width="114" height="22" rx="11" fill="#306998"/>
+  <text x="95" y="99" class="badge">PASO 1 · RÁPIDO</text>
+  <text x="162" y="103" class="zone">Bi-encoder (e5-small-v2)</text>
+
+  <g filter="url(#shadow)">
+    <rect x="42" y="124" width="142" height="52" rx="8" fill="#4B8BBE" stroke="#1e3a5f"/>
+    <text x="113" y="146" class="box-w">Pregunta (q)</text>
+    <text x="113" y="163" class="sub-w">se codifica sola</text>
+
+    <rect x="42" y="188" width="142" height="52" rx="8" fill="#4B8BBE" stroke="#1e3a5f"/>
+    <text x="113" y="210" class="box-w">Todos los chunks</text>
+    <text x="113" y="227" class="sub-w">pre-indexados</text>
+  </g>
+
+  <line x1="184" y1="150" x2="218" y2="174" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="184" y1="214" x2="218" y2="190" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="222" y="138" width="204" height="88" rx="10" fill="#306998" stroke="#1e3a5f"/>
+    <text x="324" y="164" class="box-w">Similitud coseno</text>
+    <text x="324" y="184" class="sub-w">Compara miles de vectores</text>
+    <text x="324" y="200" class="sub-w">en milisegundos → Top-6</text>
+    <text x="324" y="215" class="sub-w">(puede colar distractores)</text>
+  </g>
+  <text x="234" y="264" class="sub-d" font-weight="600">q y chunk nunca se "ven" entre sí al codificar</text>
+
+  <!-- Arrow Step 1 -> Step 2 -->
+  <line x1="444" y1="182" x2="480" y2="182" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- STEP 2: Cross-encoder -->
+  <rect x="484" y="76" width="380" height="206" rx="12" fill="#fff7ed" stroke="#e65100" stroke-width="1.8"/>
+  <rect x="498" y="88" width="118" height="22" rx="11" fill="#e65100"/>
+  <text x="557" y="99" class="badge">PASO 2 · PRECISO</text>
+  <text x="626" y="103" class="zone">Cross-encoder (FlashRank)</text>
+
+  <g filter="url(#shadow)">
+    <rect x="504" y="126" width="340" height="36" rx="8" fill="#FFD43B" stroke="#b8860b"/>
+    <text x="674" y="149" class="box-d">[ Pregunta  +  Candidato 1 ]  →  score: 0.94</text>
+
+    <rect x="504" y="170" width="340" height="36" rx="8" fill="#FFD43B" stroke="#b8860b"/>
+    <text x="674" y="193" class="box-d">[ Pregunta  +  Candidato 2 ]  →  score: 0.31</text>
+
+    <rect x="504" y="214" width="340" height="36" rx="8" fill="#FFD43B" stroke="#b8860b"/>
+    <text x="674" y="237" class="box-d">[ Pregunta  +  Candidato 3 ]  →  score: 0.88</text>
+  </g>
+  <text x="674" y="268" class="sub-d" font-weight="600">Atención cruzada palabra a palabra entre q y cada chunk</text>
+
+  <!-- Arrow Step 2 -> Top-3 -->
+  <line x1="864" y1="182" x2="896" y2="182" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- Output Top-3 -->
+  <g filter="url(#shadow)">
+    <rect x="900" y="114" width="136" height="136" rx="12" fill="#2e7d32" stroke="#0d3010" stroke-width="1.5"/>
+    <text x="968" y="146" class="box-w">Top-3 final</text>
+    <line x1="916" y1="158" x2="1020" y2="158" stroke="#86efac" stroke-width="1"/>
+    <text x="968" y="178" class="sub-w">#1 Cand. 1 (0.94)</text>
+    <text x="968" y="196" class="sub-w">#2 Cand. 3 (0.88)</text>
+    <text x="968" y="214" class="sub-w">#3 ...</text>
+    <text x="968" y="236" class="sub-w">→ al prompt LLM</text>
+  </g>
+
+  <!-- Footer -->
+  <rect x="24" y="298" width="1012" height="28" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="316" class="foot">Resultado: velocidad de bi-encoder sobre todo el corpus + precisión de cross-encoder sobre los K mejores candidatos.</text>
+</svg>
