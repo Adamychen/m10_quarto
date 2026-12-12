@@ -29,6 +29,8 @@ jupyter: python3
 2. **Parte 2 — Escenario realista:** corpus real de ArXiv (~1.300 chunks), evaluación con consultas difíciles, comparación BM25 / denso / híbrido y evaluación MTEB
 :::
 
+![Hoja de ruta del HPD 1: pipeline de embeddings y búsqueda semántica en dos escalas.](../images/hpd1-pipeline.svg){#fig-hpd1-pipeline}
+
 ::: {.callout-note icon=false}
 ## ¿Por qué necesitas esto?
 
@@ -61,6 +63,10 @@ Activa antes la GPU gratuita en *Entorno de ejecución → Cambiar tipo de entor
 !pip install -q chromadb==1.5.9 sentence-transformers==5.5.1 fpdf2==2.8.7 arxiv==4.0.0 mteb==2.12.30 matplotlib scikit-learn "pandas<3" langchain==1.3.2 langchain-community==0.3.31 langchain-text-splitters==1.1.2 pypdf==6.12.2 langchain-core==1.4.0 langgraph==1.2.2 openai==2.38.0
 ```
 
+### Paso 0.1 — Importar librerías
+
+Cargamos las librerías que iremos usando a lo largo del taller (descarga de ArXiv, generación/lectura de PDFs, chunking con LangChain, embeddings y base de datos vectorial).
+
 ```{python}
 #| echo: true
 #| eval: false
@@ -70,50 +76,42 @@ import tempfile
 import shutil
 import requests
 import arxiv
-import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 from fpdf import FPDF
 from sklearn.decomposition import PCA
 from sentence_transformers import SentenceTransformer
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 import chromadb
-import numpy as np
 
 plt.rcParams["figure.figsize"] = (8, 5)
 plt.rcParams["figure.dpi"] = 100
+```
 
-# ------------------------------------------------------------------ Parámetros compartidos
-CHUNK_SIZE = 300      # caracteres por chunk  (antes usábamos palabras; ahora LangChain usa caracteres)
-CHUNK_OVERLAP = 50    # caracteres de solapamiento
+### Paso 0.2 — Parámetros compartidos y carpetas temporales
+
+Fijamos en un solo sitio los hiperparámetros clave del pipeline (`CHUNK_SIZE`, `CHUNK_OVERLAP` y `MODEL_NAME`) y creamos dos carpetas temporales limpias: una para el corpus pequeño de la Parte 1 y otra para los papers reales de la Parte 2.
+
+```{python}
+#| echo: true
+#| eval: false
+
+# Parámetros del pipeline (puedes modificarlos en los ejercicios para experimentar)
+CHUNK_SIZE = 300      # caracteres por chunk
+CHUNK_OVERLAP = 50    # caracteres de solapamiento entre chunks consecutivos
 MODEL_NAME = "intfloat/e5-small-v2"
 
-# ------------------------------------------------------------------ Directorios temporales
+# Carpetas temporales aisladas para cada parte del taller
 BASE_DIR = tempfile.mkdtemp()
 CORPUS_SINTETICO = os.path.join(BASE_DIR, "corpus_sintetico")
 CORPUS_REAL = os.path.join(BASE_DIR, "corpus_real")
 os.makedirs(CORPUS_SINTETICO)
 os.makedirs(CORPUS_REAL)
+
 print(f"Directorio temporal: {BASE_DIR}")
-
-# ------------------------------------------------------------------ Modelo de embeddings
-model = SentenceTransformer(MODEL_NAME)
-print(f"Modelo cargado: {MODEL_NAME}")
-print(f"  Dimensión de embeddings: {model.get_embedding_dimension()}")
-
-# ------------------------------------------------------------------ Funciones de embedding (modelo E5)
-def embed_passages(textos):
-    """Documentos/chunks. E5 espera el prefijo 'passage: '. Se codifica por lotes y normalizado."""
-    return model.encode(["passage: " + t for t in textos], normalize_embeddings=True,
-                        batch_size=64, show_progress_bar=False)
-
-def embed_queries(textos):
-    """Consultas. E5 espera el prefijo 'query: '."""
-    return model.encode(["query: " + t for t in textos], normalize_embeddings=True,
-                        show_progress_bar=False)
-
-# ------------------------------------------------------------------ Chroma (cliente compartido)
-client = chromadb.EphemeralClient()
+print(f"Parámetros: CHUNK_SIZE={CHUNK_SIZE}, CHUNK_OVERLAP={CHUNK_OVERLAP}, MODEL={MODEL_NAME}")
 ```
 
 ---
@@ -127,7 +125,26 @@ generados con los abstracts reales de papers de ArXiv: *Attention Is All You Nee
 
 ## 1.1 Corpus: abstracts reales de ArXiv {#sec-hpd1-1-1-corpus}
 
-Usamos `arxiv` para descargar los abstracts de 3 papers clave del módulo. Con `fpdf2` los convertimos en PDFs para que el pipeline de ingesta (carga → chunking → indexación) sea idéntico al que usarás con documentos reales.
+Usamos `arxiv` para descargar los abstracts de 3 papers clave del módulo y `fpdf2` para guardarlos como PDFs. Así el pipeline de ingesta (carga → chunking → indexación) será exactamente igual que con documentos reales.
+
+Primero **descargamos los 3 abstracts** desde la API de ArXiv:
+
+```{python}
+#| echo: true
+#| eval: false
+
+arxiv_client = arxiv.Client()
+ABSTRACT_IDS = ["1706.03762", "1908.10084", "2005.11401"]
+search = arxiv.Search(id_list=ABSTRACT_IDS)
+
+abstracts = {}
+for paper in arxiv_client.results(search):
+    aid = paper.get_short_id().split("v")[0]
+    abstracts[aid] = (paper.title, paper.summary.replace("\n", " ").strip())
+    print(f"  ✅ {aid}: {paper.title[:70]}...")
+```
+
+Ahora **convertimos cada abstract en un archivo `.pdf`** dentro de `CORPUS_SINTETICO`:
 
 ```{python}
 #| echo: true
@@ -147,22 +164,7 @@ def crear_pdf(nombre: str, titulo: str, contenido: str) -> None:
     pdf.output(os.path.join(CORPUS_SINTETICO, nombre))
     print(f"  ✅ {nombre}")
 
-# Descargar abstracts de ArXiv
-arxiv_client = arxiv.Client()
-ABSTRACT_IDS = ["1706.03762", "1908.10084", "2005.11401"]
-search = arxiv.Search(id_list=ABSTRACT_IDS)
-
-abstracts = {}
-for paper in arxiv_client.results(search):
-    aid = paper.get_short_id().split("v")[0]
-    abstracts[aid] = (paper.title, paper.summary.replace("\n", " ").strip())
-    print(f"  ✅ {aid}: {paper.title[:70]}...")
-
-# Construir el corpus con los abstracts
-corpus = {
-    f"{aid}.pdf": (title, summary)
-    for aid, (title, summary) in abstracts.items()
-}
+corpus = {f"{aid}.pdf": (title, summary) for aid, (title, summary) in abstracts.items()}
 
 print("Generando PDFs con abstracts reales...")
 for nombre, (titulo, contenido) in corpus.items():
@@ -226,7 +228,11 @@ El modelo que usamos, `e5-small-v2`, tiene solo 33 millones de parámetros: lige
 
 ## 1.3 Chunking con RecursiveCharacterTextSplitter {#sec-hpd1-1-3-chunking}
 
-En vez de partir a mano por palabras, usamos `RecursiveCharacterTextSplitter` de LangChain: intenta cortar por párrafos (`\n\n`), luego por saltos de línea, luego por frases (`. `) y por último por espacios. Así los chunks mantienen sentido y no se cortan a mitad de una frase.
+En vez de partir a mano por palabras, usamos `RecursiveCharacterTextSplitter` de LangChain: intenta cortar primero por párrafos (`\n\n`), luego por saltos de línea, luego por frases (`. `) y por último por espacios. Además, el **solapamiento** (`CHUNK_OVERLAP = 50`) repite el final de cada bloque al principio del siguiente para que ninguna idea quede partida en dos.
+
+![Cómo divide el texto RecursiveCharacterTextSplitter usando chunk_size y chunk_overlap.](../images/hpd1-chunking-overlap.svg){#fig-hpd1-chunking}
+
+Completa los dos `# TODO` de esta celda para instanciar el splitter y dividir `docs`. En la salida verás cuántos chunks genera cada PDF y su longitud en caracteres.
 
 ```{python}
 #| echo: true
@@ -250,17 +256,42 @@ for i, chunk in enumerate(chunks):
 
 ## 1.4 Embeddings e indexación en Chroma {#sec-hpd1-1-4-embeddings}
 
-Todos los chunks se codifican **en un solo lote** (mucho más rápido que de uno en uno) y se insertan en la colección vectorial.
+Ahora que tenemos los chunks de texto, necesitamos dos piezas: el **modelo de embeddings** (`intfloat/e5-small-v2`) que convierte cada texto en un vector de 384 dimensiones, y la **base de datos vectorial** (`Chroma`) donde los guardaremos para buscar por similitud.
 
 ::: {.callout-note icon=false}
 ## Los prefijos `query:` y `passage:` de E5
 
-La familia E5 se entrenó con un prefijo distinto para consultas (`query: `) y documentos (`passage: `), y su ficha pide usarlos. Las funciones `embed_queries` y `embed_passages` de la celda de configuración ya lo hacen por ti. ¿Importan mucho? **Mídelo, no lo asumas:** en una prueba nuestra con `e5-small-v2` sobre 5.400 documentos de FiQA, omitirlos cambió el recall@10 en medio punto (0,716 frente a 0,721). Esa prueba usa **otra muestra** de FiQA, distinta de la del entregable (otras consultas y otro tamaño de corpus), así que sus cifras **no son comparables** con las de las 50 consultas del entregable. Poco, pero otros modelos y otros corpus pueden comportarse distinto, y seguir la ficha del modelo no cuesta nada.
+La familia E5 se entrenó con un prefijo distinto para consultas (`query: `) y documentos (`passage: `), y su ficha pide usarlos. Las funciones `embed_queries` y `embed_passages` de la siguiente celda se encargan de añadirlos automáticamente y normalizar los vectores. ¿Importan mucho? **Mídelo, no lo asumas:** en una prueba nuestra con `e5-small-v2` sobre 5.400 documentos de FiQA, omitirlos cambió el recall@10 en medio punto (0,716 frente a 0,721). Seguir la ficha del modelo no cuesta nada y evita sorpresas con otros modelos o corpus.
 :::
+
+**Paso 1.4.1 — Cargar el modelo E5 y definir los helpers de codificación.** Esta celda descarga el modelo (una sola vez, ~130 MB) y prepara `embed_passages` (para chunks) y `embed_queries` (para preguntas):
 
 ```{python}
 #| echo: true
 #| eval: false
+
+model = SentenceTransformer(MODEL_NAME)
+print(f"Modelo cargado: {MODEL_NAME}")
+print(f"  Dimensión de embeddings: {model.get_embedding_dimension()}")
+
+def embed_passages(textos):
+    """Documentos/chunks. E5 espera el prefijo 'passage: '. Se codifica por lotes y normalizado."""
+    return model.encode(["passage: " + t for t in textos], normalize_embeddings=True,
+                        batch_size=64, show_progress_bar=False)
+
+def embed_queries(textos):
+    """Consultas. E5 espera el prefijo 'query: '."""
+    return model.encode(["query: " + t for t in textos], normalize_embeddings=True,
+                        show_progress_bar=False)
+```
+
+**Paso 1.4.2 — Crear la colección en Chroma e indexar los chunks.** Inicializamos un cliente en memoria (`EphemeralClient`), calculamos todos los embeddings en un solo lote y los insertamos en la colección `hpd1_sintetico` (completa el `# TODO` de `collection.add()`):
+
+```{python}
+#| echo: true
+#| eval: false
+
+client = chromadb.EphemeralClient()
 
 collection = client.get_or_create_collection(
     name="hpd1_sintetico",
@@ -471,6 +502,8 @@ Si una pregunta tiene 5 chunks relevantes y $k=1$, el recall@1 solo puede valer 
 
 :::
 
+**Paso 1.7.1 — Funciones auxiliares de evaluación.** Aquí tienes listas `ids_relevantes` (para localizar el ground truth por contenido), `hit_at_k` y `reciprocal_rank`:
+
 ```{python}
 #| echo: true
 #| eval: false
@@ -481,6 +514,25 @@ def ids_relevantes(collection, fuente_id, frases):
     return [cid for cid, texto, meta in zip(datos["ids"], datos["documents"], datos["metadatas"])
             if meta["fuente"].startswith(fuente_id) and any(f in texto.lower() for f in frases)]
 
+
+def hit_at_k(retrieved_ids, relevant_ids, k):
+    """1.0 si algún relevante aparece entre los k primeros, 0.0 si no."""
+    return float(any(r in relevant_ids for r in retrieved_ids[:k]))
+
+
+def reciprocal_rank(retrieved_ids, relevant_ids):
+    """1/posición del primer relevante (0.0 si no aparece)."""
+    for pos, r in enumerate(retrieved_ids, start=1):
+        if r in relevant_ids:
+            return 1.0 / pos
+    return 0.0
+```
+
+**Paso 1.7.2 — Tu turno: implementa `recall_at_k`.** Completa la función y comprueba que pasa la comprobación rápida del final de la celda:
+
+```{python}
+#| echo: true
+#| eval: false
 
 def recall_at_k(retrieved_ids: list, relevant_ids: list, k: int) -> float:
     """
@@ -504,18 +556,16 @@ def recall_at_k(retrieved_ids: list, relevant_ids: list, k: int) -> float:
     return ...  # ← completar
 
 
-def hit_at_k(retrieved_ids, relevant_ids, k):
-    """1.0 si algún relevante aparece entre los k primeros, 0.0 si no."""
-    return float(any(r in relevant_ids for r in retrieved_ids[:k]))
+# Comprobación rápida (descomenta cuando lo hayas implementado):
+# assert recall_at_k(["a", "b", "c"], ["a", "c", "d", "e"], k=3) == 0.5
+# print("✅ recall_at_k correcto")
+```
 
+**Paso 1.7.3 — Ejecutar la evaluación sobre el corpus de abstracts.** Definimos 5 preguntas con su documento esperado y frases clave, y medimos `recall@k`, `hit@k` y `MRR` para $k \in \{1, 3, 5\}$:
 
-def reciprocal_rank(retrieved_ids, relevant_ids):
-    """1/posición del primer relevante (0.0 si no aparece)."""
-    for pos, r in enumerate(retrieved_ids, start=1):
-        if r in relevant_ids:
-            return 1.0 / pos
-    return 0.0
-
+```{python}
+#| echo: true
+#| eval: false
 
 # (consulta) -> (documento correcto, frases clave que debe contener un chunk relevante)
 QUERIES_PRUEBA = {
@@ -571,6 +621,8 @@ print("✅ Parte 1 limpiada (colecciones + corpus temporal eliminados)")
 En esta segunda parte repetimos el pipeline sobre un corpus real: 6 papers descargados de ArXiv. Además añadimos una evaluación profesional con MTEB para validar la calidad del modelo de embeddings.
 
 ## 2.1 Corpus real — Descarga de ArXiv {#sec-hpd1-2-1-corpus-real}
+
+Descargamos los PDFs completos de 6 papers fundamentales del módulo (Transformer, BERT, SBERT, RAG, LoRA y RAGAS). Si falla la descarga de alguno por red, el código guarda automáticamente su abstract como respaldo para que puedas seguir sin bloquearte.
 
 ```{python}
 #| echo: true
@@ -629,12 +681,16 @@ if len(pdfs_descargados) == 0:
 
 ## 2.2 Carga, chunking e indexación del corpus real {#sec-hpd1-2-2-carga-real}
 
+Reutilizamos exactamente las mismas funciones de la Parte 1 (`cargar_pdfs` y `RecursiveCharacterTextSplitter`), pero ahora sobre ~100 páginas reales de PDFs.
+
+**Paso 2.2.1 — Cargar y trocear los 6 papers.** Fíjate en el salto de escala respecto a la Parte 1 (de una docena de chunks a más de mil):
+
 ```{python}
 #| echo: true
 #| eval: false
 
 docs_real = cargar_pdfs(CORPUS_REAL)
-print(f"Documentos reales cargados: {len(docs_real)}")
+print(f"Páginas/documentos reales cargados: {len(docs_real)}")
 
 splitter_real = RecursiveCharacterTextSplitter(
     chunk_size=CHUNK_SIZE,
@@ -643,7 +699,14 @@ splitter_real = RecursiveCharacterTextSplitter(
 chunks_real = splitter_real.split_documents(docs_real)
 
 total_chars = sum(len(c.page_content) for c in chunks_real)
-print(f"Chunks reales generados: {len(chunks_real)} ({total_chars} caracteres totales)")
+print(f"Chunks reales generados: {len(chunks_real)} ({total_chars:,} caracteres totales)")
+```
+
+**Paso 2.2.2 — Calcular embeddings por lotes e indexar en Chroma.** Gracias a `batch_size=64` en `embed_passages`, vectorizar ~1.300 chunks tarda apenas unos segundos en GPU:
+
+```{python}
+#| echo: true
+#| eval: false
 
 collection_real = client.get_or_create_collection(
     name="hpd1_real",
@@ -672,6 +735,8 @@ print(f"Indexación completada: {collection_real.count()} vectores en Chroma")
 ```
 
 ## 2.3 Búsqueda semántica sobre papers reales {#sec-hpd1-2-3-busqueda-real}
+
+Probamos 5 preguntas directas sobre el índice real de ~1.300 chunks y comprobamos si el primer resultado (`top-1`) proviene del paper correcto y con una distancia coseno baja.
 
 ```{python}
 #| echo: true
@@ -747,7 +812,11 @@ print("   (el recall@5 es bajo por construcción: hay muchos chunks relevantes p
 
 ## 2.5 Línea base léxica y búsqueda híbrida {#sec-hpd1-2-5-hibrida}
 
-Una evaluación solo vale en comparación. Construimos una **línea base léxica** (BM25, explicado en [01e](01e-recuperacion.qmd#sec-bm25)) y una **búsqueda híbrida** que fusiona los rankings de BM25 y del modelo denso con *Reciprocal Rank Fusion*. La implementación está dada: tu trabajo es interpretarla.
+Una evaluación solo vale en comparación. Construimos una **línea base léxica** (BM25, explicado en [01e](01e-recuperacion.qmd#sec-bm25)) y una **búsqueda híbrida** que fusiona los rankings de BM25 y del modelo denso con *Reciprocal Rank Fusion* (RRF). La implementación está dada: tu trabajo es entender qué hace cada pieza e interpretar la comparativa.
+
+![Esquema de búsqueda híbrida: BM25 y búsqueda densa en paralelo fusionados con Reciprocal Rank Fusion.](../images/hpd1-hibrida-rrf.svg){#fig-hpd1-hibrida-rrf}
+
+**Paso 2.5.1 — Construir el índice léxico BM25.** Tokenizamos todos los chunks de `collection_real` y creamos un índice invertido que puntúa coincidencias exactas de términos:
 
 ```{python}
 #| echo: true
@@ -787,6 +856,14 @@ class BM25:
 
 datos = collection_real.get(include=["documents"])
 bm25 = BM25(datos["documents"], datos["ids"])
+print(f"Índice BM25 creado sobre {len(datos['ids'])} chunks")
+```
+
+**Paso 2.5.2 — Definir la fusión híbrida (RRF).** Combinamos el ranking léxico y el denso usando únicamente las posiciones ($1/(c + \text{pos})$, con $c=60$), sin necesidad de reescalar puntuaciones:
+
+```{python}
+#| echo: true
+#| eval: false
 
 def ranking_bm25(query):
     return bm25.ranking(query)
@@ -797,6 +874,13 @@ def ranking_hibrido(query, c=60):
         for pos, cid in enumerate(ranking, start=1):
             puntos[cid] += 1 / (c + pos)
     return [cid for cid, _ in puntos.most_common()]
+```
+
+**Paso 2.5.3 — Comparar Denso vs. BM25 vs. Híbrido.** Ejecuta esta celda para ver tanto el resumen global (`hit@5`, `recall@5`, `MRR`) como la posición exacta del primer chunk relevante en cada consulta:
+
+```{python}
+#| echo: true
+#| eval: false
 
 METODOS = [("Denso", ranking_denso), ("BM25", ranking_bm25), ("Híbrido", ranking_hibrido)]
 

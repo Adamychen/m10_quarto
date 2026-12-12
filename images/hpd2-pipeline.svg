@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 400" role="img" aria-labelledby="title desc">
+  <title id="title">HPD 2 — Mapa del taller: Agente analítico con Tool Calling</title>
+  <desc id="desc">Diagrama guía del taller HPD 2: pregunta del usuario sobre el dataset Titanic, bucle ReAct del agente con LLM y system prompt, llamada a herramientas pandas y de visualización, respuesta final y batería de evaluación.</desc>
+  <defs>
+    <filter id="shadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#e65100"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#306998"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 21px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .zone-title { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .box-title-w { font: 700 14px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .box-sub-w { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-title-d { font: 700 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .box-sub-d { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .label { font: 600 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; text-anchor: middle; }
+    .badge { font: 700 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+    .badge-dark { font: 700 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; dominant-baseline: central; }
+    .step-text { font: 600 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; dominant-baseline: central; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="400" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="36" class="title">HPD 2 — Hoja de ruta: Agente analítico con Tool Calling (ReAct)</text>
+  <text x="28" y="57" class="subtitle">El LLM no adivina cifras: razona qué herramienta llamar, inspecciona el resultado sobre Titanic y responde con datos reales.</text>
+
+  <!-- Left: User Question -->
+  <g filter="url(#shadow)">
+    <rect x="26" y="138" width="172" height="92" rx="12" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+    <text x="112" y="168" class="box-title-w">Pregunta en</text>
+    <text x="112" y="186" class="box-title-w">lenguaje natural</text>
+    <text x="112" y="208" class="box-sub-w">"¿Tasa de supervivencia</text>
+    <text x="112" y="222" class="box-sub-w">por clase y sexo?"</text>
+  </g>
+  <line x1="198" y1="184" x2="232" y2="184" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Center: ReAct Loop Container -->
+  <rect x="236" y="78" width="582" height="248" rx="14" fill="#f8fafc" stroke="#306998" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="252" y="90" width="110" height="22" rx="11" fill="#306998"/>
+  <text x="307" y="101" class="badge">BUCLE ReAct</text>
+  <text x="372" y="105" class="zone-title">Razonar → Elegir Tool → Observar resultado (Parte 3 y Parte 4)</text>
+
+  <!-- LLM + System Prompt -->
+  <g filter="url(#shadow)">
+    <rect x="258" y="130" width="198" height="106" rx="10" fill="#306998" stroke="#1e3a5f" stroke-width="1.5"/>
+    <text x="357" y="158" class="box-title-w">LLM + System Prompt</text>
+    <text x="357" y="179" class="box-sub-w">Llamus US / Ollama</text>
+    <text x="357" y="196" class="box-sub-w">Decide qué @tool invocar</text>
+    <text x="357" y="213" class="box-sub-w">y sintetiza la respuesta</text>
+  </g>
+
+  <!-- Bidirectional arrows LLM <-> Tools -->
+  <path d="M 458 164 C 492 146, 514 146, 548 164" fill="none" stroke="#e65100" stroke-width="2.2" marker-end="url(#arrow-orange)"/>
+  <text x="504" y="140" class="label" fill="#bf360c">tool_call(args)</text>
+
+  <path d="M 548 204 C 514 222, 492 222, 456 204" fill="none" stroke="#306998" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+  <text x="502" y="230" class="label" fill="#1e3a5f">observación</text>
+
+  <!-- Tools Stack -->
+  <g filter="url(#shadow)">
+    <rect x="552" y="122" width="244" height="44" rx="8" fill="#e65100" stroke="#bf360c" stroke-width="1.5"/>
+    <text x="674" y="141" class="box-title-w">consulta_pandas</text>
+    <text x="674" y="156" class="box-sub-w">Evalúa expresiones sobre df</text>
+
+    <rect x="552" y="174" width="244" height="44" rx="8" fill="#e65100" stroke="#bf360c" stroke-width="1.5"/>
+    <text x="674" y="193" class="box-title-w">describe_schema</text>
+    <text x="674" y="208" class="box-sub-w">Columnas, tipos y nulos</text>
+
+    <rect x="552" y="226" width="244" height="44" rx="8" fill="#e65100" stroke="#bf360c" stroke-width="1.5"/>
+    <text x="674" y="245" class="box-title-w">Tools de visualización</text>
+    <text x="674" y="260" class="box-sub-w">histograma · barras · boxplot · libre</text>
+  </g>
+
+  <!-- Dataset Titanic pill under tools -->
+  <g filter="url(#shadow)">
+    <rect x="572" y="280" width="204" height="34" rx="8" fill="#FFD43B" stroke="#b8860b" stroke-width="1.5"/>
+    <text x="674" y="301" class="box-title-d">Dataset Titanic (pandas df)</text>
+  </g>
+  <line x1="674" y1="270" x2="674" y2="280" stroke="#b8860b" stroke-width="1.8"/>
+
+  <!-- Arrow out of ReAct to Final Answer / Eval -->
+  <line x1="818" y1="184" x2="852" y2="184" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Right: Output + Evaluation -->
+  <g filter="url(#shadow)">
+    <rect x="856" y="114" width="178" height="140" rx="12" fill="#2e7d32" stroke="#0d3010" stroke-width="1.5"/>
+    <text x="945" y="144" class="box-title-w">Respuesta +</text>
+    <text x="945" y="162" class="box-title-w">Evaluación</text>
+    <line x1="876" y1="174" x2="1014" y2="174" stroke="#86efac" stroke-width="1"/>
+    <text x="945" y="194" class="box-sub-w">• Cifras verificables</text>
+    <text x="945" y="212" class="box-sub-w">• Gráficos generados</text>
+    <text x="945" y="230" class="box-sub-w">• Batería de pruebas</text>
+    <text x="945" y="244" class="box-sub-w">  y tabla de evaluación</text>
+  </g>
+
+  <!-- Bottom Roadmap Strip -->
+  <rect x="26" y="344" width="1008" height="38" rx="9" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1"/>
+  <circle cx="50" cy="363" r="10" fill="#4B8BBE"/><text x="50" y="363" class="badge">1</text>
+  <text x="67" y="363" class="step-text">Setup y LLM</text>
+
+  <circle cx="205" cy="363" r="10" fill="#FFD43B"/><text x="205" y="363" class="badge-dark">2</text>
+  <text x="222" y="363" class="step-text">Explorar Titanic</text>
+
+  <circle cx="385" cy="363" r="10" fill="#e65100"/><text x="385" y="363" class="badge">3</text>
+  <text x="402" y="363" class="step-text">Definir @tools</text>
+
+  <circle cx="565" cy="363" r="10" fill="#306998"/><text x="565" y="363" class="badge">4</text>
+  <text x="582" y="363" class="step-text">Construir agente ReAct</text>
+
+  <circle cx="795" cy="363" r="10" fill="#2e7d32"/><text x="795" y="363" class="badge">5</text>
+  <text x="812" y="363" class="step-text">Evaluar y extender</text>
+</svg>
