@@ -50,10 +50,13 @@ Ejecuta **ya** la celda de instalación de más abajo y sigue leyendo mientras t
 !pip install -q langgraph==1.2.2 langgraph-prebuilt==1.1.0 langgraph-checkpoint==4.1.1 langchain-openai==1.2.2 python-dotenv==1.2.2 langchain-core==1.4.0 openai==2.38.0
 ```
 
+### Paso 0.1 — Cargar la API key
+
+Esta celda carga `LLM_API_KEY` desde `.env` (local) o desde los Secrets 🔑 de Google Colab.
+
 ```{python}
 #| echo: true
 
-import os
 """
 Setup compartido para la API key de Llamus en todos los notebooks.
 Inyectado en cada .qmd/.ipynb vía scripts/sync_setup_keys.py (pre-render).
@@ -103,8 +106,11 @@ else:
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 import warnings
 warnings.filterwarnings("ignore")
-print("Librerías cargadas correctamente.")
 ```
+
+### Paso 0.2 — Configurar el modelo LLM
+
+Conectamos con el endpoint de Llamus US (`temperature=0` para que las decisiones de routing y evaluación sean estables):
 
 ```{python}
 #| echo: true
@@ -125,7 +131,13 @@ else:
 
 # Parte 1 — Patrones de 02f como grafos {#sec-hpd3-p1}
 
-Un grafo de LangGraph tiene tres ingredientes: un estado (un `TypedDict` que viaja por los nodos), unos nodos (funciones que reciben y devuelven el estado) y unas aristas (transiciones entre nodos, con `add_conditional_edges` para ramas). Empezamos traduciendo los tres patrones de workflow de 02f.
+Piensa en un grafo de LangGraph como una **línea de montaje con bifurcaciones**:
+
+- **Estado (`TypedDict`):** es la "carpeta del expediente" que va pasando de una estación a otra; cada nodo lee lo que necesita y anota su resultado.
+- **Nodos:** funciones Python (muchas llaman al LLM) que hacen una tarea concreta.
+- **Aristas:** flechas que deciden qué estación va después (fijas con `add_edge`, o dinámicas según el estado con `add_conditional_edges`).
+
+Empezamos traduciendo los tres patrones de workflow de 02f.
 
 ## 1.1 Routing: un clasificador despacha a manejadores especializados {#sec-hpd3-routing}
 
@@ -145,6 +157,8 @@ flowchart LR
     A2 --> R
 ```
 :::
+
+**Paso 1.1.1 — Definir el estado y el nodo clasificador.** `EstadoRouting` es el diccionario tipado que viaja de un nodo a otro; el nodo `clasificador` rellena `state["ruta"]` con `"factual"` o `"analitica"`:
 
 ```{python}
 #| echo: true
@@ -168,6 +182,12 @@ def clasificador(state: EstadoRouting) -> EstadoRouting:
     ruta = resp.content.strip().lower()
     state["ruta"] = "factual" if ruta.startswith("fact") else "analitica"
     return state
+```
+
+**Paso 1.1.2 — Tu turno: implementa los dos manejadores especializados.** Completa `experto_factual` y `experto_analitico` para que cada uno invoque al LLM con un estilo distinto y guarde el texto en `state["respuesta"]`:
+
+```{python}
+#| echo: true
 
 # ─── COMPLETAR: los dos manejadores especializados ───
 # TODO: crear experto_factual(state) → llm.invoke con un system prompt
@@ -185,6 +205,12 @@ def experto_analitico(state: EstadoRouting) -> EstadoRouting:
     # TODO: resp = llm.invoke([...])
     # TODO: state["respuesta"] = resp.content
     return state  # ← completar
+```
+
+**Paso 1.1.3 — Conectar los nodos y compilar el grafo.** `add_conditional_edges` lee `state["ruta"]` mediante `decidir_ruta` y despacha la ejecución a uno de los dos expertos:
+
+```{python}
+#| echo: true
 
 def decidir_ruta(state: EstadoRouting) -> Literal["experto_factual", "experto_analitico"]:
     return "experto_factual" if state["ruta"] == "factual" else "experto_analitico"
@@ -205,6 +231,8 @@ grafo_routing.add_edge("experto_analitico", END)
 app_routing = grafo_routing.compile()
 print("✅ Grafo de routing compilado")
 ```
+
+**Paso 1.1.4 — Probar el routing con dos preguntas distintas** (una factual y otra analítica) y comprobar qué ruta elige el clasificador:
 
 ```{python}
 #| echo: true
@@ -251,6 +279,8 @@ flowchart LR
 ```
 :::
 
+**Paso 1.2.1 — Definir estado, `generador` y `evaluador`.** El generador incorpora las críticas previas; el evaluador puntúa del 1 al 5 y añade una crítica concreta si el borrador aún no aprueba:
+
 ```{python}
 #| echo: true
 
@@ -290,6 +320,12 @@ def evaluador(state: EstadoEvalOpt) -> EstadoEvalOpt:
         state["score"] = 1
     state["criticas"].append(lineas[1].strip() if len(lineas) > 1 else "Mejora la claridad.")
     return state
+```
+
+**Paso 1.2.2 — Cerrar el ciclo con `comprobar_calidad` y compilar.** La arista condicional devuelve `"generador"` para iterar o `"fin"` si `score >= 4` o se agota `MAX_INTENTOS`:
+
+```{python}
+#| echo: true
 
 def comprobar_calidad(state: EstadoEvalOpt) -> str:
     """Arista condicional: aprueba si score >= 4 o se agotaron los intentos."""
@@ -309,6 +345,8 @@ grafo_evalopt.add_conditional_edges("evaluador", comprobar_calidad, {
 app_evalopt = grafo_evalopt.compile()
 print("✅ Grafo evaluator-optimizer compilado")
 ```
+
+**Paso 1.2.3 — Ejecutar el bucle** y observar cuántos intentos ha necesitado para superar el umbral:
 
 ```{python}
 #| echo: true
@@ -334,7 +372,11 @@ El evaluator-optimizer brilla en tareas con criterios de calidad claros: informe
 
 ## 1.3 Parallelization: fan-out con `Send` {#sec-hpd3-parallelization}
 
-El patrón de parallelization de 02f lanza varias llamadas en paralelo y combina sus salidas. En LangGraph se usa `Send` desde una arista condicional que genera varias ejecuciones del nodo worker, una por subtarea. La estructura canónica tiene tres piezas: un nodo despachador (no-op cuya arista condicional emite los `Send`), el worker que se ejecuta en paralelo (cada rama recibe un subestado con sus propios campos) y un nodo join que reúne las ramas:
+El patrón de parallelization de 02f lanza varias llamadas en paralelo y combina sus salidas. En LangGraph se usa `Send` desde una arista condicional que genera varias ejecuciones del nodo worker, una por subtarea. La estructura canónica tiene tres piezas: un nodo despachador (no-op cuya arista condicional emite los `Send`), el worker que se ejecuta en paralelo y un nodo join que reúne las ramas mediante el reducer `operator.add`:
+
+![Parallelization en LangGraph: fan-out con Send() y reunión de hallazgos con operator.add.](../images/hpd3-parallelization-send.svg){#fig-hpd3-parallelization}
+
+**Paso 1.3.1 — Definir el estado con reducer y el worker `auditar`.** Fíjate en `Annotated[list, operator.add]`: le dice a LangGraph que **concatene** las listas devueltas por las 3 ramas paralelas en lugar de sobrescribirlas:
 
 ```{python}
 #| echo: true
@@ -373,6 +415,12 @@ def auditar(state: EstadoAuditoria) -> dict:
 def consolidar(state: EstadoAuditoria) -> None:
     """Join: no-op. Los hallazgos ya quedaron acumulados en el estado padre."""
     return None
+```
+
+**Paso 1.3.2 — Conectar fan-out / fan-in y compilar el grafo:**
+
+```{python}
+#| echo: true
 
 grafo_auditoria = StateGraph(EstadoAuditoria)
 grafo_auditoria.add_node("despachar", despachar)
@@ -385,6 +433,8 @@ grafo_auditoria.add_edge("consolidar", END)
 app_auditoria = grafo_auditoria.compile()
 print("✅ Grafo de auditoría paralela compilado")
 ```
+
+**Paso 1.3.3 — Ejecutar la auditoría en 3 dimensiones simultáneas** (seguridad, rendimiento y estilo):
 
 ```{python}
 #| echo: true
@@ -420,11 +470,15 @@ Con `Send`, las tres auditorías se lanzan como tareas independientes y LangGrap
 
 # Parte 2 — Human-in-the-loop {#sec-hpd3-p2}
 
-Los agentes de producción deben saber cuándo pausar y pedir intervención humana. LangGraph lo resuelve con `interrupt()`: el grafo se detiene en ese nodo, devuelve el control al llamador, y se reanuda con `Command(resume=...)`.
+En un sistema real, no quieres que un agente envíe un correo a dirección, borre registros o apruebe un pago **sin que una persona dé el visto bueno**. LangGraph permite **congelar** el flujo justo antes de la acción crítica (`interrupt()`), guardar la "foto" del expediente en un *checkpointer* y retomarlo más tarde exactamente donde se quedó (`Command(resume=...)`).
 
 ## 2.1 Gate de aprobación con interrupt {#sec-hpd3-interrupt}
 
-Simulamos un asistente que genera un informe y, antes de "enviarlo", pide aprobación:
+Simulamos un asistente que genera un informe y, antes de "enviarlo", se pausa en `interrupt()` para pedir aprobación humana. Observa cómo intervienen **dos llamadas separadas** enlazadas por el `checkpointer` y el `thread_id`:
+
+![Flujo Human-in-the-loop con interrupt(), InMemorySaver y Command(resume).](../images/hpd3-hitl-interrupt.svg){#fig-hpd3-hitl}
+
+**Paso 2.1.1 — Definir el grafo con `interrupt()` y compilarlo con `InMemorySaver`:**
 
 ```{python}
 #| echo: true
@@ -474,6 +528,27 @@ app_informe = grafo_informe.compile(checkpointer=checkpointer)
 print("✅ Grafo con interrupt compilado (checkpointer activo)")
 ```
 
+**Paso 2.1.2 — Primera llamada (`invoke` hasta la pausa).** Ejecuta esta celda: el grafo redactará el borrador y se detendrá en `gate` devolviéndote el control sin enviar nada todavía:
+
+```{python}
+#| echo: true
+#| eval: false
+
+config = {"configurable": {"thread_id": "informe-1"}}
+
+if not LLM_KEY:
+    print("⚠️  Configura LLM_API_KEY en .env")
+else:
+    primer = app_informe.invoke(
+        {"peticion": "Resumen del Q2 para la dirección", "borrador": "", "aprobado": False, "estado": ""},
+        config,
+    )
+    print(f"Estado tras el interrupt: {primer['estado']}")
+    print(f"Borrador pendiente de aprobación:\n{primer['borrador'][:250]}...")
+```
+
+**Paso 2.1.3 — Segunda llamada (`Command(resume=...)`).** Una vez leído el borrador, reanudamos el mismo `thread_id` inyectando la decisión humana (prueba a cambiar `"aprobar"` por `"rechazar"`):
+
 ```{python}
 #| echo: true
 #| eval: false
@@ -481,19 +556,9 @@ print("✅ Grafo con interrupt compilado (checkpointer activo)")
 if not LLM_KEY:
     print("⚠️  Configura LLM_API_KEY en .env")
 else:
-    config = {"configurable": {"thread_id": "informe-1"}}
-    # Primera llamada: el grafo llega al interrupt y devuelve el control
-    primer = app_informe.invoke(
-        {"peticion": "Resumen del Q2 para la dirección", "borrador": "", "aprobado": False, "estado": ""},
-        config,
-    )
-    print(f"Estado tras el interrupt: {primer['estado']}")
-    print(f"El grafo espera aprobación del borrador: '{primer['borrador'][:60]}...'")
-
-    # Segunda llamada: reanudamos con Command(resume=...) — aquí simula la decisión humana
     decision_humana = "aprobar"  # cambia a "rechazar" para ver la otra rama
     resultado = app_informe.invoke(Command(resume=decision_humana), config)
-    print(f"\nDecisión humana: {decision_humana}")
+    print(f"Decisión humana: {decision_humana}")
     print(f"Estado final: {resultado['estado']}")
 ```
 
@@ -520,9 +585,11 @@ Este es el mecanismo de los gates de aprobación de 02f: en producción, `resume
 
 # Parte 3 — Multi-agente supervisor {#sec-hpd3-p3}
 
-En la arquitectura supervisor de 02e, un agente principal delega en agentes especializados. Con `create_agent` (de `langchain.agents`, antes `langgraph-prebuilt`) cada especialista es un agente ReAct completo con sus propias tools. El supervisor decide a quién delegar.
+Cuando un problema mezcla tareas muy distintas (calcular cifras en una tabla vs. redactar un informe ejecutivo), meter todo en un solo agente con decenas de tools suele confundir al modelo. La solución es **dividir el trabajo como en un equipo real**: un **supervisor** recibe la pregunta y decide a qué especialista delegarla (`analista` o `redactor`), y cada especialista tiene solo sus propias herramientas.
 
 ## 3.1 Agentes especializados {#sec-hpd3-agentes-especializados}
+
+Empezamos cargando un pequeño dataset de ventas por región (`df_ventas`) que consultará el agente analista:
 
 ```{python}
 #| echo: true
@@ -538,6 +605,8 @@ df_ventas = pd.DataFrame({
 })
 print(df_ventas.to_string(index=False))
 ```
+
+**Paso 3.1.1 — Definir las herramientas de cada especialista.** `consulta_ventas` accede a `df_ventas` (completa el `try/except` seguro) y `resumen_informe` devuelve notas ejecutivas por región:
 
 ```{python}
 #| echo: true
@@ -571,17 +640,24 @@ def resumen_informe(region: str) -> str:
         "Norte": "El Norte crece en audio: NovaBuds Pro acapara el 60% de las ventas de la región.",
     }
     return informes.get(region, f"Sin informe para {region}.")
+```
+
+**Paso 3.1.2 — Crear los dos agentes ReAct (`analista` y `redactor`)** con `create_agent`, cada uno con su `system_prompt` y su propia herramienta:
+
+```{python}
+#| echo: true
+#| eval: false
 
 if LLM_KEY:
     analista = create_agent(
         llm,
         tools=[consulta_ventas],
-        prompt="Eres un analista de datos. Responde SOLO con datos de df_ventas usando la tool consulta_ventas. Responde en español, conciso.",
+        system_prompt="Eres un analista de datos. Responde SOLO con datos de df_ventas usando la tool consulta_ventas. Responde en español, conciso.",
     )
     redactor = create_agent(
         llm,
         tools=[resumen_informe],
-        prompt="Eres un redactor de informes ejecutivos. Usa resumen_informe para obtener datos y redacta un informe breve en español.",
+        system_prompt="Eres un redactor de informes ejecutivos. Usa resumen_informe para obtener datos y redacta un informe breve en español.",
     )
     print("✅ Agentes analista y redactor creados")
 else:
@@ -592,6 +668,10 @@ else:
 ## 3.2 El supervisor que delega {#sec-hpd3-supervisor}
 
 El supervisor es el nodo central: recibe la petición del usuario, decide qué especialista la resuelve (o si responde él mismo) y orquesta el bucle:
+
+![Arquitectura multi-agente Supervisor delegando entre Analista y Redactor con retorno al supervisor.](../images/hpd3-supervisor-multiagente.svg){#fig-hpd3-supervisor}
+
+**Paso 3.2.1 — Definir el estado compartido y los nodos (`supervisor`, `nodo_analista`, `nodo_redactor`):**
 
 ```{python}
 #| echo: true
@@ -626,6 +706,12 @@ def nodo_analista(state: EstadoSupervisor) -> EstadoSupervisor:
 def nodo_redactor(state: EstadoSupervisor) -> EstadoSupervisor:
     result = redactor.invoke({"messages": state["messages"]})
     return {"messages": [result["messages"][-1]]}
+```
+
+**Paso 3.2.2 — Conectar el bucle del supervisor y compilar `app_sup`:**
+
+```{python}
+#| echo: true
 
 def ruta_supervisor(state: EstadoSupervisor) -> str:
     return state["siguiente"]
@@ -646,6 +732,8 @@ grafo_sup.add_edge("redactor", "supervisor")
 app_sup = grafo_sup.compile()
 print("✅ Supervisor multi-agente compilado")
 ```
+
+**Paso 3.2.3 — Probar el supervisor** con una pregunta de datos, una de informe y una general:
 
 ```{python}
 #| echo: true

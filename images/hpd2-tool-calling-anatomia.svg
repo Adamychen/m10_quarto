@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 360" role="img" aria-labelledby="title desc">
+  <title id="title">Cómo ve el LLM una herramienta (@tool) en Tool Calling</title>
+  <desc id="desc">Diagrama que muestra que el LLM no ve el código interno de la función Python, sino solo su nombre, tipos y docstring (JSON Schema); el LLM emite una llamada estructurada y Python la ejecuta sobre el DataFrame devolviendo el resultado como texto.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#e65100"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .zone { font: 700 12.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .box-w { font: 700 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .mono { font: 500 11.5px ui-monospace, 'SFMono-Regular', Menlo, monospace; fill: #0f172a; }
+    .badge { font: 700 10.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="360" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Anatomía de un @tool: qué ve el LLM y qué ejecuta Python</text>
+  <text x="28" y="55" class="subtitle">El LLM nunca ejecuta código ni ve el cuerpo de tu función: solo lee la firma + docstring y te pide qué parámetros ejecutar.</text>
+
+  <!-- LEFT: Python Function -->
+  <text x="28" y="88" class="zone">1. Tu función Python con @tool</text>
+  <g filter="url(#shadow)">
+    <rect x="28" y="100" width="318" height="206" rx="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  </g>
+
+  <!-- Visible part (green highlight) -->
+  <rect x="40" y="112" width="294" height="104" rx="8" fill="#f0fdf4" stroke="#2e7d32" stroke-width="1.5"/>
+  <rect x="218" y="118" width="108" height="20" rx="10" fill="#2e7d32"/>
+  <text x="272" y="128" class="badge">ESTO VE EL LLM</text>
+  <text x="52" y="136" class="mono">@tool</text>
+  <text x="52" y="154" class="mono">def consulta_pandas(</text>
+  <text x="64" y="170" class="mono">expresion: str) -&gt; str:</text>
+  <text x="64" y="188" class="mono">"""Ejecuta una expresión</text>
+  <text x="64" y="204" class="mono">sobre df (age, sex...)"""</text>
+
+  <!-- Hidden part (grey) -->
+  <rect x="40" y="224" width="294" height="70" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <rect x="206" y="230" width="120" height="20" rx="10" fill="#64748b"/>
+  <text x="266" y="240" class="badge">OCULTO AL LLM</text>
+  <text x="52" y="264" class="mono" fill="#475569">res = eval(expresion, ...)</text>
+  <text x="52" y="282" class="mono" fill="#475569">return str(res)</text>
+
+  <!-- Arrow 1 -> 2 (only top visible part goes to LLM!) -->
+  <line x1="346" y1="164" x2="394" y2="164" stroke="#2e7d32" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- CENTER: LLM Decision -->
+  <text x="398" y="88" class="zone">2. El LLM decide (JSON)</text>
+  <g filter="url(#shadow)">
+    <rect x="398" y="100" width="280" height="206" rx="11" fill="#306998" stroke="#1e3a5f" stroke-width="1.5"/>
+  </g>
+  <text x="538" y="128" class="box-w">LLM (Llamus / Ollama)</text>
+  <text x="538" y="148" class="sub-w">Lee pregunta + catálogo de tools</text>
+
+  <rect x="416" y="166" width="244" height="122" rx="9" fill="#FFD43B" stroke="#b8860b" stroke-width="1.5"/>
+  <text x="538" y="188" class="box-d">Emite un tool_call:</text>
+  <text x="424" y="212" class="mono">{</text>
+  <text x="432" y="229" class="mono">"name": "consulta_pandas",</text>
+  <text x="432" y="246" class="mono">"args": {</text>
+  <text x="436" y="263" class="mono" font-size="10.5">"expresion": "df['age'].mean()"</text>
+  <text x="424" y="280" class="mono">}}</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="678" y1="203" x2="722" y2="203" stroke="#e65100" stroke-width="2.2" marker-end="url(#arrow-orange)"/>
+
+  <!-- RIGHT: Python Runtime Execution -->
+  <text x="726" y="88" class="zone">3. Python ejecuta y devuelve</text>
+  <g filter="url(#shadow)">
+    <rect x="726" y="100" width="306" height="206" rx="11" fill="#fff7ed" stroke="#e65100" stroke-width="1.8"/>
+  </g>
+
+  <rect x="744" y="118" width="270" height="74" rx="9" fill="#e65100" stroke="#bf360c"/>
+  <text x="879" y="144" class="box-w">Tu entorno Python (Colab)</text>
+  <text x="879" y="164" class="sub-w">Ejecuta consulta_pandas(...)</text>
+  <text x="879" y="180" class="sub-w">sobre el DataFrame real df</text>
+
+  <line x1="879" y1="192" x2="879" y2="218" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="744" y="222" width="270" height="68" rx="9" fill="#2e7d32" stroke="#0d3010"/>
+  <text x="879" y="245" class="box-w">Observación (ToolMessage)</text>
+  <text x="879" y="265" class="sub-w">"29.69911764705882"</text>
+  <text x="879" y="280" class="sub-w">→ vuelve al LLM para redactar</text>
+
+  <!-- Footer -->
+  <rect x="28" y="320" width="1004" height="26" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="337" class="sub-d" font-weight="600">Regla de oro: un docstring claro con ejemplos vale más que 50 líneas extra en el prompt — es la interfaz que lee el LLM.</text>
+</svg>

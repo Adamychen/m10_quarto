@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 310" role="img" aria-labelledby="title desc">
+  <title id="title">Flujo completo del copiloto con guardas de gobernanza</title>
+  <desc id="desc">Diagrama de la función copiloto_seguro: la pregunta del usuario pasa por anonimización PII, entra al agente ReAct con tools y RAG, se desanonimiza en local y devuelve respuesta junto a la traza de auditoría.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .box-w { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .foot { font: 600 12px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="310" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Envoltorio de producción: copiloto_seguro(pregunta)</text>
+  <text x="28" y="55" class="subtitle">Antes y después del agente añadimos privacidad (PII) y registro de auditoría para saber siempre de dónde sale cada dato.</text>
+
+  <!-- Step 1 -->
+  <g filter="url(#shadow)">
+    <rect x="26" y="102" width="166" height="126" rx="10" fill="#4B8BBE" stroke="#1e3a5f"/>
+    <text x="109" y="132" class="box-w">1. Pregunta</text>
+    <text x="109" y="154" class="sub-w">Puede contener</text>
+    <text x="109" y="170" class="sub-w">email o teléfono</text>
+    <text x="109" y="186" class="sub-w">de un cliente</text>
+  </g>
+  <line x1="192" y1="165" x2="220" y2="165" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 2 -->
+  <g filter="url(#shadow)">
+    <rect x="224" y="102" width="176" height="126" rx="10" fill="#c62828" stroke="#8e0000"/>
+    <text x="312" y="132" class="box-w">2. Guarda PII</text>
+    <text x="312" y="154" class="sub-w">anonimizar_pii()</text>
+    <text x="312" y="172" class="sub-w">oculta datos reales</text>
+    <text x="312" y="188" class="sub-w">antes de la API</text>
+  </g>
+  <line x1="400" y1="165" x2="428" y2="165" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 3 -->
+  <g filter="url(#shadow)">
+    <rect x="432" y="102" width="194" height="126" rx="10" fill="#306998" stroke="#1e3a5f"/>
+    <text x="529" y="132" class="box-w">3. Agente + RAG</text>
+    <text x="529" y="154" class="sub-w">Llama a pandas,</text>
+    <text x="529" y="170" class="sub-w">gráficos y políticas</text>
+    <text x="529" y="186" class="sub-w">FAISS según necesite</text>
+  </g>
+  <line x1="626" y1="165" x2="654" y2="165" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 4 -->
+  <g filter="url(#shadow)">
+    <rect x="658" y="102" width="176" height="126" rx="10" fill="#FFD43B" stroke="#b8860b"/>
+    <text x="746" y="132" class="box-d">4. Post-proceso</text>
+    <text x="746" y="154" class="sub-d">desanonimizar_pii()</text>
+    <text x="746" y="172" class="sub-d">+ extrae lista de</text>
+    <text x="746" y="188" class="sub-d">tools usadas</text>
+  </g>
+  <line x1="834" y1="165" x2="862" y2="165" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Step 5 -->
+  <g filter="url(#shadow)">
+    <rect x="866" y="102" width="168" height="126" rx="10" fill="#2e7d32" stroke="#0d3010"/>
+    <text x="950" y="132" class="box-w">5. Salida final</text>
+    <text x="950" y="154" class="sub-w">• Respuesta útil</text>
+    <text x="950" y="172" class="sub-w">• PII protegido</text>
+    <text x="950" y="190" class="sub-w">• Log de auditoría</text>
+  </g>
+
+  <!-- Footer -->
+  <rect x="26" y="256" width="1008" height="32" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="276" class="foot">Esta estructura (entrada segura → razonamiento con herramientas → salida trazable) es la base de un sistema listo para el Proyecto final.</text>
+</svg>

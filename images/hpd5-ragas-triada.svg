@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 350" role="img" aria-labelledby="title desc">
+  <title id="title">Tríada de evaluación RAGAS: Context Precision, Faithfulness y Answer Relevancy</title>
+  <desc id="desc">Diagrama triangular de las tres piezas de un RAG (Pregunta, Contexto recuperado y Respuesta generada) conectadas por las tres métricas de RAGAS: Context Precision, Faithfulness y Answer Relevancy.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#306998"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#e65100"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#2e7d32"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .box-w { font: 700 14px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .m-title { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; text-anchor: middle; }
+    .foot { font: 600 12px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="350" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">La tríada de RAGAS: qué diagnostica cada métrica en tu RAG</text>
+  <text x="28" y="55" class="subtitle">Si la puntuación es baja, cada métrica te dice exactamente qué pieza tocar: el retriever, el prompt o el modelo.</text>
+
+  <!-- TOP NODE: Pregunta -->
+  <g filter="url(#shadow)">
+    <rect x="405" y="76" width="250" height="60" rx="11" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.8"/>
+    <text x="530" y="102" class="box-w">Pregunta (question)</text>
+    <text x="530" y="121" class="sub-w">Consulta real del usuario</text>
+  </g>
+
+  <!-- BOTTOM-LEFT NODE: Contexto -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="226" width="254" height="64" rx="11" fill="#FFD43B" stroke="#b8860b" stroke-width="1.8"/>
+    <text x="191" y="253" class="box-d">Contexto (contexts)</text>
+    <text x="191" y="272" class="sub-d">Chunks top-3 tras re-ranking</text>
+  </g>
+
+  <!-- BOTTOM-RIGHT NODE: Respuesta -->
+  <g filter="url(#shadow)">
+    <rect x="742" y="226" width="254" height="64" rx="11" fill="#2e7d32" stroke="#0d3010" stroke-width="1.8"/>
+    <text x="869" y="253" class="box-w">Respuesta (answer)</text>
+    <text x="869" y="272" class="sub-w">Texto generado por el LLM</text>
+  </g>
+
+  <!-- EDGE 1: Pregunta <-> Contexto (Context Precision) -->
+  <line x1="405" y1="122" x2="230" y2="222" stroke="#306998" stroke-width="2.6" marker-end="url(#arrow-blue)"/>
+  <g filter="url(#shadow)">
+    <rect x="76" y="124" width="246" height="68" rx="9" fill="#eff6ff" stroke="#306998" stroke-width="1.5"/>
+    <text x="199" y="146" class="m-title" fill="#1e3a5f">1. Context Precision</text>
+    <text x="199" y="164" class="sub-d">¿Los chunks recuperados sirven?</text>
+    <text x="199" y="180" class="sub-d">Si falla → ajusta chunking, k o re-ranker</text>
+  </g>
+
+  <!-- EDGE 2: Pregunta <-> Respuesta (Answer Relevancy) -->
+  <line x1="655" y1="122" x2="830" y2="222" stroke="#2e7d32" stroke-width="2.6" marker-end="url(#arrow-green)"/>
+  <g filter="url(#shadow)">
+    <rect x="738" y="124" width="256" height="68" rx="9" fill="#f0fdf4" stroke="#2e7d32" stroke-width="1.5"/>
+    <text x="866" y="146" class="m-title" fill="#166534">2. Answer Relevancy</text>
+    <text x="866" y="164" class="sub-d">¿Contesta de verdad a la pregunta?</text>
+    <text x="866" y="180" class="sub-d">Si falla → mejora prompt o claridad</text>
+  </g>
+
+  <!-- EDGE 3: Contexto -> Respuesta (Faithfulness) -->
+  <line x1="318" y1="258" x2="736" y2="258" stroke="#e65100" stroke-width="2.6" marker-end="url(#arrow-orange)"/>
+  <g filter="url(#shadow)">
+    <rect x="386" y="218" width="288" height="72" rx="9" fill="#fff7ed" stroke="#e65100" stroke-width="1.5"/>
+    <text x="530" y="240" class="m-title" fill="#9a3412">3. Faithfulness (fidelidad)</text>
+    <text x="530" y="259" class="sub-d">¿Cada afirmación sale del contexto o alucina?</text>
+    <text x="530" y="276" class="sub-d">Si falla → endurece el prompt ("solo contexto")</text>
+  </g>
+
+  <!-- Footer -->
+  <rect x="26" y="308" width="1008" height="28" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="326" class="foot">Parte 7 (Iteración): cambia UN componente cada vez y vuelve a pasar RAGAS para comprobar si la métrica objetivo sube.</text>
+</svg>

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 350" role="img" aria-labelledby="title desc">
+  <title id="title">Human-in-the-loop en LangGraph: pausa con interrupt() y reanudación con Command(resume)</title>
+  <desc id="desc">Diagrama de dos fases: en la primera invocación el grafo redacta un borrador y se pausa en interrupt() guardando su estado en el checkpointer; tras la decisión humana, la segunda invocación reanuda desde ese punto con Command(resume).</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#e65100"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .zone { font: 700 12.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .box-w { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .badge { font: 700 10.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+    .foot { font: 600 12px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="350" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Human-in-the-loop: pausar con interrupt() y reanudar con Command(resume)</text>
+  <text x="28" y="55" class="subtitle">Dos llamadas separadas comparten estado mediante el Checkpointer + thread_id; el grafo no bloquea ni pierde el borrador.</text>
+
+  <!-- PHASE 1 BOX -->
+  <rect x="24" y="76" width="440" height="214" rx="12" fill="#f8fafc" stroke="#4B8BBE" stroke-width="1.8"/>
+  <rect x="38" y="88" width="124" height="22" rx="11" fill="#4B8BBE"/>
+  <text x="100" y="99" class="badge">LLAMADA 1 · invoke</text>
+  <text x="172" y="103" class="zone">Ejecuta hasta la pausa</text>
+
+  <g filter="url(#shadow)">
+    <rect x="42" y="128" width="120" height="68" rx="9" fill="#4B8BBE" stroke="#1e3a5f"/>
+    <text x="102" y="156" class="box-w">redactar</text>
+    <text x="102" y="175" class="sub-w">genera borrador</text>
+  </g>
+  <line x1="162" y1="162" x2="192" y2="162" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="196" y="124" width="248" height="76" rx="9" fill="#e65100" stroke="#bf360c" stroke-width="1.8"/>
+    <text x="320" y="150" class="box-w">gate_aprobacion → interrupt()</text>
+    <text x="320" y="170" class="sub-w">⏸ PAUSA el grafo y devuelve el borrador</text>
+    <text x="320" y="186" class="sub-w">al llamador para revisión humana</text>
+  </g>
+
+  <!-- Checkpointer bar spanning bottom of phase 1 & middle -->
+  <g filter="url(#shadow)">
+    <rect x="196" y="220" width="248" height="52" rx="9" fill="#FFD43B" stroke="#b8860b" stroke-width="1.5"/>
+    <text x="320" y="242" class="box-d">Checkpointer (InMemorySaver)</text>
+    <text x="320" y="259" class="sub-d">Guarda snapshot en thread_id="informe-1"</text>
+  </g>
+  <line x1="320" y1="200" x2="320" y2="218" stroke="#b8860b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- MIDDLE: Human Decision -->
+  <line x1="464" y1="162" x2="494" y2="162" stroke="#e65100" stroke-width="2.2" marker-end="url(#arrow-orange)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="498" y="114" width="154" height="96" rx="12" fill="#fff7ed" stroke="#e65100" stroke-width="2"/>
+    <text x="575" y="142" class="box-d" fill="#9a3412">Revisión humana</text>
+    <text x="575" y="164" class="sub-d">Lee el borrador y elige:</text>
+    <rect x="514" y="176" width="58" height="22" rx="6" fill="#2e7d32"/><text x="543" y="191" class="box-w" font-size="10.5">aprobar</text>
+    <rect x="580" y="176" width="58" height="22" rx="6" fill="#c62828"/><text x="609" y="191" class="box-w" font-size="10.5">rechazar</text>
+  </g>
+
+  <line x1="652" y1="162" x2="682" y2="162" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- PHASE 2 BOX -->
+  <rect x="686" y="76" width="350" height="214" rx="12" fill="#f0fdf4" stroke="#2e7d32" stroke-width="1.8"/>
+  <rect x="700" y="88" width="122" height="22" rx="11" fill="#2e7d32"/>
+  <text x="761" y="99" class="badge">LLAMADA 2 · resume</text>
+  <text x="832" y="103" class="zone">Reanuda con thread_id</text>
+
+  <g filter="url(#shadow)">
+    <rect x="704" y="128" width="154" height="68" rx="9" fill="#306998" stroke="#1e3a5f"/>
+    <text x="781" y="152" class="box-w">Command(resume=)</text>
+    <text x="781" y="171" class="sub-w">Recupera estado del</text>
+    <text x="781" y="185" class="sub-w">checkpointer y sigue</text>
+  </g>
+  <line x1="858" y1="162" x2="882" y2="162" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="886" y="128" width="134" height="68" rx="9" fill="#2e7d32" stroke="#0d3010"/>
+    <text x="953" y="154" class="box-w">enviar → END</text>
+    <text x="953" y="173" class="sub-w">enviado / descartado</text>
+  </g>
+
+  <text x="861" y="246" class="sub-d">Sin checkpointer o con otro thread_id,</text>
+  <text x="861" y="263" class="sub-d">LangGraph no sabría desde dónde reanudar.</text>
+
+  <!-- Footer -->
+  <rect x="24" y="308" width="1012" height="28" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="326" class="foot">En producción, entre la Llamada 1 y la Llamada 2 pueden pasar minutos o días (usando Postgres/SQLite como checkpointer).</text>
+</svg>

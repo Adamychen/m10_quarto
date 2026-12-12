@@ -59,10 +59,13 @@ Ejecuta **ya** la celda de instalación de más abajo y sigue leyendo mientras t
 !pip install -q langchain==1.3.2 langchain-openai==1.2.2 langchain-community==0.3.31 "pandas<3" matplotlib seaborn python-dotenv==1.2.2 langchain-core==1.4.0 langgraph==1.2.2 openai==2.38.0
 ```
 
+### Paso 1.1 — Cargar la API key
+
+Esta celda busca automáticamente tu `LLM_API_KEY` (en `.env` local o en los Secrets 🔑 de Google Colab). Si aparece `✓ LLM_API_KEY cargada.`, puedes seguir.
+
 ```{python}
 #| echo: true
 
-import os
 """
 Setup compartido para la API key de Llamus en todos los notebooks.
 Inyectado en cada .qmd/.ipynb vía scripts/sync_setup_keys.py (pre-render).
@@ -108,20 +111,32 @@ else:
     print("⚠️  LLM_API_KEY no encontrada.")
     print("    • Local: crea un archivo .env con LLM_API_KEY=tu_clave")
     print("    • Colab: añade un Secret 🔑 con nombre 'LLAMUS_API_KEY'")
+```
+
+### Paso 1.2 — Importar librerías de datos y visualización
+
+Cargamos `pandas`, `numpy`, `matplotlib` y `seaborn` para explorar el dataset y construir las herramientas del agente.
+
+```{python}
+#| echo: true
 
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 import warnings
 warnings.filterwarnings("ignore")
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
 import io
 import base64
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
 
 plt.rcParams["figure.dpi"] = 100
 print("Librerías cargadas correctamente.")
 ```
+
+### Paso 1.3 — Configurar el modelo LLM
+
+Conectamos con el endpoint compatible con OpenAI (Llamus US por defecto) con `temperature=0` para que las llamadas a herramientas y el código pandas sean lo más deterministas posible.
 
 ```{python}
 #| echo: true
@@ -140,7 +155,9 @@ else:
 
 # Parte 2 — Dataset: Titanic {#sec-hpd2-p2}
 
-Cargamos el dataset del Titanic para que el agente tenga datos reales que analizar.
+Antes de darle los datos a un agente, conviene **conocerlos nosotros primero**: así luego sabrás comprobar si el agente calcula cifras reales o si se las inventa.
+
+Cargamos el dataset del Titanic desde `seaborn` e inspeccionamos sus columnas, tipos y valores nulos:
 
 ```{python}
 #| echo: true
@@ -167,6 +184,8 @@ for col in df.columns:
 print(f"\nSupervivientes: {df['survived'].sum()} de {len(df)} ({df['survived'].mean()*100:.1f}%)")
 ```
 
+Generamos tres gráficos rápidos de referencia (supervivencia, clases y edades) para tener una foto mental del dataset antes de construir las tools:
+
 ```{python}
 #| echo: true
 
@@ -190,9 +209,15 @@ plt.show()
 
 # Parte 3 — Herramientas del agente {#sec-hpd2-p3}
 
+Antes de escribir la primera herramienta, ten clara la regla fundamental de Tool Calling: **el LLM nunca ve el cuerpo de tu función Python**. Solo recibe el nombre, los tipos de los parámetros y el docstring; decide qué argumentos pasar en JSON, y es tu entorno Python quien ejecuta la función y le devuelve el resultado como texto.
+
+![Anatomía de un `@tool`: qué parte ve el LLM y qué parte ejecuta tu entorno Python.](../images/hpd2-tool-calling-anatomia.svg){#fig-hpd2-tool-anatomia}
+
 ## Tool 1: consulta_pandas {#sec-hpd2-tool-pandas}
 
-Permite al LLM ejecutar expresiones de pandas sobre el DataFrame.
+Un LLM por sí solo **no sabe calcular medias ni filtrar tablas**: si le preguntas por el Titanic, responderá de memoria (y se equivocará). Con `consulta_pandas` le damos una "calculadora" real: el modelo escribe la expresión pandas y Python la ejecuta sobre `df`.
+
+Completa el `# TODO` usando `eval()` con un entorno restringido (así el modelo solo puede tocar `df` y `pd`, sin acceso al sistema) y captura de errores para que, si se equivoca en una columna, vea el fallo y pueda corregirse en el siguiente turno.
 
 ```{python}
 #| echo: true
@@ -225,6 +250,8 @@ def consulta_pandas(expresion: str) -> str:
     resultado = None  # ← completar
     return str(resultado)
 ```
+
+**Comprobación sin LLM:** siempre probamos cada tool por separado con `.invoke(...)` antes de conectarla al agente. Si falla aquí, el agente también fallará.
 
 ```{python}
 #| echo: true
@@ -277,6 +304,8 @@ def describe_schema() -> str:
     return "Esquema del dataset Titanic:\n" + "\n".join(lineas)
 ```
 
+Ejecutamos `describe_schema` directamente para ver exactamente el texto que recibirá el LLM cuando la invoque:
+
 ```{python}
 #| echo: true
 
@@ -286,7 +315,7 @@ print(describe_schema.invoke({}))
 
 ## Tools de visualización {#sec-hpd2-tools-viz}
 
-Permiten al LLM generar gráficos con matplotlib sobre los datos del Titanic.
+Además de calcular números, un analista necesita **ver los datos**. Aquí damos al agente tres plantillas seguras (`histograma`, `barras`, `boxplot`): en lugar de pedirle que escriba todo el código `matplotlib` desde cero, el LLM solo elige qué columna y cómo agrupar, reduciendo al mínimo los errores.
 
 ```{python}
 #| echo: true
@@ -315,6 +344,8 @@ def boxplot(columna: str, agrupar_por: str = "") -> str:
     # TODO: df.boxplot(columna) o df.boxplot(columna, by=agrupar_por)
     pass  # ← completar
 ```
+
+De nuevo, probamos las tres herramientas de visualización sin LLM descomentando las llamadas una vez implementadas:
 
 ```{python}
 #| echo: true
@@ -370,8 +401,13 @@ def codigo_libre(codigo: str) -> str:
     except Exception as e:
         plt.close()
         return f"Error: {e}. Reintenta con plt.<funcion>() en vez de df.plot() o seaborn"
+```
 
-# Probar codigo_libre
+Probamos `codigo_libre` directamente con un fragmento matplotlib de ejemplo:
+
+```{python}
+#| echo: true
+
 print("=== Probando codigo_libre (sin LLM) ===")
 resultado = codigo_libre.invoke({
     "codigo": "plt.hist(df['age'].dropna(), bins=20, color='skyblue', edgecolor='black')\nplt.title('Distribución de Edades')\nplt.xlabel('Edad'); plt.ylabel('Frecuencia')"
@@ -391,9 +427,13 @@ Más potente, pero requiere entender `exec()` y `BytesIO`.
 
 # Parte 4 — Construir el agente ReAct {#sec-hpd2-p4}
 
+Ahora conectamos el LLM con nuestras 6 herramientas dentro de un bucle **ReAct** (*Reason + Act*). Cuando reciba una pregunta compuesta, el agente podrá encadenar varias llamadas seguidas antes de redactar su respuesta final:
+
+![Traza paso a paso de un agente ReAct encadenando describe_schema, consulta_pandas y barras.](../images/hpd2-traza-react.svg){#fig-hpd2-traza-react}
+
 ## Prompt del agente {#sec-hpd2-prompt-agente}
 
-Definimos el system prompt que le dice al modelo su rol y cómo usar las herramientas.
+Definimos el system prompt que le dice al modelo su rol, qué herramientas tiene disponibles y la regla crítica: **consultar siempre los datos con herramientas en lugar de responder de memoria**.
 
 ```{python}
 #| echo: true
@@ -418,6 +458,8 @@ print(SYSTEM_PROMPT[:200] + "..." if len(SYSTEM_PROMPT) > 200 else SYSTEM_PROMPT
 ```
 
 ## Crear el agente {#sec-hpd2-crear-agente}
+
+Hasta aquí tenemos piezas sueltas: un LLM que razona, un prompt con reglas y 6 herramientas probadas por separado. `create_agent(...)` las conecta en un **bucle automático**: el agente recibe una pregunta, llama a las herramientas que necesite, lee sus resultados y solo responde al usuario cuando ya tiene toda la evidencia.
 
 ```{python}
 #| echo: true
@@ -444,7 +486,9 @@ else:
 
 # Parte 5 — Batería de pruebas {#sec-hpd2-p5}
 
-Probamos el agente con preguntas de dificultad creciente. Observa cómo razona y qué herramientas elige.
+Probamos el agente con 5 preguntas de dificultad creciente (desde una media simple hasta un diagrama de dispersión con `codigo_libre`).
+
+Primero definimos la lista de preguntas de prueba:
 
 ```{python}
 #| echo: true
@@ -465,6 +509,12 @@ preguntas_prueba = [
     # Nivel 5: tool libre → codigo_libre
     "Haz un diagrama de dispersión (scatter) de edad vs tarifa, coloreando por supervivencia"
 ]
+```
+
+Ahora ejecutamos el agente sobre las 5 preguntas e imprimimos **tanto las herramientas que eligió en cada paso** (extraídas de `result["messages"]`) como su **respuesta final**, para poder rellenar la tabla de evaluación:
+
+```{python}
+#| echo: true
 
 if not LLM_KEY:
     print("⚠️  Configura LLM_API_KEY en .env para ver al agente en acción.")
@@ -477,6 +527,12 @@ else:
         print('='*70)
         try:
             result = agente.invoke({"messages": [{"role": "user", "content": pregunta}]})
+            llamadas = [
+                f"{tc['name']}({tc['args']})"
+                for m in result["messages"]
+                for tc in getattr(m, "tool_calls", [])
+            ]
+            print(f"TOOLS USADAS ({len(llamadas)}): {llamadas if llamadas else 'ninguna ⚠️'}")
             print(f"\nRESPUESTA FINAL: {result['messages'][-1].content}")
         except Exception as e:
             print(f"ERROR: {e}")

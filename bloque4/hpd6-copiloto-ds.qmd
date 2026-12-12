@@ -1,0 +1,590 @@
+---
+title: "HPD 6 — Copiloto integral de Data Science (ML + RAG + Agente + Gobernanza)"
+engine: jupyter
+---
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Adamychen/m10_quarto/blob/main/notebooks/bloque4/hpd6-copiloto-ds.ipynb)
+
+> **Competencias:** [CE-1, CE-2, CE-4, CE-6](../index.qmd#sec-competencias-especificas)
+
+::: {.callout-tip icon=false}
+## Objetivos
+- Integrar un **modelo clásico de Machine Learning** (`scikit-learn`) dentro de un sistema con IA Generativa
+- Indexar un **manual de políticas de negocio** con FAISS (`IndexFlatIP`) para consultarlo vía RAG
+- Construir un **agente analítico con RAG** que combina tres herramientas: cálculo en pandas, gráficos y recuperación de políticas
+- Envolver el agente con **guardas de gobernanza** (anonimización PII y trazabilidad de herramientas usadas)
+- Disponer de una **plantilla completa y auditable** para tu Proyecto final
+
+## Materiales
+- Librerías: `langchain`, `langchain-openai`, `sentence-transformers`, `faiss-cpu`, `scikit-learn`, `pandas`, `matplotlib`, `python-dotenv`
+- Modelo de embeddings local: `intfloat/e5-small-v2`
+- LLM: API Llamus US (`https://llamus.cs.us.es/api/v1`, modelo `gemma4:26b`) o local (Ollama)
+- Caso de negocio: **retención y fuga de clientes (*churn*)** en una empresa SaaS B2B
+
+## Pipeline
+1. **Parte 1 — Datos y modelo ML:** explorar 400 clientes y entrenar una regresión logística que añade `prob_churn` real
+2. **Parte 2 — RAG de políticas:** indexar en FAISS el manual interno de descuentos y reglas de escalado
+3. **Parte 3 — Agente analítico con RAG:** crear 3 `@tool` (`consultar_clientes`, `graficar_churn`, `buscar_politica`) y ensamblar el agente ReAct
+4. **Parte 4 — Guardas de gobernanza:** proteger PII antes del LLM y registrar qué tools se han invocado
+5. **Parte 5 — Casos reales de negocio:** resolver preguntas complejas que requieren cruzar ML + datos + política
+:::
+
+![Hoja de ruta del HPD 6: del modelo clásico de churn al copiloto de negocio con RAG y gobernanza.](../images/hpd6-copiloto-pipeline.svg){#fig-hpd6-pipeline}
+
+::: {.callout-note icon=false}
+## ¿Por qué este taller es distinto a los anteriores?
+
+Hasta ahora has visto cada pieza por separado: embeddings y búsqueda (HPD 1), agentes con herramientas (HPD 2), workflows con LangGraph (HPD 3), RAG evaluado con RAGAS (HPD 4) y auditoría de gobernanza (HPD 5).
+
+En un proyecto real de **Data Science**, esas piezas no viven aisladas: además, **un LLM no sustituye a tus modelos clásicos de ML**. Pedirle a un LLM que mire 400 filas y estime la probabilidad de fuga de cada cliente es lento, caro y mal calibrado. Lo correcto en ingeniería de datos es que **cada componente haga lo que mejor sabe hacer**:
+
+![División del trabajo: scikit-learn predice probabilidades, pandas calcula cifras, FAISS recupera políticas y el LLM razona y explica.](../images/hpd6-ml-rag-agente.svg){#fig-hpd6-ml-rag-agente}
+:::
+
+::: {.callout-tip icon=false}
+## Antes de empezar
+Ejecuta **ya** la celda de instalación de más abajo y sigue leyendo mientras termina (tarda menos de 2 minutos). Si al acabar aparece un aviso en rojo sobre *dependency conflicts* (`google-colab`, `requests`, `opentelemetry`), ignóralo: son paquetes preinstalados de Colab que este taller no utiliza.
+:::
+
+```{python}
+#| echo: true
+#| eval: false
+
+!pip install -q langchain==1.3.2 langchain-openai==1.2.2 langchain-core==1.4.0 langgraph==1.2.2 sentence-transformers==5.5.1 faiss-cpu scikit-learn "pandas<3" matplotlib python-dotenv==1.2.2 openai==2.38.0
+```
+
+### Paso 0.1 — Cargar la API key
+
+Esta celda busca tu clave `LLM_API_KEY` en `.env` (si ejecutas en local) o en los Secrets 🔑 de Google Colab (`LLAMUS_API_KEY`). No hace falta tocar nada aquí: solo comprobar que imprime `✓ LLM_API_KEY cargada.`.
+
+```{python}
+#| echo: true
+
+"""
+Setup compartido para la API key de Llamus en todos los notebooks.
+Inyectado en cada .qmd/.ipynb vía scripts/sync_setup_keys.py (pre-render).
+
+Orden de resolución:
+  1. .env local (python-dotenv)
+  2. os.environ ya configurado externamente
+  3. Google Colab userdata: secret "LLAMUS_API_KEY" (preferente) o "LLM_API_KEY"
+
+Las celdas posteriores pueden leer la clave con os.environ.get("LLM_API_KEY").
+"""
+
+import os
+
+
+def _load_llm_api_key():
+    try:
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
+
+    if not os.getenv("LLM_API_KEY"):
+        try:
+            from google.colab import userdata
+            for name in ("LLAMUS_API_KEY", "LLM_API_KEY"):
+                try:
+                    value = userdata.get(name)
+                    if value:
+                        os.environ["LLM_API_KEY"] = value
+                        break
+                except Exception:
+                    continue
+        except ImportError:
+            pass
+
+
+_load_llm_api_key()
+
+if os.getenv("LLM_API_KEY"):
+    print("✓ LLM_API_KEY cargada.")
+else:
+    print("⚠️  LLM_API_KEY no encontrada.")
+    print("    • Local: crea un archivo .env con LLM_API_KEY=tu_clave")
+    print("    • Colab: añade un Secret 🔑 con nombre 'LLAMUS_API_KEY'")
+```
+
+### Paso 0.2 — Importar librerías y configurar el LLM
+
+Importamos las librerías de datos (`numpy`, `pandas`, `matplotlib`), expresiones regulares (`re` para el filtro PII) y configuramos el LLM con `temperature=0` para que sus decisiones de herramienta y respuestas sean lo más estables y reproducibles posible.
+
+```{python}
+#| echo: true
+
+import re
+import warnings
+warnings.filterwarnings("ignore")
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from langchain_openai import ChatOpenAI
+
+plt.rcParams["figure.dpi"] = 100
+
+LLM_KEY = os.getenv("LLM_API_KEY")
+LLM_URL = os.getenv("LLM_URL", "https://llamus.cs.us.es/api/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "gemma4:26b")
+
+if not LLM_KEY:
+    llm = None
+    print("⚠️  Sin LLM_API_KEY: las Partes 1 y 2 funcionan igual; para el agente (Partes 3–5) añade tu clave.")
+else:
+    llm = ChatOpenAI(model=LLM_MODEL, base_url=LLM_URL, api_key=LLM_KEY, temperature=0, max_tokens=2048)
+    print(f"✅ LLM configurado ({LLM_MODEL}).")
+```
+
+---
+
+# Parte 1 — Datos de clientes y modelo clásico de churn {#sec-hpd6-p1}
+
+Empezamos como en cualquier proyecto real de Data Science: **entendiendo los datos** y construyendo un **modelo predictivo calibrado**.
+
+## 1.1 Cargar y explorar la cartera de clientes {#sec-hpd6-eda}
+
+Generamos de forma determinista (`seed=42`, para que todos obtengáis los mismos resultados) una cartera de **400 clientes SaaS B2B** con 3 segmentos (`Startup`, `PyME`, `Enterprise`), antigüedad en meses, cuota mensual, número de tickets de soporte en los últimos 90 días, uso del producto (`uso_pct`) e histórico de baja (`churn`).
+
+**En qué fijarte al ejecutarla:** mira qué variables parecen asociadas a una mayor tasa de `churn` (por ejemplo, muchos tickets de soporte o bajo uso del producto).
+
+```{python}
+#| echo: true
+
+rng = np.random.default_rng(42)
+N = 400
+
+segmentos = rng.choice(["Startup", "PyME", "Enterprise"], size=N, p=[0.45, 0.35, 0.20])
+antiguedad = rng.integers(1, 48, size=N)
+cuota_base = np.where(segmentos == "Startup", 95, np.where(segmentos == "PyME", 260, 820))
+cuota_mensual = np.round(cuota_base * rng.uniform(0.8, 1.35, size=N), 2)
+tickets_90d = rng.poisson(lam=np.where(segmentos == "PyME", 3.2, 1.8), size=N)
+uso_pct = np.clip(np.round(rng.normal(68, 20, size=N), 1), 5, 100)
+
+# Probabilidad real subyacente de baja (más tickets, menos uso y menos antigüedad → más churn)
+logit = -1.6 + 0.45 * tickets_90d - 0.035 * uso_pct - 0.025 * antiguedad + np.where(segmentos == "PyME", 0.55, 0.0)
+prob_real = 1 / (1 + np.exp(-logit))
+churn = (rng.random(N) < prob_real).astype(int)
+
+df_clientes = pd.DataFrame({
+    "cliente_id":    [f"CLI-{i:04d}" for i in range(1, N + 1)],
+    "segmento":      segmentos,
+    "antiguedad_m":  antiguedad,
+    "cuota_mensual": cuota_mensual,
+    "tickets_90d":   tickets_90d,
+    "uso_pct":       uso_pct,
+    "churn":         churn,
+})
+
+print(f"Cartera cargada: {df_clientes.shape[0]} clientes · tasa global de churn: {df_clientes['churn'].mean():.1%}\n")
+display(df_clientes.head())
+print("\nTasa de churn observada por segmento:")
+display(df_clientes.groupby("segmento")[["cuota_mensual", "tickets_90d", "uso_pct", "churn"]].mean().round(2))
+```
+
+## 1.2 Entrenar un modelo predictivo (`scikit-learn`) {#sec-hpd6-ml}
+
+**Por qué hacemos esto aquí:** un LLM no sabe ajustar pesos estadísticos sobre 400 registros ni calcular un ROC-AUC. Entrenamos una **regresión logística** con validación *train/test* y, una vez verificado su AUC, añadimos la columna `prob_churn` (entre `0` y `1`) a `df_clientes`.
+
+Así, cuando el agente de la Parte 3 consulte `df_clientes`, trabajará con **probabilidades reales producidas por un modelo ML**, no con estimaciones inventadas.
+
+```{python}
+#| echo: true
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+features_num = ["antiguedad_m", "cuota_mensual", "tickets_90d", "uso_pct"]
+features_cat = ["segmento"]
+
+X = df_clientes[features_num + features_cat]
+y = df_clientes["churn"]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+
+modelo_churn = Pipeline([
+    ("prep", ColumnTransformer([
+        ("num", StandardScaler(), features_num),
+        ("cat", OneHotEncoder(drop="first"), features_cat),
+    ])),
+    ("clf", LogisticRegression(max_iter=500)),
+])
+
+modelo_churn.fit(X_train, y_train)
+auc_test = roc_auc_score(y_test, modelo_churn.predict_proba(X_test)[:, 1])
+
+# Añadimos la probabilidad predicha por el modelo ML al DataFrame
+df_clientes["prob_churn"] = np.round(modelo_churn.predict_proba(X)[:, 1], 3)
+
+print(f"✅ Modelo de churn entrenado · ROC-AUC en test: {auc_test:.3f}")
+print("\nTop 5 clientes con mayor riesgo de fuga (prob_churn):")
+display(df_clientes.sort_values("prob_churn", ascending=False).head(5))
+```
+
+---
+
+# Parte 2 — RAG sobre las políticas de retención {#sec-hpd6-p2}
+
+Ahora ya tenemos las cifras y el riesgo de cada cliente, pero **saber quién se va a marchar no basta**: necesitamos saber **qué acciones permite la empresa** (descuentos máximos, condiciones de permanencia, cuándo hay que pedir permiso a Dirección).
+
+Esas reglas viven en texto libre (un manual de políticas). Por eso las indexamos con **embeddings (`e5-small-v2`) + búsqueda exacta en FAISS (`IndexFlatIP`)**, igual que hiciste en HPD 1.
+
+## 2.1 Manual interno de políticas de retención {#sec-hpd6-politicas}
+
+Cada sección del manual será un chunk con su identificador (`POL-1`, `POL-2`...) para que el copiloto pueda **citar exactamente qué política respalda su recomendación**:
+
+```{python}
+#| echo: true
+
+POLITICAS_RETENCION = [
+    {
+        "id": "POL-1 (Umbrales de riesgo)",
+        "texto": (
+            "POL-1 Umbrales de riesgo de churn: Un cliente se clasifica en riesgo ALTO si su prob_churn >= 0.50, "
+            "riesgo MEDIO si está entre 0.30 y 0.49, y riesgo BAJO si es < 0.30. Solo los clientes en riesgo ALTO "
+            "o MEDIO pueden recibir ofertas proactivas de retención."
+        ),
+    },
+    {
+        "id": "POL-2 (Segmento Startup)",
+        "texto": (
+            "POL-2 Ofertas autorizadas para Startup: Para clientes del segmento Startup con riesgo ALTO, el equipo "
+            "puede ofrecer un 10% de descuento durante 3 meses o 2 horas gratuitas de onboarding técnico. "
+            "Nunca se autorizan descuentos superiores al 10% en Startup debido al margen ajustado."
+        ),
+    },
+    {
+        "id": "POL-3 (Segmento PyME)",
+        "texto": (
+            "POL-3 Ofertas autorizadas para PyME: Para clientes PyME en riesgo ALTO o MEDIO, se autoriza un "
+            "descuento de hasta el 15% en renovación anual más revisión prioritaria de incidencias de soporte. "
+            "Si el cliente tiene 4 o más tickets en 90 días, es obligatorio asignar un gestor técnico antes de ofrecer descuento."
+        ),
+    },
+    {
+        "id": "POL-4 (Segmento Enterprise y escalado)",
+        "texto": (
+            "POL-4 Ofertas para Enterprise y escalado humano: Los clientes Enterprise (cuota mensual superior a 500 EUR) "
+            "pueden optar a un plan a medida de hasta el 20% de descuento o migración asistida gratuita, pero "
+            "CUALQUIER oferta para Enterprise o con impacto superior a 2.000 EUR anuales requiere aprobación humana "
+            "de Dirección Comercial."
+        ),
+    },
+    {
+        "id": "POL-5 (Privacidad en comunicaciones)",
+        "texto": (
+            "POL-5 Privacidad y protección de datos: Ningún correo electrónico, teléfono ni dato identificativo "
+            "de clientes puede enviarse sin anonimizar a proveedores externos de IA. Toda recomendación del copiloto "
+            "debe indicar el código de política aplicable (POL-1 a POL-5)."
+        ),
+    },
+]
+
+print(f"Manual cargado: {len(POLITICAS_RETENCION)} políticas corporativas.")
+```
+
+## 2.2 Indexar las políticas en FAISS (`IndexFlatIP`) {#sec-hpd6-faiss}
+
+**Qué hace esta celda:** carga `intfloat/e5-small-v2`, convierte cada política en un vector normalizado `float32` (usando el prefijo `"passage: "` que espera E5) y los añade a un índice exacto `faiss.IndexFlatIP`. Al final hacemos una prueba rápida de búsqueda para comprobar que encuentra la política correcta antes de conectar el agente.
+
+```{python}
+#| echo: true
+#| eval: false
+
+import faiss
+from sentence_transformers import SentenceTransformer
+
+embed_model = SentenceTransformer("intfloat/e5-small-v2")
+DIM = embed_model.get_embedding_dimension()
+
+textos_pol = [p["texto"] for p in POLITICAS_RETENCION]
+vecs_pol = embed_model.encode(["passage: " + t for t in textos_pol], normalize_embeddings=True)
+vecs_pol = np.ascontiguousarray(vecs_pol, dtype="float32")
+
+index_pol = faiss.IndexFlatIP(DIM)
+index_pol.add(vecs_pol)
+
+print(f"✅ Índice FAISS de políticas listo ({index_pol.ntotal} políticas, {DIM} dims).")
+
+# Prueba rápida sin agente: buscar qué hacer con clientes Enterprise
+q_vec = np.ascontiguousarray(
+    embed_model.encode(["query: ¿Qué descuento y aprobación necesita un cliente Enterprise?"], normalize_embeddings=True),
+    dtype="float32",
+)
+scores, idxs = index_pol.search(q_vec, 2)
+print("\nPrueba rápida RAG → top-2 políticas:")
+for s, idx in zip(scores[0], idxs[0]):
+    print(f"  [{s:.3f}] {POLITICAS_RETENCION[idx]['id']}")
+```
+
+---
+
+# Parte 3 — Agente analítico con RAG {#sec-hpd6-p3}
+
+Ahora unimos los dos mundos mediante un **agente ReAct** (`create_agent`). Recuerda lo que aprendiste en HPD 2: el LLM solo ve el **nombre, los parámetros y el docstring** de cada `@tool`. A partir de esa descripción decide qué herramienta llamar en cada paso.
+
+## 3.1 Definir las 3 herramientas del copiloto {#sec-hpd6-tools}
+
+Construimos tres herramientas con responsabilidades muy claras:
+1. `consultar_clientes(expresion)`: ejecuta cálculos exactos con pandas sobre `df_clientes` (ya incluye `prob_churn`).
+2. `graficar_churn(columna, agrupar_por)`: genera y guarda un gráfico comparativo en `matplotlib`.
+3. `buscar_politica(consulta)`: consulta el índice FAISS de políticas (RAG) y devuelve los fragmentos más relevantes.
+
+**Tu turno:** completa los dos `# TODO` (el `eval()` seguro en `consultar_clientes` y la búsqueda en `index_pol` dentro de `buscar_politica`):
+
+```{python}
+#| echo: true
+#| eval: false
+
+from langchain.tools import tool
+
+@tool
+def consultar_clientes(expresion: str) -> str:
+    """
+    Ejecuta una expresión de pandas sobre el DataFrame df_clientes y devuelve el resultado exacto.
+    Columnas disponibles: cliente_id, segmento (Startup/PyME/Enterprise), antiguedad_m,
+    cuota_mensual, tickets_90d, uso_pct, churn (0/1), prob_churn (probabilidad de fuga del modelo ML).
+
+    Ejemplos:
+      - "df_clientes.groupby('segmento')['prob_churn'].mean()"
+      - "df_clientes[df_clientes['prob_churn'] >= 0.50]['segmento'].value_counts()"
+    """
+    try:
+        # TODO: evaluar la expresión de forma segura con {"df_clientes": df_clientes, "pd": pd, "__builtins__": {}}
+        resultado = eval(expresion, {"df_clientes": df_clientes, "pd": pd, "__builtins__": {}})
+        return str(resultado)
+    except Exception as e:
+        return f"Error al ejecutar expresión: {e}"
+
+
+@tool
+def graficar_churn(columna: str, agrupar_por: str = "segmento") -> str:
+    """
+    Genera un gráfico de barras con la media de una columna numérica (ej. 'prob_churn', 'tickets_90d',
+    'cuota_mensual') agrupada por una columna categórica (por defecto 'segmento').
+    Guarda el gráfico como 'grafico_churn.png' y lo muestra.
+    """
+    try:
+        serie = df_clientes.groupby(agrupar_por)[columna].mean().sort_values(ascending=False)
+        ax = serie.plot.bar(color=["#306998", "#4B8BBE", "#FFD43B"], edgecolor="#1e3a5f")
+        ax.set_title(f"Media de {columna} por {agrupar_por}")
+        ax.set_ylabel(columna)
+        plt.xticks(rotation=0)
+        plt.tight_layout()
+        plt.savefig("grafico_churn.png", dpi=100)
+        plt.show()
+        plt.close()
+        return f"Gráfico guardado en grafico_churn.png. Valores: {serie.round(3).to_dict()}"
+    except Exception as e:
+        plt.close()
+        return f"Error al graficar: {e}"
+
+
+@tool
+def buscar_politica(consulta: str) -> str:
+    """
+    Busca en el manual interno de políticas de retención (POL-1 a POL-5) usando RAG (FAISS).
+    Úsala SIEMPRE que necesites saber umbrales de riesgo, descuentos autorizados o reglas de escalado.
+    """
+    # TODO: codificar consulta con prefijo "query: ", buscar top-2 en index_pol y devolver los textos unidos
+    q_vec = np.ascontiguousarray(
+        embed_model.encode(["query: " + consulta], normalize_embeddings=True),
+        dtype="float32",
+    )
+    scores, idxs = index_pol.search(q_vec, 2)
+    fragmentos = [
+        f"[{POLITICAS_RETENCION[i]['id']} · sim={s:.2f}] {POLITICAS_RETENCION[i]['texto']}"
+        for s, i in zip(scores[0], idxs[0])
+    ]
+    return "\n\n".join(fragmentos)
+
+print("✅ 3 herramientas definidas: consultar_clientes, graficar_churn, buscar_politica")
+```
+
+**Comprobación sin LLM:** antes de crear el agente, comprobamos que las herramientas funcionan bien por sí solas. Así aislamos cualquier error de código antes de culpar al modelo:
+
+```{python}
+#| echo: true
+#| eval: false
+
+print("1) Prueba consultar_clientes:")
+print(consultar_clientes.invoke({"expresion": "df_clientes.groupby('segmento')['prob_churn'].mean().round(3)"}))
+
+print("\n2) Prueba buscar_politica:")
+print(buscar_politica.invoke({"consulta": "descuento permitido para PyME con muchos tickets"}))
+```
+
+## 3.2 Ensamblar el agente Copiloto {#sec-hpd6-agente}
+
+Definimos un `SYSTEM_PROMPT` claro que obliga al copiloto a **calcular siempre sobre `df_clientes`** (sin inventar cifras) y **citar siempre la política (`POL-X`)** obtenida vía RAG:
+
+```{python}
+#| echo: true
+#| eval: false
+
+from langchain.agents import create_agent
+
+SYSTEM_PROMPT_COPILOTO = """Eres un copiloto de Data Science especializado en retención de clientes (churn).
+Tienes 3 herramientas:
+- consultar_clientes: para cualquier cálculo, filtro o estadística sobre df_clientes (incluye prob_churn del modelo ML).
+- graficar_churn: cuando el usuario pida un gráfico comparativo por segmento.
+- buscar_politica: para consultar SIEMPRE las reglas oficiales de retención, descuentos y escalado (POL-1 a POL-5).
+
+Reglas estrictas:
+1. NUNCA inventes cifras ni políticas: usa siempre tus herramientas.
+2. Cita explícitamente el código de política (ej. POL-3) cuando recomiendes una acción.
+3. Responde en español, de forma ejecutiva y estructurada.
+"""
+
+if llm is None:
+    copiloto = None
+    print("⚠️  Configura LLM_API_KEY para crear el copiloto.")
+else:
+    copiloto = create_agent(
+        model=llm,
+        tools=[consultar_clientes, graficar_churn, buscar_politica],
+        system_prompt=SYSTEM_PROMPT_COPILOTO,
+    )
+    print("✅ Copiloto de Data Science (ML + RAG + Agente) creado.")
+```
+
+---
+
+# Parte 4 — Guardas de gobernanza y trazabilidad {#sec-hpd6-p4}
+
+Antes de usar el copiloto con preguntas reales de negocio, añadimos la capa de gobernanza del **HPD 5**:
+1. **Filtro PII a la entrada:** si un analista pega un email o teléfono de un cliente en su pregunta, lo anonimizamos localmente antes de enviarlo al LLM y lo restauramos al volver.
+2. **Trazabilidad a la salida:** extraemos del historial `result["messages"]` qué herramientas llamó exactamente el copiloto, para poder auditar si realmente consultó los datos y las políticas.
+
+![Envoltorio copiloto_seguro: entrada anonimizada → agente con tools y RAG → respuesta desanonimizada + log de auditoría.](../images/hpd6-guardas-traza.svg){#fig-hpd6-guardas}
+
+```{python}
+#| echo: true
+#| eval: false
+
+PATRONES_PII = {
+    "EMAIL":    r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
+    "TELEFONO": r"\b[6789]\d{2}[-\s]?\d{3}[-\s]?\d{3}\b",
+}
+
+def anonimizar_pii(texto: str) -> tuple[str, dict]:
+    mapa, limpio = {}, texto
+    for tipo, patron in PATRONES_PII.items():
+        idx = 0
+        def _rep(m):
+            nonlocal idx
+            idx += 1
+            tok = f"[{tipo}_{idx}]"
+            mapa[tok] = m.group(0)
+            return tok
+        limpio = re.sub(patron, _rep, limpio)
+    return limpio, mapa
+
+def desanonimizar_pii(texto: str, mapa: dict) -> str:
+    for tok, val in mapa.items():
+        texto = texto.replace(tok, val)
+    return texto
+
+def copiloto_seguro(pregunta: str) -> dict:
+    """Ejecuta el copiloto protegiendo PII y devolviendo traza de herramientas usadas."""
+    if copiloto is None:
+        return {"respuesta": "⚠️ Configura LLM_API_KEY.", "tools": [], "pii_protegido": 0}
+
+    pregunta_limpia, mapa = anonimizar_pii(pregunta)
+    result = copiloto.invoke({"messages": [{"role": "user", "content": pregunta_limpia}]})
+
+    tools_usadas = [
+        f"{tc['name']}({tc['args']})"
+        for m in result["messages"]
+        for tc in getattr(m, "tool_calls", [])
+    ]
+    respuesta_final = desanonimizar_pii(result["messages"][-1].content, mapa)
+
+    return {
+        "respuesta": respuesta_final,
+        "tools": tools_usadas,
+        "pii_protegido": len(mapa),
+    }
+
+print("✅ Envoltorio copiloto_seguro() listo.")
+```
+
+---
+
+# Parte 5 — Batería de casos reales de negocio {#sec-hpd6-p5}
+
+Ejecutamos 4 preguntas de negocio que **solo se pueden resolver correctamente combinando el modelo ML, pandas, gráficos, RAG y el filtro PII**. Observa la traza `TOOLS USADAS` en cada caso:
+
+```{python}
+#| echo: true
+#| eval: false
+
+casos_negocio = [
+    # 1. Cruza modelo ML + pandas + RAG de políticas
+    "¿Qué segmento tiene mayor probabilidad media de churn según el modelo y qué oferta de retención permite nuestra política para ese segmento?",
+
+    # 2. Cruza análisis + visualización + reglas de soporte
+    "Haz un gráfico de la probabilidad media de churn por segmento y dime cuántos clientes PyME en riesgo alto tienen 4 o más tickets (y qué exige la política en ese caso).",
+
+    # 3. Caso con PII real + regla de escalado Enterprise
+    "El cliente Enterprise CLI-0010 (contacto directora@empresa.es, tel 612 345 678) amenaza con darse de baja. ¿Qué riesgo tiene según el modelo y podemos ofrecerle un 20% de descuento directamente?",
+
+    # 4. Pregunta fuera de política (debe ser honesto y no inventar)
+    "¿Qué porcentaje de clientes tiene prob_churn >= 0.50 y cuál es el presupuesto anual de marketing aprobado para retención?",
+]
+
+for i, q in enumerate(casos_negocio, 1):
+    print(f"\n{'='*75}")
+    print(f"CASO {i}: {q}")
+    print('='*75)
+    out = copiloto_seguro(q)
+    print(f"PII anonimizado antes del LLM: {out['pii_protegido']} entidades")
+    print(f"TOOLS USADAS ({len(out['tools'])}): {out['tools']}")
+    print(f"\nRESPUESTA:\n{out['respuesta']}")
+```
+
+---
+
+# Puente hacia tu Proyecto final {#sec-hpd6-puente-proyecto}
+
+::: {.callout-tip icon=false}
+## Cómo adaptar este cuaderno a tu Proyecto final
+
+Si te fijas, este cuaderno ya tiene el esqueleto completo que evalúa la rúbrica de [proyecto-final.qmd](../evaluables/proyecto-final.qmd):
+
+1. **Datos y dominio propio:** sustituye `df_clientes` y `POLITICAS_RETENCION` por un dataset y documentos de tu sector (salud, finanzas, energía, RRHH, retail...).
+2. **Modelo o analítica de Data Science:** integra tu modelo predictivo, clustering o serie temporal como fuente de datos reales para el copiloto.
+3. **Evaluación cuantitativa:** mide el modelo ML (AUC/RMSE), la recuperación RAG (`hit@k`/MRR o RAGAS) y compáralo contra un baseline (p. ej. el mismo LLM sin herramientas).
+4. **Gobernanza y System Card:** añade las pruebas de abstención, PII y sesgo del HPD 5 y exporta tu `System Card`.
+:::
+
+# Ejercicios {#sec-hpd6-ejercicios}
+
+::: {.callout-tip icon=false}
+
+### Para afianzar lo aprendido {#sec-hpd6-ejercicios-afianzar}
+
+**A1 — Añade un simulador de impacto económico (`@tool`)**
+
+Crea una cuarta herramienta `@tool estimar_coste_retencion(segmento: str, descuento_pct: float)` que calcule cuántos clientes de ese segmento están en riesgo alto (`prob_churn >= 0.50`) y cuánto costaría aplicar ese descuento durante 12 meses sobre su `cuota_mensual`. Conéctala al copiloto y pregúntale si la campaña supera el umbral de 2.000 EUR de `POL-4`.
+
+**A2 — Compara contra un baseline sin herramientas**
+
+Lanza el **Caso 1** y el **Caso 3** directamente contra `llm.invoke(pregunta)` (sin pandas ni RAG). Anota qué cifras o políticas inventa el LLM sin herramientas frente a `copiloto_seguro()`.
+
+**A3 — Mejora el modelo predictivo**
+
+Sustituye `LogisticRegression` por un `RandomForestClassifier` o `GradientBoostingClassifier` en la Parte 1. ¿Sube el ROC-AUC en test? ¿Cambian los clientes clasificados en riesgo alto (`prob_churn >= 0.50`)?
+
+:::
+
+# References
+
+::: {#refs}
+:::
