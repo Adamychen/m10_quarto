@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 350" role="img" aria-labelledby="title desc">
+  <title id="title">Cómo funciona el chunking con solapamiento (overlap)</title>
+  <desc id="desc">Diagrama que muestra un documento largo dividido en tres chunks de 300 caracteres con bandas de solapamiento de 50 caracteres entre chunks consecutivos para no cortar ideas a medias.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .label { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e293b; }
+    .small { font: 400 12px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .box-w { font: 700 13.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: central; }
+    .sub-w { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; dominant-baseline: central; }
+    .box-d { font: 700 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; dominant-baseline: central; }
+    .pill { font: 600 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; text-anchor: middle; dominant-baseline: central; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="350" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Chunking con solapamiento: RecursiveCharacterTextSplitter</text>
+  <text x="28" y="55" class="subtitle">Divide el texto intentando respetar párrafos y frases; el solapamiento repite el final de un chunk al inicio del siguiente.</text>
+
+  <!-- Original Document Bar -->
+  <text x="28" y="88" class="label">Documento original (PDF completo)</text>
+  <g filter="url(#shadow)">
+    <rect x="28" y="98" width="1004" height="44" rx="9" fill="#eff6ff" stroke="#4B8BBE" stroke-width="1.5"/>
+  </g>
+  <!-- Overlap highlights inside original bar (behind text) -->
+  <rect x="318" y="99" width="76" height="42" fill="#FFD43B" fill-opacity="0.6" stroke="#b8860b" stroke-dasharray="4 3"/>
+  <rect x="658" y="99" width="76" height="42" fill="#FFD43B" fill-opacity="0.6" stroke="#b8860b" stroke-dasharray="4 3"/>
+  <text x="530" y="120" class="pill" font-size="12.5">"The dominant sequence transduction models ... We propose the Transformer, based solely on attention ... Multi-head attention allows ..."</text>
+
+  <!-- Down arrows -->
+  <line x1="196" y1="142" x2="196" y2="176" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="530" y1="142" x2="530" y2="176" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="864" y1="142" x2="864" y2="176" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Chunk 0 -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="180" width="336" height="72" rx="10" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+    <rect x="288" y="181" width="75" height="70" rx="8" fill="#FFD43B" stroke="#b8860b" stroke-width="1"/>
+  </g>
+  <text x="158" y="206" class="box-w">Chunk 0  (≤ 300 chars)</text>
+  <text x="158" y="228" class="sub-w">Inicio del documento + contexto</text>
+  <text x="325" y="208" class="box-d">overlap</text>
+  <text x="325" y="226" class="box-d">50 chars</text>
+
+  <!-- Chunk 1 -->
+  <g filter="url(#shadow)">
+    <rect x="378" y="180" width="304" height="72" rx="10" fill="#306998" stroke="#1e3a5f" stroke-width="1.5"/>
+    <rect x="379" y="181" width="66" height="70" rx="8" fill="#FFD43B" stroke="#b8860b" stroke-width="1"/>
+    <rect x="615" y="181" width="66" height="70" rx="8" fill="#FFD43B" stroke="#b8860b" stroke-width="1"/>
+  </g>
+  <text x="530" y="206" class="box-w">Chunk 1</text>
+  <text x="530" y="228" class="sub-w">≤ 300 chars</text>
+  <text x="412" y="216" class="box-d">50 ch</text>
+  <text x="648" y="216" class="box-d">50 ch</text>
+
+  <!-- Chunk 2 -->
+  <g filter="url(#shadow)">
+    <rect x="696" y="180" width="336" height="72" rx="10" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+    <rect x="697" y="181" width="75" height="70" rx="8" fill="#FFD43B" stroke="#b8860b" stroke-width="1"/>
+  </g>
+  <text x="734" y="208" class="box-d">overlap</text>
+  <text x="734" y="226" class="box-d">50 chars</text>
+  <text x="902" y="206" class="box-w">Chunk 2  (≤ 300 chars)</text>
+  <text x="902" y="228" class="sub-w">Continuación sin perder la frase</text>
+
+  <!-- Priority strip at bottom -->
+  <rect x="28" y="276" width="1004" height="54" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="46" y="298" class="label">Orden de corte de RecursiveCharacterTextSplitter:</text>
+  <text x="46" y="317" class="small">Intenta cortar por separadores limpios antes de bajar al siguiente.</text>
+
+  <rect x="640" y="288" width="72" height="30" rx="6" fill="#2e7d32"/><text x="676" y="303" class="box-w" font-size="12">\n\n</text>
+  <text x="723" y="303" class="label" text-anchor="middle">→</text>
+  <rect x="734" y="288" width="60" height="30" rx="6" fill="#306998"/><text x="764" y="303" class="box-w" font-size="12">\n</text>
+  <text x="805" y="303" class="label" text-anchor="middle">→</text>
+  <rect x="816" y="288" width="64" height="30" rx="6" fill="#4B8BBE"/><text x="848" y="303" class="box-w" font-size="12">". "</text>
+  <text x="891" y="303" class="label" text-anchor="middle">→</text>
+  <rect x="902" y="288" width="56" height="30" rx="6" fill="#e65100"/><text x="930" y="303" class="box-w" font-size="12">" "</text>
+  <text x="969" y="303" class="label" text-anchor="middle">→</text>
+  <rect x="980" y="288" width="40" height="30" rx="6" fill="#c62828"/><text x="1000" y="303" class="box-w" font-size="12">""</text>
+</svg>
