@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 410" role="img" aria-labelledby="title desc">
+  <title id="title">De texto a vector y búsqueda por similitud coseno</title>
+  <desc id="desc">Diagrama visual que muestra cómo los chunks de documentos y una consulta del usuario pasan por el modelo e5-small-v2 para convertirse en vectores de 384 números y cómo se comparan por cercanía angular en el espacio semántico.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L0,7 L7.5,3.5 z" fill="#e65100"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6.5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#306998"/>
+    </marker>
+  </defs>
+  <style>
+    .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .subtitle { font: 400 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #475569; }
+    .zone { font: 700 12.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #1e3a5f; }
+    .box-w { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #ffffff; text-anchor: middle; }
+    .sub-w { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #e2e8f0; text-anchor: middle; }
+    .box-d { font: 700 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+    .sub-d { font: 400 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    .mono { font: 600 11px ui-monospace, 'SFMono-Regular', Menlo, monospace; fill: #1e293b; text-anchor: middle; }
+    .small { font: 600 11px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #334155; }
+    .score { font: 700 11.5px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; fill: #166534; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1060" height="410" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" class="title">Cómo funciona la búsqueda semántica: de texto a vectores y comparación</text>
+  <text x="28" y="55" class="subtitle">Documentos y pregunta pasan por el mismo modelo (e5-small-v2); la similitud coseno encuentra los chunks más cercanos.</text>
+
+  <!-- LEFT: Chunks + Query -->
+  <text x="28" y="88" class="zone">1. Textos de entrada</text>
+
+  <g filter="url(#shadow)">
+    <rect x="28" y="100" width="214" height="52" rx="9" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+    <text x="135" y="121" class="box-w">Chunk A (Transformer)</text>
+    <text x="135" y="139" class="sub-w">"passage: Multi-head attention..."</text>
+
+    <rect x="28" y="162" width="214" height="52" rx="9" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+    <text x="135" y="183" class="box-w">Chunk B (SBERT)</text>
+    <text x="135" y="201" class="sub-w">"passage: Siamese networks..."</text>
+
+    <rect x="28" y="224" width="214" height="52" rx="9" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.5"/>
+    <text x="135" y="245" class="box-w">Chunk C (RAG)</text>
+    <text x="135" y="263" class="sub-w">"passage: Non-parametric memory..."</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="28" y="302" width="214" height="58" rx="9" fill="#e65100" stroke="#bf360c" stroke-width="1.8"/>
+    <text x="135" y="325" class="box-w">Pregunta del usuario</text>
+    <text x="135" y="344" class="sub-w">"query: How does attention work?"</text>
+  </g>
+
+  <!-- Arrows into Model -->
+  <line x1="242" y1="126" x2="278" y2="176" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="242" y1="188" x2="278" y2="188" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="242" y1="250" x2="278" y2="200" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="242" y1="331" x2="278" y2="331" stroke="#e65100" stroke-width="2" marker-end="url(#arrow-orange)"/>
+
+  <!-- CENTER-LEFT: Embedding Model -->
+  <text x="282" y="88" class="zone">2. Modelo de embeddings</text>
+
+  <g filter="url(#shadow)">
+    <rect x="282" y="138" width="150" height="100" rx="11" fill="#FFD43B" stroke="#b8860b" stroke-width="1.8"/>
+    <text x="357" y="170" class="box-d">e5-small-v2</text>
+    <text x="357" y="191" class="sub-d">Convierte cada</text>
+    <text x="357" y="206" class="sub-d">chunk en un vector</text>
+    <text x="357" y="222" class="mono">384 números</text>
+
+    <rect x="282" y="302" width="150" height="58" rx="11" fill="#FFD43B" stroke="#b8860b" stroke-width="1.8"/>
+    <text x="357" y="326" class="box-d">Mismo modelo</text>
+    <text x="357" y="345" class="mono">[0.14, -0.29, ...]</text>
+  </g>
+
+  <!-- Arrows into Vector Space -->
+  <line x1="432" y1="188" x2="472" y2="188" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="432" y1="331" x2="472" y2="280" stroke="#e65100" stroke-width="2" marker-end="url(#arrow-orange)"/>
+
+  <!-- CENTER-RIGHT: Semantic Vector Space (2D intuition) -->
+  <text x="478" y="88" class="zone">3. Espacio semántico (mapa de vectores)</text>
+  <g filter="url(#shadow)">
+    <rect x="478" y="100" width="298" height="260" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  </g>
+
+  <!-- Subtle coordinate axes from origin (516, 326) -->
+  <line x1="510" y1="326" x2="754" y2="326" stroke="#cbd5e1" stroke-width="1.2"/>
+  <line x1="516" y1="332" x2="516" y2="120" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Highlighted green closeness cone between Query and Chunk A -->
+  <path d="M 516 326 L 692 156 A 240 240 0 0 1 716 184 Z" fill="#2e7d32" fill-opacity="0.16"/>
+
+  <!-- Vector arrow: Chunk A (close to Query!) -->
+  <line x1="516" y1="326" x2="688" y2="160" stroke="#306998" stroke-width="2.4" marker-end="url(#arrow-blue)"/>
+  <circle cx="692" cy="156" r="7" fill="#2e7d32" stroke="#0d3010" stroke-width="1.5"/>
+  <text x="706" y="140" class="small" text-anchor="middle" fill="#166534">Chunk A (Transformer)</text>
+
+  <!-- Vector arrow: Query (orange, very small angle to Chunk A) -->
+  <line x1="516" y1="326" x2="710" y2="188" stroke="#e65100" stroke-width="2.8" stroke-dasharray="5 3" marker-end="url(#arrow-orange)"/>
+  <circle cx="714" cy="184" r="7.5" fill="#e65100" stroke="#bf360c" stroke-width="1.5"/>
+  <text x="722" y="206" class="small" text-anchor="middle" fill="#bf360c">Pregunta (q)</text>
+
+  <!-- Small angle label -->
+  <text x="652" y="236" class="score">ángulo pequeño</text>
+  <text x="652" y="251" class="score">sim ≈ 0.89</text>
+
+  <!-- Vector arrow: Chunk B (medium angle) -->
+  <line x1="516" y1="326" x2="578" y2="154" stroke="#94a3b8" stroke-width="1.8"/>
+  <circle cx="578" cy="150" r="6" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.3"/>
+  <text x="570" y="135" class="small" text-anchor="middle">Chunk B (SBERT)</text>
+
+  <!-- Vector arrow: Chunk C (wider angle) -->
+  <line x1="516" y1="326" x2="722" y2="294" stroke="#94a3b8" stroke-width="1.8"/>
+  <circle cx="726" cy="294" r="6" fill="#4B8BBE" stroke="#1e3a5f" stroke-width="1.3"/>
+  <text x="688" y="315" class="small" text-anchor="middle">Chunk C (RAG)</text>
+
+  <!-- Arrow Space -> Top-k Ranking -->
+  <line x1="776" y1="230" x2="808" y2="230" stroke="#64748b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- RIGHT: Top-k Results -->
+  <text x="814" y="88" class="zone">4. Top-k más similares</text>
+  <g filter="url(#shadow)">
+    <rect x="814" y="100" width="220" height="260" rx="12" fill="#f0fdf4" stroke="#2e7d32" stroke-width="1.8"/>
+  </g>
+
+  <rect x="828" y="118" width="192" height="66" rx="8" fill="#2e7d32" stroke="#0d3010"/>
+  <text x="924" y="140" class="box-w">#1 · Chunk A</text>
+  <text x="924" y="158" class="sub-w">similitud coseno: 0.89</text>
+  <text x="924" y="173" class="sub-w">"Multi-head attention..."</text>
+
+  <rect x="828" y="196" width="192" height="58" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+  <text x="924" y="218" class="box-d">#2 · Chunk B</text>
+  <text x="924" y="236" class="sub-d">similitud coseno: 0.62</text>
+
+  <rect x="828" y="266" width="192" height="58" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="924" y="288" class="box-d">#3 · Chunk C</text>
+  <text x="924" y="306" class="sub-d">similitud coseno: 0.41</text>
+
+  <text x="924" y="346" class="sub-d">Ordenados por q · v (exacto)</text>
+
+  <!-- Footer -->
+  <rect x="28" y="372" width="1006" height="26" rx="7" fill="#f1f5f9"/>
+  <text x="530" y="389" class="sub-d" font-weight="600">Idea clave: no buscamos palabras iguales, sino vectores que apunten en la misma dirección en el espacio de significados.</text>
+</svg>
